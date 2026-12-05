@@ -1,12 +1,16 @@
 // What every part is for, Turkish first and English after, shown on the card when a part is clicked. Drivetrain
 // parts are keyed as in kin.js PARTS (plus a few more named here); wheel-end parts as front:<key> / rear:<key>
 // with the keys of wheelend.js WHEEL_PARTS.
+import {GB_INFO} from './gearbox-info.js';
+
 export const EXTRA_NAMES = {
   idler: {tr: 'Geri vites ara dişlisi', en: 'Reverse idler gear'},
   tHL: {tr: 'Yüksek / düşük kademe bileziği', en: 'High / low range sleeve'},
   tCounter: {tr: 'Transfer ara mili', en: 'Transfer countershaft'},
   tFront: {tr: 'Ön tahrik dişli treni', en: 'Front drive gear train'},
   tOut: {tr: 'Transfer çıkış mili', en: 'Transfer output shaft'},
+  tLever: {tr: 'Transfer kolu', en: 'Transfer lever'},
+  tKnob: {tr: 'Transfer kolu topuzu', en: 'Transfer lever knob'},
   tieRod: {tr: 'Rot mili', en: 'Tie rod'},
   fan: {tr: 'Fan ve kasnak', en: 'Fan & pulley'},
   body: {tr: 'Karoser (çift kabin)', en: 'Body (double cab)'},
@@ -72,6 +76,7 @@ export const INFO = {
   bell: {
     tr: 'Debriyaj muhafazası volanı ve debriyajı sarar, motoru şanzımana bağlar; içinde debriyaj çatalı ve baskı rulmanı çalışır.',
     en: 'The bellhousing wraps the flywheel and clutch and bolts the engine to the gearbox; the clutch fork and release bearing work inside it.',
+    pn: '31111-35031 → 31111-35032',
   },
   gear: {
     tr: 'Ana mildeki vites dişlileri boşta döner ve ara milden sürekli tahrik alır. Seçilen vitesin dişlisi senkromeç bileziğiyle mile kilitlenir; oran, ara mil çifti ile bu çiftin diş sayılarının çarpımıdır.',
@@ -561,3 +566,4 @@ export const INFO = {
     en: 'The 205R16 tyre: 2.31 m rolling circumference. The rear tyres are the only driven ones in 2H; in 4H/4L all four pull.',
   },
 };
+Object.assign(INFO, GB_INFO);

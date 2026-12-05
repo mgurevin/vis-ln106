@@ -8,6 +8,7 @@
 import {I18N, ps, tx} from './i18n.js';
 import {GEARS, gearRatio, kmhPer1000, powerAt, RANGES, RPM_MAX, SPEC, speedOf, torqueAt} from './kin.js';
 import {WHEEL_PARTS} from './wheelend.js';
+import {GEARBOX_PARTS} from './gearbox.js';
 
 export const C = {ink: '#16181b', mute: '#8b8f95', faint: '#c9ccd0', line: '#e1e3e6', panel: 'rgba(248,248,249,.94)', red: '#d6182b', blue: '#3d8fe0', grey: '#9ba0a6', green: '#2fa36b'};
 export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'rearAxle', 'frontAxle'];
@@ -221,15 +222,17 @@ export function createConsole(app) {
   add(`<div class="pn" data-g="parts" style="left:1318px;top:258px;width:245px;height:341px"></div>`);
   add(`<div class="cp" data-g="parts" style="position:absolute;left:1329px;top:269px;font-weight:700">${tx('PARÇALAR', 'PARTS')}</div>`);
   const partsSub = add(`<div class="cp mu" data-g="parts" style="position:absolute;right:${1600 - 1552}px;top:269px;font-weight:500"></div>`);
-  add(`<div class="cp mu" data-g="parts" style="position:absolute;left:1329px;top:283px;font-size:6.8px;font-weight:500;letter-spacing:.9px">${tx('İÇTEN DIŞA · TIKLA: SEÇ · KAYDIR', 'INSIDE OUT · CLICK TO SELECT · SCROLL')}</div>`);
+  const partsHint = add(`<div class="cp mu" data-g="parts" style="position:absolute;left:1329px;top:283px;font-size:6.8px;font-weight:500;letter-spacing:.9px"></div>`);
   const partsBox = add(`<div class="plist" data-g="parts"></div>`);
   let partsFor = null;
   const partRows = {};
-  const buildParts = (wheel) => {
-    const kind = wheel && wheel.startsWith('F') ? 'front' : 'rear';
+  // id: a wheel name (FL, FR, RL, RR) or 'gearbox'
+  const buildParts = (id) => {
+    const kind = id === 'gearbox' ? 'gearbox' : id && id.startsWith('F') ? 'front' : 'rear';
     if (partsFor === kind) return;
     partsFor = kind;
-    const list = WHEEL_PARTS[kind];
+    const list = kind === 'gearbox' ? GEARBOX_PARTS : WHEEL_PARTS[kind];
+    partsHint.textContent = kind === 'gearbox' ? tx('ÖNDEN ARKAYA · TIKLA: SEÇ · KAYDIR', 'FRONT TO BACK · CLICK TO SELECT · SCROLL') : tx('İÇTEN DIŞA · TIKLA: SEÇ · KAYDIR', 'INSIDE OUT · CLICK TO SELECT · SCROLL');
     for (const k in partRows) delete partRows[k];
     partsBox.innerHTML = list.map(([k, a, b], i) => `<div class="prow" data-k="${k}"><i>${String(i + 1).padStart(2, '0')}</i>${tx(a, b)}</div>`).join('');
     for (const n of partsBox.querySelectorAll('.prow')) partRows[n.dataset.k] = n;
@@ -482,16 +485,17 @@ export function createConsole(app) {
       }
       // toggles
       const wheelView = s.cam === 'wheel';
+      const listId = wheelView ? s.wheel : s.cam === 'gearbox' ? 'gearbox' : null;
       for (const k of CAMS) onBtn(k, s.cam === k);
       for (const k of WHEELS) onBtn(k, wheelView && s.wheel === k, C.red);
       for (const k of CUTS) onBtn(k, s.cut === k);
       for (const k of OVERLAYS) onBtn(k, !!s.overlays[k], C.red);
-      // the charts give way to the parts list in a wheel view
-      for (const n of ui.querySelectorAll('[data-g="charts"]')) n.style.visibility = s.overlays.charts && !wheelView ? '' : 'hidden';
-      for (const n of ui.querySelectorAll('[data-g="parts"]')) n.style.visibility = wheelView ? '' : 'hidden';
-      if (wheelView) {
-        buildParts(s.wheel);
-        partsSub.textContent = tx(...(WHEEL_NAME[s.wheel] || ['', '']));
+      // the charts give way to the parts list in a wheel or gearbox view
+      for (const n of ui.querySelectorAll('[data-g="charts"]')) n.style.visibility = s.overlays.charts && !listId ? '' : 'hidden';
+      for (const n of ui.querySelectorAll('[data-g="parts"]')) n.style.visibility = listId ? '' : 'hidden';
+      if (listId) {
+        buildParts(listId);
+        partsSub.textContent = listId === 'gearbox' ? 'G52' : tx(...(WHEEL_NAME[s.wheel] || ['', '']));
         const parts = s.parts || [];
         for (const k in partRows) {
           partRows[k].classList.toggle('sel', parts.includes(k));
