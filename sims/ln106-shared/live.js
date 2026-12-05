@@ -1,0 +1,739 @@
+// The LN106 drivetrain as a page you drive: the film's truck, road and console run in real time, in the browser's
+// language (TR / EN, switched top right). Left alone it plays the film's script as an auto tour with the operator's
+// cursor while the driver runs the drive cycle, looped; a click, drag, wheel or key hands the camera and the looks to
+// the visitor. Touching the driver panel switches to manual driving. Any part can be clicked: it lights red, joins
+// the selection and gets its card; a whole view's group can be selected at once; DETAY opens the picked parts alone
+// in a window of their own. 40 s of quiet hands the page back to the tour.
+import * as THREE from 'three';
+import {warmComposer} from 'teardown-kit/warm.js';
+import {CAMS, createConsole, CUTS, OVERLAYS, WHEELS} from './console.js';
+import {createDetail, DETAIL_CSS} from './detail.js';
+import {anglesAt, camAt, CLOSE, D2R, describe, DURATION, makeConsoleFrame, makeCursor, newAngles, partAt, poseAt, soloFor, ss, stepAngles, VIEW_FN, viewAt, wheelAt, withFree} from './film.js';
+import {I18N, langFromBrowser, rememberLang, setLang, tx} from './i18n.js';
+import {cascade, cycleAt, GEARS, PLAY, RANGES, rpmOf, RPM_MAX, SHIFT, SPEC, speedOf} from './kin.js';
+import {createTruckStage} from './stage.js';
+
+const W = 1600;
+const H = 900;
+const IDLE = 40;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
+const PLAYS = [1 / 40, 1 / 20, 1 / 10, 1 / 5, 1 / 2, 1];
+const playText = (p) => (p >= 1 ? tx('1× HIZ', '1× SPEED') : tx(`1 / ${Math.round(1 / p)} HIZ`, `1 / ${Math.round(1 / p)} SPEED`));
+const ALL_SUBS = ['engine', 'clutch', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
+
+const CSS = (top) => `
+html,body{background:#eceef0;overflow:hidden}
+#app{position:absolute!important;inset:auto!important;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0}
+#gl{touch-action:none;cursor:grab}
+#gl.drag{cursor:grabbing}
+.tb,.tb2{pointer-events:auto;cursor:pointer}
+.tb:hover,.tb2:hover{filter:brightness(.95)}
+.hit{position:absolute;pointer-events:auto;cursor:pointer}
+.hit.ew{cursor:ew-resize}
+.prow{pointer-events:auto;cursor:pointer}
+.prow:hover{color:#d6182b}
+.tourchip{position:absolute;left:800px;top:60px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;height:21px;padding:0 11px;border:1px solid #e1e3e6;background:rgba(255,255,255,.95);color:#16181b;font:600 8.8px Inter,sans-serif;letter-spacing:1.3px;white-space:nowrap;cursor:pointer;pointer-events:auto}
+.tourchip i{display:block;width:6px;height:6px;border-radius:50%;background:#d6182b}
+.tourchip.on i{animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+.turn{position:fixed;left:0;right:0;bottom:18px;text-align:center;font:600 12px/1.4 'JetBrains Mono',monospace;letter-spacing:1px;color:#8b8f95;text-transform:uppercase;display:none}
+@media (orientation:portrait) and (max-width:820px){.turn{display:block}}
+${DETAIL_CSS}
+`;
+
+export function runLive() {
+  setLang(langFromBrowser());
+  const applyDocLang = () => {
+    document.documentElement.lang = I18N.lang;
+    document.title = tx('Hilux LN106 · Aktarma Organları', 'Hilux LN106 · Drivetrain');
+  };
+  applyDocLang();
+  const top = Number(document.body.dataset.top || 0);
+  const style = document.createElement('style');
+  style.textContent = CSS(top);
+  document.head.appendChild(style);
+  const app = document.getElementById('app');
+  const canvas = document.createElement('canvas');
+  canvas.id = 'gl';
+  app.appendChild(canvas);
+  const st = createTruckStage({canvas});
+
+  // ------------------------------------------------------------ quality tiers
+  const TIERS = [
+    {samples: 8, ao: true, shadow: 4096, pr: 2},
+    {samples: 4, ao: false, shadow: 2048, pr: 1.5},
+    {samples: 2, ao: false, shadow: 1024, pr: 1},
+  ];
+  const light = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
+  let tier = light ? 2 : 0;
+  let scale = 1;
+  let detail = null;
+  const fit = () => {
+    const h = innerHeight - top;
+    scale = Math.min(innerWidth / W, h / H);
+    app.style.transform = `translate(${(innerWidth - W * scale) / 2}px, ${top + (h - H * scale) / 2}px) scale(${scale})`;
+    st.resize(W, H, clamp((devicePixelRatio || 1) * scale, 0.75, TIERS[tier].pr));
+    if (detail) detail.setScale(scale);
+  };
+  const applyTier = () => {
+    const {pr, ...q} = TIERS[tier];
+    st.setQuality(q);
+    fit();
+  };
+  applyTier();
+  addEventListener('resize', fit);
+  const toStage = (cx, cy) => {
+    const r = app.getBoundingClientRect();
+    return [(cx - r.left) / scale, (cy - r.top) / scale];
+  };
+  const note = document.createElement('div');
+  note.className = 'turn';
+  note.textContent = tx('Tam konsol için telefonu yan çevirin', 'Turn your phone sideways for the full console');
+  document.body.appendChild(note);
+
+  // ------------------------------------------------------------ state
+  let T = 0;
+  let view = 'hero';
+  let viewAt0 = 0;
+  const off = {az: 0, el: 0, k: 1};
+  const cam = {...VIEW_FN.hero(0)};
+  let cut = 'solid';
+  const look = {glass: 0, explode: 0, body: 1, fade: 0, wide: 1, wexplode: 0, brake: 0};
+  const ov = {labels: 1, body: 1, frame: 1, isolate: 0, charts: 1, brake: 0};
+  let wheel = 'FL'; // the picked wheel end
+  let selected = []; // the picked parts, full keys, in the order picked
+  let lit = null; // the part the card shows (the last one picked)
+  let hover = null; // {key, x, y} under the pointer
+  let hidden = false;
+  let paused = false;
+  let playI = 2;
+  let auto = true;
+  let tau = 0;
+  let ring = {t: -9, x: 0, y: 0};
+  const drv = {gear: 1, range: '2H', hubs: 'FREE', rpm: 900, rpmTarget: 900, kmh: 0, clutch: 1, shiftT: -9, shiftFrom: null, shiftRpm0: 0};
+  let acc = newAngles();
+  const playScale = () => PLAYS[playI] * PLAY;
+  const pulse = (x, y) => (ring = {t: T, x, y});
+
+  // the selection
+  const isSel = (k) => selected.includes(k);
+  const toggleSel = (k) => {
+    if (isSel(k)) {
+      selected = selected.filter((x) => x !== k);
+      if (lit === k) lit = selected[selected.length - 1] || null;
+    } else {
+      selected = [...selected, k];
+      lit = k;
+    }
+    if (detail && detail.open) detail.refresh(selected);
+  };
+  const clearSel = () => {
+    selected = [];
+    lit = null;
+    if (detail && detail.open) detail.hide();
+  };
+  const groupOf = (v) => (v === 'wheel' ? [`w:${wheel}`] : soloFor(v, wheel) || ALL_SUBS);
+  const selectGroup = () => {
+    selected = st.truck.keysOf(groupOf(view));
+    lit = selected[0] || null;
+    if (detail && detail.open) detail.refresh(selected);
+  };
+  const shortParts = () => selected.filter((k) => k.startsWith(`w:${wheel}:`)).map((k) => k.split(':')[2]);
+  const wheelPartsMap = () => {
+    const m = {};
+    for (const k of selected) if (k.startsWith('w:')) (m[k.split(':')[1]] ||= []).push(k.split(':')[2]);
+    return m;
+  };
+
+  // ------------------------------------------------------------ the tour
+  const AP = {on: true, t0: 0, loop: 0};
+  let lastInput = 0;
+  const startTour = () => {
+    AP.on = true;
+    AP.t0 = T;
+    AP.loop = 0;
+    auto = true;
+    paused = false;
+    playI = 2;
+    Object.assign(off, {az: 0, el: 0, k: 1});
+    Object.assign(ov, {labels: 1, body: 1, frame: 1, isolate: 0, charts: 1, brake: 0});
+    selected = [];
+    lit = null;
+    if (detail) detail.hide();
+  };
+  const takeOver = () => {
+    lastInput = T;
+    if (!AP.on) return;
+    AP.on = false;
+    const cyc = (T - AP.t0) % DURATION;
+    const [t0, v] = viewAt(cyc);
+    view = v;
+    viewAt0 = T - (cyc - t0);
+    tau = cyc;
+    wheel = wheelAt(cyc);
+    const fp = partAt(cyc) ? `w:${wheel}:${partAt(cyc)}` : null;
+    selected = fp ? [fp] : [];
+    lit = fp;
+  };
+  const goManual = () => {
+    takeOver();
+    if (!auto) return;
+    auto = false;
+    const d = cycleAt(tau);
+    Object.assign(drv, {gear: d.gear, range: d.range, hubs: d.hubs, rpm: d.rpm, rpmTarget: Math.max(SPEC.engine.idle, d.rpm), kmh: d.kmh, clutch: 1, shiftT: -9, shiftFrom: null});
+    if (d.gear !== 'N' && d.clutch < 0.5) drv.rpmTarget = clamp(rpmOf(d.kmh, d.gear, d.range), SPEC.engine.idle, RPM_MAX);
+    const A = anglesAt(tau, playScale());
+    acc = newAngles();
+    for (const k in acc) acc[k] = A[k];
+  };
+  const goAuto = (restart) => {
+    takeOver();
+    auto = true;
+    if (restart) tau = 0;
+  };
+  addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.tourchip') && !e.target.closest('.modal')) takeOver();
+  });
+
+  // ------------------------------------------------------------ the manual driver
+  const lowBlocked = () => Math.abs(drv.kmh) > 10;
+  const shiftTo = (g) => {
+    if (g === drv.gear) return;
+    const dirChange = (g === 'R') !== (drv.gear === 'R') && drv.gear !== 'N' && g !== 'N';
+    if (dirChange && Math.abs(drv.kmh) > 8) return;
+    if (g === 'R' && Math.abs(drv.kmh) > 8) return;
+    drv.shiftFrom = drv.gear;
+    drv.gear = g;
+    drv.shiftT = T;
+    drv.shiftRpm0 = drv.rpm;
+    drv.clutch = 0;
+  };
+  const setRange = (r) => {
+    if (r === drv.range) return;
+    const lowChange = (r === '4L') !== (drv.range === '4L');
+    if (lowChange && lowBlocked()) return;
+    drv.range = r;
+    if (lowChange) {
+      drv.shiftFrom = drv.gear;
+      drv.shiftT = T;
+      drv.shiftRpm0 = drv.rpm;
+      drv.clutch = 0;
+    }
+  };
+  const stepDriver = (dt) => {
+    const idle = SPEC.engine.idle;
+    const sign = drv.gear === 'R' ? -1 : 1;
+    const inGear = drv.gear !== 'N';
+    const shifting = T < drv.shiftT + SHIFT;
+    if (shifting) {
+      drv.clutch = 0;
+      drv.kmh *= 1 - 0.01 * dt;
+      const target = inGear ? clamp(rpmOf(Math.abs(drv.kmh), drv.gear, drv.range), idle, RPM_MAX) : drv.rpmTarget;
+      const k = ss(drv.shiftT + 0.05, drv.shiftT + SHIFT, T);
+      drv.rpm = drv.shiftRpm0 + (target - drv.shiftRpm0) * k;
+      drv.rpmTarget = target;
+    } else {
+      drv.clutch = Math.min(1, drv.clutch + dt / 0.25);
+      if (inGear) {
+        drv.rpm += (drv.rpmTarget - drv.rpm) * (1 - Math.exp(-dt / 0.5));
+        drv.kmh = sign * speedOf(drv.rpm, drv.gear, drv.range);
+      } else {
+        drv.rpm += (drv.rpmTarget - drv.rpm) * (1 - Math.exp(-dt / 0.35));
+        drv.kmh *= Math.exp(-dt / 7);
+        if (Math.abs(drv.kmh) < 0.3) drv.kmh = 0;
+      }
+    }
+    return {gear: drv.gear, range: drv.range, hubs: drv.hubs, clutch: drv.clutch, rpm: drv.rpm, kmh: drv.kmh, shift: shifting ? {from: drv.shiftFrom, to: drv.gear, k: (T - drv.shiftT) / SHIFT} : null};
+  };
+
+  // ------------------------------------------------------------ picking: what is under the pointer
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const under = (cx, cy) => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, st.camera);
+    const hits = ray.intersectObjects(st.truck.pickables, false);
+    for (const h of hits) {
+      const o = h.object;
+      let p = o;
+      let vis = true;
+      while (p) {
+        if (!p.visible) vis = false;
+        p = p.parent;
+      }
+      if (!vis) continue;
+      const m = o.material;
+      if (m.transparent && m.opacity < 0.5) continue;
+      return o.userData.part;
+    }
+    return null;
+  };
+  const setView = (v) => {
+    view = v;
+    viewAt0 = T;
+    Object.assign(off, {az: 0, el: 0, k: 1});
+  };
+  const setWheel = (w) => {
+    wheel = w;
+    setView('wheel');
+  };
+  // a click: a tyre, rim or wheel nuts open that wheel end; any other part joins the selection with its card
+  const pickAt = (cx, cy) => {
+    const key = under(cx, cy);
+    if (!key) return false;
+    if (key.startsWith('w:')) {
+      const [, wn, k] = key.split(':');
+      if (['tyre', 'rim', 'nuts'].includes(k) && view !== 'wheel') {
+        setWheel(wn);
+        return true;
+      }
+      wheel = wn;
+    }
+    toggleSel(key);
+    return true;
+  };
+
+  // ------------------------------------------------------------ the console, built in the page's language and rebuilt on a switch
+  let ui;
+  let tourCursor;
+  let frameConsole;
+  let tourChip;
+  const buildUI = () => {
+    if (ui) ui.root.remove();
+    ui = createConsole(app);
+    tourCursor = makeCursor(ui);
+    frameConsole = makeConsoleFrame(ui, st);
+    tourChip = document.createElement('div');
+    tourChip.className = 'tourchip';
+    ui.root.appendChild(tourChip);
+    tourChip.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      lastInput = T;
+      if (AP.on) takeOver();
+      else startTour();
+    });
+    const pulseBtn = (k) => ui.spots[k] && pulse(...ui.spots[k]);
+    for (const k of CAMS)
+      ui.btn[k].addEventListener('click', () => {
+        takeOver();
+        pulseBtn(k);
+        setView(k);
+      });
+    for (const k of CUTS)
+      ui.btn[k].addEventListener('click', () => {
+        takeOver();
+        pulseBtn(k);
+        cut = k;
+      });
+    for (const k of OVERLAYS)
+      ui.btn[k].addEventListener('click', () => {
+        takeOver();
+        pulseBtn(k);
+        ov[k] = ov[k] ? 0 : 1;
+      });
+    for (const k of WHEELS)
+      ui.btn[k].addEventListener('click', () => {
+        takeOver();
+        pulseBtn(k);
+        setWheel(k);
+      });
+    ui.btn.pause.addEventListener('click', () => {
+      takeOver();
+      pulseBtn('pause');
+      paused = !paused;
+    });
+    ui.btn.restart.addEventListener('click', () => {
+      pulseBtn('restart');
+      goAuto(true);
+    });
+    ui.btn.auto.addEventListener('click', () => {
+      pulseBtn('auto');
+      if (auto) goManual();
+      else goAuto(false);
+    });
+    for (const r of RANGES)
+      ui.btn[r].addEventListener('click', () => {
+        goManual();
+        pulseBtn(r);
+        setRange(r);
+      });
+    for (const h of ['FREE', 'LOCK'])
+      ui.btn[h].addEventListener('click', () => {
+        goManual();
+        pulseBtn(h);
+        drv.hubs = h;
+      });
+    ui.btn.lang.addEventListener('click', (e) => {
+      const l = e.target.dataset.l;
+      if (!l || l === I18N.lang) return;
+      setLang(l);
+      rememberLang(l);
+      applyDocLang();
+      lastInput = T;
+      buildUI();
+      note.textContent = tx('Tam konsol için telefonu yan çevirin', 'Turn your phone sideways for the full console');
+      if (detail && detail.open) detail.refresh(selected);
+    });
+    // the H pattern: a slot per gear
+    for (const g of GEARS) {
+      const [x, y] = ui.slotXY(g);
+      const d = document.createElement('div');
+      d.className = 'hit';
+      Object.assign(d.style, {left: `${x - 12}px`, top: `${y - 12}px`, width: '24px', height: '24px', borderRadius: '50%'});
+      d.addEventListener('click', () => {
+        goManual();
+        pulse(x, y);
+        shiftTo(g);
+      });
+      ui.root.appendChild(d);
+    }
+    // the parts list: a row joins or leaves the selection
+    ui.partsBox.addEventListener('click', (e) => {
+      const row = e.target.closest('.prow');
+      if (!row) return;
+      takeOver();
+      toggleSel(`w:${wheel}:${row.dataset.k}`);
+      pulse(...ui.partSpot(row.dataset.k));
+    });
+    // the selection strip: chips, the group, detail and clear
+    ui.selbar.addEventListener('click', (e) => {
+      const rm = e.target.closest('[data-rm]');
+      if (rm) {
+        takeOver();
+        toggleSel(rm.dataset.rm);
+        return;
+      }
+      if (e.target.closest('[data-detail]')) {
+        takeOver();
+        if (selected.length) detail.show(selected);
+        return;
+      }
+      if (e.target.closest('[data-group]')) {
+        takeOver();
+        selectGroup();
+        return;
+      }
+      if (e.target.closest('[data-clear]')) {
+        takeOver();
+        clearSel();
+      }
+    });
+    // sliders
+    const slider = (knobAt, apply, onDown) => {
+      const [x0, y] = knobAt(0);
+      const [x1] = knobAt(1);
+      const d = document.createElement('div');
+      d.className = 'hit ew';
+      Object.assign(d.style, {left: `${x0 - 8}px`, top: `${y - 11}px`, width: `${x1 - x0 + 16}px`, height: '22px'});
+      const move = (e) => {
+        const [x] = toStage(e.clientX, e.clientY);
+        apply(clamp((x - x0) / (x1 - x0), 0, 1));
+        lastInput = T;
+      };
+      d.addEventListener('pointerdown', (e) => {
+        onDown ? onDown() : takeOver();
+        d.setPointerCapture(e.pointerId);
+        const up = () => {
+          removeEventListener('pointermove', move);
+          removeEventListener('pointerup', up);
+        };
+        addEventListener('pointermove', move);
+        addEventListener('pointerup', up);
+        move(e);
+      });
+      ui.root.appendChild(d);
+    };
+    slider(ui.speedKnob, (k) => (drv.rpmTarget = clamp(k * RPM_MAX, SPEC.engine.idle, RPM_MAX)), goManual);
+    slider(ui.playKnob, (k) => (playI = Math.round(k * (PLAYS.length - 1))));
+    slider(
+      ui.timeline,
+      (k) => {
+        if (!auto) goAuto(false);
+        tau = k * (DURATION - 0.001);
+      },
+      () => {
+        takeOver();
+        if (!auto) goAuto(false);
+      },
+    );
+  };
+  buildUI();
+  detail = createDetail(app, st.truck, st.scene.environment, describe, (k) => toggleSel(k));
+  detail.setScale(scale);
+
+  // ------------------------------------------------------------ keys, orbit, zoom, hover, click
+  addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (detail.open && e.key !== 'Escape') return;
+    const key = e.key.toLowerCase();
+    const vi = /^[1-9]$/.test(key) ? Number(key) - 1 : -1;
+    if (vi >= 0 && CAMS[vi]) {
+      takeOver();
+      setView(CAMS[vi]);
+    } else if (key === ' ') {
+      takeOver();
+      paused = !paused;
+    } else if (key === 'h') {
+      takeOver();
+      hidden = !hidden;
+    } else if (key === 'g') {
+      takeOver();
+      cut = cut === 'glass' ? 'solid' : 'glass';
+    } else if (key === 'x') {
+      takeOver();
+      cut = cut === 'explode' ? 'solid' : 'explode';
+    } else if (key === 'i') {
+      takeOver();
+      ov.isolate = ov.isolate ? 0 : 1;
+    } else if (key === 'l') {
+      takeOver();
+      ov.labels = ov.labels ? 0 : 1;
+    } else if (key === 'escape') {
+      if (detail.open) return;
+      takeOver();
+      clearSel();
+    } else if (key === 'd') {
+      takeOver();
+      if (selected.length) detail.show(selected);
+    } else if (key === 'a') {
+      takeOver();
+      selectGroup();
+    } else if (key === 'b') {
+      takeOver();
+      ov.brake = ov.brake ? 0 : 1;
+    } else if (key === 'w') {
+      takeOver();
+      setWheel(WHEELS[(WHEELS.indexOf(wheel) + 1) % WHEELS.length]);
+    } else if (key === 'r') {
+      goAuto(true);
+    } else if (key === 'arrowup') {
+      goManual();
+      drv.rpmTarget = clamp(drv.rpmTarget + 200, SPEC.engine.idle, RPM_MAX);
+    } else if (key === 'arrowdown') {
+      goManual();
+      drv.rpmTarget = clamp(drv.rpmTarget - 200, SPEC.engine.idle, RPM_MAX);
+    } else if (key === 'arrowright' || key === 'arrowleft') {
+      goManual();
+      const order = ['R', 'N', 1, 2, 3, 4, 5];
+      const i = order.indexOf(drv.gear);
+      const j = clamp(i + (key === 'arrowright' ? 1 : -1), 0, order.length - 1);
+      shiftTo(order[j]);
+    } else return;
+    e.preventDefault();
+  });
+  let drag = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    drag = {x: e.clientX, y: e.clientY, moved: 0};
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('drag');
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    off.az += ((e.clientX - drag.x) / scale) * 0.3;
+    off.el = clamp(off.el + ((e.clientY - drag.y) / scale) * 0.2, -40, 60);
+    drag.moved += Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
+    drag = {...drag, x: e.clientX, y: e.clientY};
+    lastInput = T;
+  });
+  const endDrag = (e) => {
+    if (drag && e && drag.moved < 4) pickAt(e.clientX, e.clientY);
+    drag = null;
+    canvas.classList.remove('drag');
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      takeOver();
+      off.k = clamp(off.k * Math.exp(e.deltaY * 0.0012), 0.35, 2.4);
+    },
+    {passive: false},
+  );
+  let hoverAt = 0;
+  canvas.addEventListener('pointermove', (e) => {
+    if (drag || AP.on) return;
+    const now = performance.now();
+    if (now - hoverAt < 60) return;
+    hoverAt = now;
+    const key = under(e.clientX, e.clientY);
+    const [x, y] = toStage(e.clientX, e.clientY);
+    hover = key ? {key, x, y} : null;
+    canvas.style.cursor = key ? 'pointer' : '';
+  });
+  canvas.addEventListener('pointerleave', () => (hover = null));
+
+  // ------------------------------------------------------------ the frame
+  startTour();
+  let last = performance.now();
+  const perf = {n: 0, sum: 0, slow: 0, age: 0};
+  const frame = (now) => {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    T += dt;
+    if (tier < TIERS.length - 1) {
+      perf.age += dt;
+      if (perf.age > 0.6) {
+        perf.sum += dt;
+        perf.n++;
+        if (perf.sum >= 0.5 && perf.n >= 6) {
+          perf.slow = perf.sum / perf.n > 0.022 ? perf.slow + 1 : 0;
+          perf.sum = 0;
+          perf.n = 0;
+          if (perf.slow >= (perf.age < 6 ? 1 : 2)) {
+            tier++;
+            applyTier();
+            Object.assign(perf, {age: 0, slow: 0});
+          }
+        }
+      }
+    }
+
+    let tgt;
+    let cursor;
+    let since;
+    let pose;
+    if (AP.on) {
+      const c = T - AP.t0;
+      const loop = Math.floor(c / DURATION);
+      const cyc = c - loop * DURATION;
+      if (loop > AP.loop) AP.loop = loop;
+      tau = cyc;
+      const [t0, v] = viewAt(cyc);
+      view = v;
+      since = cyc - t0;
+      tgt = camAt(cyc);
+      pose = poseAt(cyc);
+      pose.angles = anglesAt(cyc, playScale());
+      pose.dist = pose.angles.dist;
+      look.wide = CLOSE.has(view) ? 0 : 1;
+      cut = pose.explode > 0.5 || pose.wheelExplode > 0.5 ? 'explode' : pose.glass > 0.5 ? 'glass' : 'solid';
+      Object.assign(look, {glass: pose.glass, explode: pose.explode, body: pose.body / 0.85, fade: pose.fade, wexplode: pose.wheelExplode, brake: pose.brake});
+      ov.isolate = pose.solo ? 1 : 0;
+      ov.body = pose.body > 0.3 ? 1 : 0;
+      ov.brake = pose.brake > 0.5 ? 1 : 0;
+      wheel = pose.wheelSel;
+      const fp = pose.wheelPart ? `w:${pose.wheelSel}:${pose.wheelPart}` : null;
+      selected = fp ? [fp] : [];
+      lit = fp;
+      hover = null;
+      cursor = tourCursor(cyc);
+      if (AP.loop > 0 && cyc < 0.8) {
+        const end = tourCursor(DURATION - 0.01);
+        const k = ss(0, 0.8, cyc);
+        cursor = {...cursor, x: end.x + (cursor.x - end.x) * k, y: end.y + (cursor.y - end.y) * k};
+      }
+    } else {
+      if (T - lastInput > IDLE && !detail.open) startTour();
+      since = T - viewAt0;
+      tgt = VIEW_FN[view](since, wheel);
+      tgt.az += off.az;
+      tgt.el = clamp(tgt.el + off.el, -30, 80);
+      tgt.d *= off.k;
+      let d;
+      let A;
+      if (auto) {
+        if (!paused) tau = (tau + dt) % DURATION;
+        d = cycleAt(tau);
+        A = anglesAt(tau, playScale());
+      } else {
+        d = stepDriver(paused ? 0 : dt);
+        if (!paused) stepAngles(acc, cascade(d), d, dt, 1 / PLAYS[playI]);
+        A = withFree(acc);
+      }
+      const k = 1 - Math.exp(-dt / 0.3);
+      const wv = view === 'wheel';
+      look.glass += ((cut === 'glass' ? 1 : 0) - look.glass) * k;
+      look.explode += ((cut === 'explode' && !wv ? 1 : 0) - look.explode) * (1 - Math.exp(-dt / 0.5));
+      look.wexplode += ((cut === 'explode' && wv ? 1 : 0) - look.wexplode) * (1 - Math.exp(-dt / 0.5));
+      look.brake += ((ov.brake ? 1 : 0) - look.brake) * (1 - Math.exp(-dt / 0.15));
+      look.body += ((ov.body ? 1 : 0) - look.body) * k;
+      look.fade += ((ov.isolate ? 1 : 0) - look.fade) * k;
+      look.wide += ((CLOSE.has(view) ? 0 : 1) - look.wide) * (1 - Math.exp(-dt / 0.5));
+      const solo = ov.isolate ? soloFor(view, wheel) : null;
+      pose = {
+        angles: A,
+        dist: A.dist,
+        gear: d.gear,
+        range: d.range,
+        hubs: d.hubs,
+        clutch: d.clutch,
+        glass: look.glass,
+        body: 0.85 * look.body * (0.3 + 0.7 * look.wide),
+        frame: ov.frame * (0.22 + 0.78 * look.wide),
+        solo: solo || (look.fade > 0.01 && soloFor(view, wheel) ? soloFor(view, wheel) : null),
+        fade: look.fade,
+        explode: look.explode,
+        wheelSel: wheel,
+        wheelExplode: look.wexplode,
+        wheelPart: lit && lit.startsWith(`w:${wheel}:`) ? lit.split(':')[2] : null,
+        wheelParts: wheelPartsMap(),
+        parts: selected.filter((x) => !x.startsWith('w:')),
+        brake: look.brake,
+        hubLock: d.hubs === 'LOCK' ? 1 : 0,
+        driver: d,
+      };
+      if (!solo && look.fade < 0.02) pose.solo = null;
+      const rk = Math.max(0, 1 - (T - ring.t) / 0.55);
+      cursor = {x: -99, y: -99, press: false, ring: rk, ringX: ring.x, ringY: ring.y};
+    }
+    const kc = 1 - Math.exp(-dt / (AP.on ? 0.18 : 0.45));
+    cam.az += wrap(tgt.az - cam.az) * kc;
+    for (const key of ['tx', 'ty', 'tz', 'el', 'd', 'sx', 'sy']) cam[key] += (tgt[key] - cam[key]) * kc;
+    st.frame(pose, {...cam, az: cam.az * D2R, el: cam.el * D2R});
+    detail.tick(dt);
+
+    ui.root.style.display = hidden ? 'none' : '';
+    frameConsole(T, {
+      pose,
+      cam: view,
+      cursor,
+      since,
+      live: AP.on
+        ? null
+        : {
+            overlays: {...ov},
+            auto,
+            tau: auto ? tau : 0,
+            playText: playText(PLAYS[playI]),
+            playK: playI / (PLAYS.length - 1),
+            paused,
+            cut,
+            lowBlocked: !auto && lowBlocked(),
+            scale,
+            wheel,
+            part: lit,
+            litShort: lit && lit.startsWith(`w:${wheel}:`) ? lit.split(':')[2] : null,
+            parts: shortParts(),
+            selected: selected.map((k) => describe(k)).filter(Boolean),
+            hover: hover ? {...hover, ...(describe(hover.key) || {})} : null,
+          },
+    });
+    if (tourChip.classList.contains('on') !== AP.on || !tourChip.firstChild) {
+      tourChip.classList.toggle('on', AP.on);
+      tourChip.innerHTML = AP.on ? `<i></i>${tx('OTOMATİK TUR · DEVRALMAK İÇİN TIKLA', 'AUTO TOUR · CLICK TO TAKE OVER')}` : `▶ ${tx('TURA DÖN', 'RESUME TOUR')}`;
+    }
+    if (!window.SIM_SHOWN) {
+      window.SIM_SHOWN = true;
+      dispatchEvent(new Event('simframe'));
+    }
+    requestAnimationFrame(frame);
+  };
+  warmComposer(st.renderer, st.composer, st.scene, st.camera).then(() => requestAnimationFrame(frame));
+  window.LIVE = {st, cam, startTour, takeOver, drv, pickAt, under, selectGroup, toggleSel, get detail() {
+    return detail;
+  }, get selected() {
+    return selected.slice();
+  }, get wheel() {
+    return wheel;
+  }, get view() {
+    return view;
+  }, get T() {
+    return T;
+  }, get lang() {
+    return I18N.lang;
+  }};
+}

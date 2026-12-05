@@ -1,0 +1,276 @@
+// Toyota Hilux LN106 (1988-97, 3L 2.8 diesel, double cab 4x4, leaf-sprung live axles front and rear, G52 5-speed +
+// Aisin gear-driven two-speed transfer, manual free-wheeling hubs) drivetrain kinematics.
+// One source of numbers: every shaft speed, gauge, chart and label reads from SPEC and the functions below, and the
+// same functions pose the parts. Units: metres, seconds, rpm where named; vehicle frame x right, y up, z forward.
+// Part names are bilingual, Turkish first: {tr, en}.
+
+export const SPEC = {
+  // 3L: EEC rating for the European / Turkish LHD trucks (JIS net: 91 PS, 188 Nm)
+  engine: {code: '3L', cc: 2779, bore: 96, stroke: 96, cyl: 4, cr: 22.2, kw: 64, ps: 87, pRpm: 3800, nm: 178, tRpm: 2400, idle: 700, max: 4400, fire: [1, 3, 4, 2], clutch: 236},
+  // G52: 5 forward, constant mesh, 4th direct; tooth counts chosen so each ratio reproduces the catalogue figure to
+  // three decimals ((counter driven / input) × (mainshaft gear / counter gear))
+  gearbox: {
+    code: 'G52',
+    ratios: {1: 3.928, 2: 2.333, 3: 1.451, 4: 1.0, 5: 0.851, R: 4.743},
+    input: [18, 30], // input gear : counter driven gear
+    pairs: {1: [14, 33], 2: [25, 35], 3: [31, 27], 5: [47, 24], R: [13, 37]}, // [counter gear, mainshaft gear]
+    C: 0.085, // centre distance, input/main shaft to countershaft
+  },
+  // Aisin gear-driven two-speed transfer (RF1A family), part-time, 2H / 4H / 4L; low = (39/23) × (47/35) = 2.277
+  transfer: {code: 'RF1A', hi: 1.0, lo: 2.277, input: [23, 39], low: [35, 47], front: [30, 36, 30], C: 0.075},
+  final: {ratio: 4.3, ring: 43, pinion: 10, rear: 8, front: 8}, // 43 : 10, Toyota 8-inch ring gear front and rear
+  tyre: {size: '205R16', dia: 0.735, r: 0.3675, circ: 2.31},
+  wheelbase: 2.84,
+  track: {f: 1.43, r: 1.41},
+  mass: 1580,
+  gvm: 2730,
+  eta: 0.9, // driveline efficiency used for the wheel torque readout
+};
+export const GEARS = ['R', 'N', 1, 2, 3, 4, 5];
+export const RANGES = ['2H', '4H', '4L'];
+export const RPM_MAX = SPEC.engine.max;
+export const PLAY = 10; // the shafts turn at 1/10 of real speed on screen; every readout stays real
+
+// ------------------------------------------------------------ engine
+// torque curve of the 3L (Nm against rpm): smooth through the EEC catalogue points, 178 Nm at 2,400, 64 kW at 3,800
+const T_PTS = [[500, 105], [700, 118], [1200, 152], [1800, 172], [2400, 178], [3000, 173], [3400, 167], [3800, 161], [4100, 148], [4400, 132]];
+export const torqueAt = (rpm) => {
+  const r = Math.min(T_PTS[T_PTS.length - 1][0], Math.max(T_PTS[0][0], rpm));
+  let i = 0;
+  while (i < T_PTS.length - 2 && T_PTS[i + 1][0] < r) i++;
+  const [x0, y0] = T_PTS[i];
+  const [x1, y1] = T_PTS[i + 1];
+  const k = (r - x0) / (x1 - x0);
+  const s = k * k * (3 - 2 * k);
+  return y0 + (y1 - y0) * s;
+};
+export const powerAt = (rpm) => (torqueAt(rpm) * rpm * 2 * Math.PI) / 60 / 1000; // kW
+
+// ------------------------------------------------------------ ratios
+export const gearRatio = (g) => (g === 'N' ? 0 : SPEC.gearbox.ratios[g]);
+export const rangeRatio = (r) => (r === '4L' ? SPEC.transfer.lo : SPEC.transfer.hi);
+export const IC = SPEC.gearbox.input[1] / SPEC.gearbox.input[0]; // countershaft reduction
+/** total reduction engine → wheel for a gear and range (0 in neutral) */
+export const totalRatio = (g, r) => gearRatio(g) * rangeRatio(r) * SPEC.final.ratio;
+/** km/h at an engine speed, gear and range */
+export const speedOf = (rpm, g, r) => {
+  const i = totalRatio(g, r);
+  return i ? ((rpm / i) * SPEC.tyre.circ * 60) / 1000 : 0;
+};
+/** engine rpm that a road speed demands in a gear and range */
+export const rpmOf = (kmh, g, r) => {
+  const i = totalRatio(g, r);
+  return i ? ((kmh * 1000) / 60 / SPEC.tyre.circ) * i : 0;
+};
+/** km/h per 1,000 rpm */
+export const kmhPer1000 = (g, r) => speedOf(1000, g, r);
+
+// ------------------------------------------------------------ the shaft cascade
+/**
+ * Every rotating member's speed in rev/s from the driver's state. clutch 1 engaged, 0 released; hubs 'LOCK' | 'FREE';
+ * kmh the road speed. Signs: + turns the way the engine does, seen from the front (every shaft here is drawn so
+ * that its positive sense matches: counter and idler members take their own signs in the geometry).
+ */
+export const cascade = ({rpm, kmh, gear, range, clutch, hubs, inputFree = 0}) => {
+  const ig = gearRatio(gear);
+  const it = rangeRatio(range);
+  const iF = SPEC.final.ratio;
+  const wheel = (kmh * 1000) / 3600 / SPEC.tyre.circ; // rev/s
+  const prop = wheel * iF; // rear propshaft and transfer output
+  const main = prop * it; // gearbox mainshaft (transfer input)
+  const engine = rpm / 60;
+  // the input shaft: with the engine while the clutch is in, driven by the road through the engaged gear with it out,
+  // coasting in neutral with it out
+  const input = clutch > 0.5 ? engine : ig ? main * ig : inputFree;
+  const counter = input / IC;
+  const fourWD = range !== '2H';
+  const frontProp = fourWD ? prop : hubs === 'LOCK' ? prop : 0; // free hubs let the front diff and shaft stand still
+  const frontWheel = wheel;
+  const gearsOnMain = {};
+  for (const g of [1, 2, 3, 5, 'R']) {
+    const [nc, nm] = SPEC.gearbox.pairs[g];
+    gearsOnMain[g] = counter * (nc / nm) * (g === 'R' ? -1 : 1) * -1; // counter turns opposite the input
+  }
+  const tin = SPEC.transfer.input;
+  const tlo = SPEC.transfer.low;
+  const tCounter = main * (tin[0] / tin[1]);
+  return {
+    engine,
+    input,
+    counter: -counter,
+    gearsOnMain,
+    main,
+    tCounter: -tCounter,
+    tLowOut: tCounter * (tlo[0] / tlo[1]), // the low gear on the output shaft, always meshing
+    rearOut: prop,
+    frontOut: fourWD ? prop : hubs === 'LOCK' ? prop : 0,
+    frontIdler: fourWD ? -prop * (SPEC.transfer.front[0] / SPEC.transfer.front[1]) : hubs === 'LOCK' ? -prop * (SPEC.transfer.front[0] / SPEC.transfer.front[1]) : 0,
+    rearProp: prop,
+    frontProp,
+    rearPinion: prop,
+    frontPinion: frontProp,
+    rearWheel: wheel,
+    frontWheel,
+    rearAxle: wheel,
+    frontAxle: hubs === 'LOCK' || fourWD ? wheel : 0,
+    wheelTorque: torqueAt(rpm) * ig * it * iF * SPEC.eta,
+    tractive: (torqueAt(rpm) * ig * it * iF * SPEC.eta) / SPEC.tyre.r,
+    total: ig * it * iF,
+  };
+};
+
+// ------------------------------------------------------------ the drive cycle the film and the auto tour run
+// A pure function of tau (seconds): the driver launches in 2H, shifts up through the box, brakes to a stop, selects
+// 4L and crawls. Each event is held until the next. Speeds come out of the gearing, never typed: v follows the engine
+// in gear, and across a shift the road speed is carried over while the engine drops to the matched rpm.
+const smoother = (x) => {
+  const u = Math.min(1, Math.max(0, x));
+  return u * u * u * (u * (u * 6 - 15) + 10);
+};
+const ss = (a, b, t) => smoother((t - a) / (b - a));
+export const SHIFT = 0.55; // seconds the clutch is out for a shift
+// [t, gear, range, rpm the engine reaches by the next event (ramped from the matched rpm), hubs]
+export const CYCLE = [
+  {t: 0, gear: 1, range: '2H', hubs: 'FREE', rpm: 900, launch: true},
+  {t: 0.8, gear: 1, range: '2H', hubs: 'FREE', rpm: 3300},
+  {t: 4.2, gear: 2, range: '2H', hubs: 'FREE', rpm: 3300},
+  {t: 7.4, gear: 3, range: '2H', hubs: 'FREE', rpm: 3100},
+  {t: 10.6, gear: 4, range: '2H', hubs: 'FREE', rpm: 2600},
+  {t: 12.4, gear: 4, range: '2H', hubs: 'LOCK', rpm: 2600},
+  {t: 13.0, gear: 4, range: '4H', hubs: 'LOCK', rpm: 2600},
+  {t: 14.6, gear: 4, range: '4H', hubs: 'LOCK', rpm: 800, brake: true},
+  {t: 18.6, gear: 1, range: '4L', hubs: 'LOCK', rpm: 850, stop: true},
+  {t: 19.6, gear: 1, range: '4L', hubs: 'LOCK', rpm: 2100},
+  {t: 27.6, gear: 1, range: '4L', hubs: 'LOCK', rpm: 800, brake: true},
+];
+export const CYCLE_DUR = 30;
+export const PHASES = [
+  [0, {tr: 'RÖLANTİ · 1. VİTES', en: 'IDLE · 1ST GEAR'}],
+  [0.8, {tr: 'KALKIŞ', en: 'LAUNCH'}],
+  [4.2, {tr: '2. VİTESE GEÇİŞ', en: 'SHIFT TO 2ND'}],
+  [7.4, {tr: '3. VİTESE GEÇİŞ', en: 'SHIFT TO 3RD'}],
+  [10.6, {tr: '4. VİTES · DİREKT', en: '4TH · DIRECT DRIVE'}],
+  [12.4, {tr: 'POYRALAR KİLİTLİ', en: 'HUBS LOCKED'}],
+  [13.0, {tr: '4H SEÇİLDİ · ÖN ŞAFT DÖNÜYOR', en: '4H SELECTED · FRONT SHAFT TURNS'}],
+  [14.6, {tr: 'FRENLEME', en: 'BRAKING'}],
+  [18.6, {tr: 'DURUŞTA 4L SEÇİLDİ', en: '4L SELECTED AT A STANDSTILL'}],
+  [19.6, {tr: 'ARAZİ VİTESİ · 1. VİTES 4L', en: 'LOW RANGE CRAWL · 1ST 4L'}],
+  [27.6, {tr: 'DURUŞ', en: 'STOP'}],
+];
+export const phaseAt = (tau) => PHASES.filter(([a]) => a <= tau).pop()[1];
+
+/** the driver's state at tau: gear, range, hubs, clutch (0..1), rpm, kmh, and the shift under way if any */
+export const cycleAt = (tau) => {
+  tau = Math.max(0, Math.min(CYCLE_DUR, tau));
+  let i = 0;
+  while (i < CYCLE.length - 1 && CYCLE[i + 1].t <= tau) i++;
+  const ev = CYCLE[i];
+  const prev = CYCLE[i - 1];
+  const next = CYCLE[i + 1];
+  const end = next ? next.t : CYCLE_DUR;
+  const u = tau - ev.t;
+  const g = ev.gear;
+  const r = ev.range;
+  // the road speed carried into this event: what the previous event's engine made at its end
+  const carry = (e, pe) => {
+    if (!e || e.launch || e.stop) return 0;
+    if (e.brake) return speedOf(e.rpm, e.gear, e.range);
+    // the previous event ended at its target rpm in its gear
+    return pe ? (pe.brake ? 0 : speedOf(pe.rpm, pe.gear, pe.range)) : 0;
+  };
+  if (ev.launch) {
+    // standing, clutch out, the engine at a fast idle
+    return {gear: g, range: r, hubs: ev.hubs, clutch: 0, rpm: ev.rpm, kmh: 0, shift: null, launching: false};
+  }
+  if (ev.stop) {
+    // standing in 4L 1st, clutch out, engine settling to the fast idle
+    return {gear: g, range: r, hubs: ev.hubs, clutch: 0, rpm: ev.rpm, kmh: 0, shift: null};
+  }
+  if (ev.brake) {
+    // braking to a stop in gear; the clutch comes out once the engine would fall under 1,000 rpm and the engine
+    // settles to the idle this event names
+    const v0 = speedOf(prev.rpm, prev.gear, prev.range);
+    const dur = end - ev.t - 0.4;
+    const vAt = (uu) => v0 * (1 - ss(0, dur, uu));
+    const kmh = vAt(u);
+    const rpmIn = rpmOf(kmh, g, r);
+    // the moment the engine crosses 1,000 rpm on the way down (bisection on the monotonic decay)
+    let lo = 0;
+    let hi = dur;
+    for (let k = 0; k < 28; k++) {
+      const m = (lo + hi) / 2;
+      if (rpmOf(vAt(m), g, r) > 1000) lo = m;
+      else hi = m;
+    }
+    const uOut = (lo + hi) / 2;
+    const out = u >= uOut;
+    const rpm = out ? ev.rpm + (1000 - ev.rpm) * Math.exp(-(u - uOut) / 0.45) : rpmIn;
+    return {gear: g, range: r, hubs: ev.hubs, clutch: out ? 0 : 1, rpm, kmh, shift: null};
+  }
+  const vIn = prev && prev.launch ? 0 : prev && prev.stop ? 0 : speedOf(prev.rpm, prev.gear, prev.range);
+  // a gear change or a high/low range change needs the clutch; 2H <-> 4H shifts on the fly
+  const same = prev && prev.gear === g && (prev.range === '4L') === (r === '4L');
+  const fromStand = prev && (prev.launch || prev.stop);
+  if (fromStand) {
+    // the launch: the clutch comes in over a second while the engine climbs, the road speed follows the slip
+    const k = ss(0, 1.1, u);
+    const rpmFree = prev.rpm + (1500 - prev.rpm) * k;
+    const kmhLock = speedOf(rpmFree, g, r) * k;
+    const kk = ss(1.1, end - ev.t, u);
+    const rpm = u < 1.1 ? rpmFree : 1500 + (ev.rpm - 1500) * kk;
+    const kmh = u < 1.1 ? kmhLock : speedOf(rpm, g, r);
+    return {gear: g, range: r, hubs: ev.hubs, clutch: Math.min(1, k * 1.0), rpm, kmh, shift: null, launching: u < 1.1};
+  }
+  if (!same && u < SHIFT) {
+    // the shift: clutch out, the engine falls toward the rpm the new gear asks for at this road speed
+    const kmh = vIn * (1 - 0.004 * u);
+    const target = rpmOf(kmh, g, r);
+    const k = ss(0.05, SHIFT, u);
+    return {gear: g, range: r, hubs: ev.hubs, clutch: 0, rpm: prev.rpm + (target - prev.rpm) * k, kmh, shift: {from: prev.gear, to: g, k: u / SHIFT}};
+  }
+  // in gear: the engine climbs to this event's rpm, the road follows
+  const t0 = same ? 0 : SHIFT;
+  const rpm0 = same ? prev.rpm : rpmOf(vIn * (1 - 0.004 * SHIFT), g, r);
+  const rpm = rpm0 + (ev.rpm - rpm0) * ss(t0, end - ev.t, u);
+  return {gear: g, range: r, hubs: ev.hubs, clutch: 1, rpm, kmh: speedOf(rpm, g, r), shift: null};
+};
+
+// ------------------------------------------------------------ parts, bilingual
+export const PARTS = {
+  engine: {tr: 'Motor 3L', en: '3L engine · 2.8 diesel'},
+  crank: {tr: 'Krank mili', en: 'Crankshaft'},
+  flywheel: {tr: 'Volan', en: 'Flywheel'},
+  clutch: {tr: 'Debriyaj diski', en: 'Clutch disc'},
+  pressure: {tr: 'Baskı balatası', en: 'Pressure plate'},
+  input: {tr: 'Giriş mili', en: 'Input shaft'},
+  counter: {tr: 'Ara mil', en: 'Countershaft'},
+  main: {tr: 'Ana mil', en: 'Mainshaft'},
+  synchro: {tr: 'Senkromeç bileziği', en: 'Synchroniser sleeve'},
+  gearbox: {tr: 'Şanzıman G52', en: 'G52 gearbox · 5-speed'},
+  transfer: {tr: 'Transfer kutusu RF1A', en: 'RF1A transfer case'},
+  tLow: {tr: 'Arazi (düşük) dişlisi', en: 'Low range gear'},
+  tSleeve: {tr: '4WD kavrama bileziği', en: '4WD engagement sleeve'},
+  rearProp: {tr: 'Arka şaft', en: 'Rear propeller shaft'},
+  centreBearing: {tr: 'Askı yatağı', en: 'Centre support bearing'},
+  ujoint: {tr: 'Kardan mafsalı', en: 'Universal joint'},
+  slip: {tr: 'Kayar mafsal', en: 'Slip yoke'},
+  rearDiff: {tr: 'Arka diferansiyel', en: 'Rear differential'},
+  ring: {tr: 'Ayna dişli', en: 'Ring gear · crown wheel'},
+  pinion: {tr: 'Mahruti (pinyon)', en: 'Pinion gear'},
+  spider: {tr: 'İstavroz dişlileri', en: 'Spider gears'},
+  sideGear: {tr: 'Aks dişlisi', en: 'Side gear'},
+  axle: {tr: 'Aks mili', en: 'Axle shaft'},
+  housing: {tr: 'Arka aks kovanı', en: 'Rear axle housing'},
+  fHousing: {tr: 'Ön aks kovanı', en: 'Front axle housing'},
+  knuckle: {tr: 'Aks başı (küre)', en: 'Steering knuckle · swivel ball'},
+  frontProp: {tr: 'Ön şaft', en: 'Front propeller shaft'},
+  frontDiff: {tr: 'Ön diferansiyel', en: 'Front differential'},
+  cv: {tr: 'Birfield (CV) mafsalı', en: 'Birfield CV joint'},
+  cvShaft: {tr: 'Ön aks mili', en: 'Front axle shaft'},
+  hub: {tr: 'Kilitli poyra', en: 'Locking hub'},
+  tyre: {tr: 'Lastik 205R16', en: 'Tyre 205R16'},
+  leaf: {tr: 'Yaprak yay', en: 'Leaf spring'},
+  frame: {tr: 'Şasi', en: 'Ladder frame'},
+  piston: {tr: 'Piston', en: 'Piston'},
+};
+export const RANGE_LABEL = {'2H': {tr: 'ARKA ÇEKİŞ', en: 'REAR DRIVE'}, '4H': {tr: '4×4 YÜKSEK', en: '4WD HIGH'}, '4L': {tr: '4×4 DÜŞÜK', en: '4WD LOW'}};

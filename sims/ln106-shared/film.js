@@ -1,0 +1,441 @@
+// TOYOTA HILUX LN106, the drivetrain film: the truck (truck.js) on the road (stage.js) under the bilingual console
+// (console.js). The driver runs the drive cycle in kin.js (launch, 1-2-3-4, hubs, 4H, brake, 4L crawl) while an
+// operator walks the views, turns the housings to glass, isolates subsystems, shows the ghost body and the labels.
+// Every shaft angle is integrated once at load from the cascade, so the film is a pure function of t.
+import {runSim} from 'teardown-kit/runtime.js';
+import {createConsole} from './console.js';
+import {cascade, CYCLE, CYCLE_DUR, cycleAt, PARTS, phaseAt, PLAY} from './kin.js';
+import {createTruckStage} from './stage.js';
+import {L} from './truck.js';
+import {WHEEL_PARTS} from './wheelend.js';
+import {EXTRA_NAMES, frontOf, INFO} from './parts-info.js';
+import {ps, tx} from './i18n.js';
+
+export const DURATION = 42; // the drive cycle (30 s) then the truck stands while the wheel ends come apart
+export const DEFAULTS = {duration: DURATION, fps: 60, theme: 'light', hud: {enabled: false, title: 'ln106', subtitle: ''}, director: {enabled: false}, watermark: ''};
+export const D2R = Math.PI / 180;
+export const smoother = (x) => {
+  const u = Math.min(1, Math.max(0, x));
+  return u * u * u * (u * (u * 6 - 15) + 10);
+};
+export const ss = (a, b, t) => smoother((t - a) / (b - a));
+
+// ------------------------------------------------------------ the operator's script
+// view: a camera; glass: housings to glass on/off; solo: a subsystem isolated (null clears); body: the ghost body;
+// labels: the callouts; flow: the power-path glow; explode: the set apart
+export const SCRIPT = [
+  {t: 0, view: 'hero', body: 1, labels: 1},
+  {t: 2.6, view: 'clutch', glass: 1},
+  {t: 3.4, solo: ['engine', 'clutch']},
+  {t: 6.2, view: 'gearbox', solo: ['gearbox']},
+  {t: 11.4, view: 'transfer', solo: ['transfer']},
+  {t: 14.2, view: 'rearAxle', solo: ['rearAxle', 'rearProp']},
+  {t: 17.6, view: 'under', solo: null},
+  {t: 20.4, view: 'frontAxle', solo: ['frontAxle', 'frontProp', 'w:FL', 'w:FR']},
+  {t: 23.0, view: 'wheel', wheel: 'FL', solo: ['w:FL'], glass: 0},
+  {t: 24.2, wexplode: 1},
+  {t: 25.2, part: 'pads', brake: 1},
+  {t: 26.4, part: 'disc', brake: 0},
+  {t: 27.2, part: 'bearingIn'},
+  {t: 28.0, part: 'lockRing'},
+  {t: 28.8, part: 'birfield'},
+  {t: 29.8, view: 'wheel', wheel: 'RR', solo: ['w:RR'], part: null, wexplode: 0},
+  {t: 31.0, wexplode: 1},
+  {t: 32.0, part: 'shoes', brake: 1},
+  {t: 33.2, part: 'cylinder', brake: 0},
+  {t: 34.0, part: 'bearing'},
+  {t: 34.8, part: 'drum'},
+  {t: 35.8, view: 'side', solo: null, part: null, wexplode: 0, explode: 1},
+  {t: 39.0, view: 'hero', explode: 0, glass: 0},
+];
+
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'rearAxle', 'frontAxle', 'wheel'];
+
+// ------------------------------------------------------------ angles, integrated once from the cascade
+const DT = 1 / 240;
+const KEYS = ['crank', 'input', 'counter', 'f1', 'f2', 'f3', 'f5', 'fR', 'main', 'tCounter', 'tLow', 'out', 'front', 'fIdler', 'rearProp', 'frontProp', 'wheel', 'wheelF', 'axleF', 'dist'];
+/** a fresh set of angle accumulators */
+export const newAngles = () => {
+  const a = Object.fromEntries(KEYS.map((k) => [k, 0]));
+  a.crank = 0.4;
+  return a;
+};
+/** advance every accumulator by dt seconds of the cascade c (driver state s), the shafts shown at 1/play speed */
+export const stepAngles = (acc, c, s, dt, play = PLAY) => {
+  const w = (rps) => (rps * 2 * Math.PI * dt) / play;
+  acc.crank += w(c.engine);
+  acc.input += w(c.input);
+  acc.counter += w(c.counter);
+  acc.f1 += w(c.gearsOnMain[1]);
+  acc.f2 += w(c.gearsOnMain[2]);
+  acc.f3 += w(c.gearsOnMain[3]);
+  acc.f5 += w(c.gearsOnMain[5]);
+  acc.fR += w(c.gearsOnMain.R);
+  acc.main += w(c.main);
+  acc.tCounter += w(c.tCounter);
+  acc.tLow += w(c.tLowOut);
+  acc.out += w(c.rearOut);
+  acc.front += w(c.frontOut);
+  acc.fIdler += w(c.frontIdler);
+  acc.rearProp += w(c.rearProp);
+  acc.frontProp += w(c.frontProp);
+  acc.wheel += w(c.rearWheel);
+  acc.wheelF += w(c.frontWheel);
+  acc.axleF += w(c.frontAxle);
+  acc.dist += ((s.kmh / 3.6) * dt) / play;
+  return acc;
+};
+/** the accumulators as the pose wants them: with the free gears gathered */
+export const withFree = (o) => ({...o, free: {1: o.f1, 2: o.f2, 3: o.f3, 5: o.f5, R: o.fR}});
+const TABLE = {};
+{
+  const n = Math.ceil((DURATION + 1) / DT) + 2;
+  for (const k of KEYS) TABLE[k] = new Float64Array(n);
+  const acc = newAngles();
+  for (let i = 0; i < n; i++) {
+    for (const k of KEYS) TABLE[k][i] = acc[k];
+    const s = cycleAt((i + 0.5) * DT);
+    stepAngles(acc, cascade(s), s, DT);
+  }
+}
+const look = (A, t) => {
+  const u = Math.max(0, Math.min(A.length - 2, t / DT));
+  const i = Math.floor(u);
+  return A[i] + (A[i + 1] - A[i]) * (u - i);
+};
+/** every member's angle (radians) at film time t, and the distance driven */
+export const anglesAt = (t, scale = 1) => {
+  const o = {};
+  for (const k of KEYS) o[k] = look(TABLE[k], t) * scale;
+  return withFree(o);
+};
+export const VIEW_SOLO = {
+  hero: null,
+  side: null,
+  under: null,
+  engine: ['engine', 'clutch'],
+  clutch: ['engine', 'clutch'],
+  gearbox: ['gearbox'],
+  transfer: ['transfer'],
+  rearAxle: ['rearAxle', 'rearProp'],
+  frontAxle: ['frontAxle', 'frontProp', 'w:FL', 'w:FR'],
+};
+
+// ------------------------------------------------------------ the display state at film time t
+const flips = (key) => SCRIPT.filter((e) => e[key] !== undefined);
+const lastSet = (key, t, def) => {
+  const e = flips(key).filter((x) => x.t <= t).pop();
+  return e ? e[key] : def;
+};
+const lastAt = (key, t) => flips(key).filter((x) => x.t <= t).pop()?.t ?? -9;
+export const wheelAt = (t) => lastSet('wheel', t, 'FL');
+export const partAt = (t) => lastSet('part', t, null);
+/** an eased 0..1 for an on/off key, from its last flip */
+export const eased = (key, t, dur = 0.8, def = 0) => {
+  const on = lastSet(key, t, def);
+  const prevE = flips(key).filter((x) => x.t <= t);
+  const prev = prevE.length > 1 ? prevE[prevE.length - 2][key] : def;
+  const k = ss(lastAt(key, t), lastAt(key, t) + dur, t);
+  return prev + (on - prev) * k;
+};
+export const soloAt = (t) => lastSet('solo', t, null);
+export const soloFade = (t) => {
+  // 1 once the rest has gone; eases over 0.7 s after a solo change
+  const e = flips('solo').filter((x) => x.t <= t).pop();
+  if (!e || !e.solo) return 0;
+  return ss(e.t + 0.3, e.t + 1.0, t);
+};
+export const viewAt = (t) => {
+  const e = SCRIPT.filter((x) => x.view && x.t <= t).pop();
+  return [e.t, e.view];
+};
+
+// ------------------------------------------------------------ views: target (metres), azimuth from +z toward +x, elevation, distance; u = seconds on
+export const VIEW_FN = {
+  hero: (u) => ({tx: 0.1, ty: 0.5, tz: -0.1, az: 38 + 2.2 * u, el: 17, d: 6.6, sx: 20, sy: 20}),
+  side: (u) => ({tx: 0, ty: 0.5, tz: -0.1, az: 90 - 1.5 * u, el: 7 + 0.4 * u, d: 7.6, sx: 0, sy: 10}),
+  under: (u) => ({tx: 0, ty: 0.45, tz: -0.1, az: 60 - 3 * u, el: -21, d: 6.2, sx: 0, sy: 0}),
+  engine: (u) => ({tx: 0.0, ty: 0.72, tz: 1.3, az: 62 + 2.5 * u, el: 20, d: 2.6, sx: 0, sy: 10}),
+  clutch: (u) => ({tx: 0.0, ty: 0.6, tz: 0.9, az: 74 + 2.5 * u, el: 22, d: 1.75, sx: 0, sy: 10}),
+  gearbox: (u) => ({tx: 0.0, ty: 0.56, tz: 0.42, az: 80 + 2 * u, el: 24, d: 1.9, sx: 0, sy: 12}),
+  transfer: (u) => ({tx: 0.02, ty: 0.55, tz: -0.06, az: 118 + 2 * u, el: 24, d: 1.75, sx: 0, sy: 12}),
+  rearAxle: (u) => ({tx: 0.0, ty: 0.4, tz: -1.3, az: 32 + 2.5 * u, el: 18, d: 2.5, sx: 0, sy: 10}),
+  frontAxle: (u) => ({tx: 0.1, ty: 0.42, tz: 1.4, az: 212 + 2.5 * u, el: 21, d: 3.1, sx: 0, sy: 10}),
+  // a wheel end from ahead (front) or behind (rear), the axis running across the screen so the exploded stack reads
+  wheel: (u, sel = 'FL') => {
+    const sx = sel.endsWith('L') ? -1 : 1;
+    const front = sel.startsWith('F');
+    const x = sx * ((front ? L.XF : L.XR) + 0.3);
+    const az = front ? sx * (32 - 1.5 * u) : 180 - sx * (32 - 1.5 * u);
+    return {tx: x, ty: 0.37, tz: front ? L.ZF : L.ZR, az, el: 14, d: 2.7, sx: 0, sy: 0};
+  },
+};
+export const soloFor = (view, sel = 'FL') => (view === 'wheel' ? [`w:${sel}`] : VIEW_SOLO[view] ?? null);
+/** close views look inside: the ghost body and the frame step back so the rails do not cross the mechanism */
+export const CLOSE = new Set(['engine', 'clutch', 'gearbox', 'transfer', 'rearAxle', 'frontAxle', 'wheel']);
+const VIEWS = SCRIPT.filter((e) => e.view).map((e) => [e.t, e.view]);
+export const blend = (a, b, k, backOff = true) => {
+  const o = {};
+  for (const key in b) o[key] = key === 'az' ? a.az + ((((b.az - a.az + 540) % 360) - 180) * k) : a[key] + (b[key] - a[key]) * k;
+  const swing = Math.min(1, Math.abs(((b.az - a.az + 540) % 360) - 180) / 90);
+  if (backOff) o.d += Math.max(0, Math.max(a.d, b.d) + 1.1 * swing - o.d) * Math.sin(Math.PI * k);
+  return o;
+};
+export const camAt = (t) => {
+  let i = 0;
+  while (i < VIEWS.length - 1 && VIEWS[i + 1][0] <= t) i++;
+  const view = (j, tt) => VIEW_FN[VIEWS[j][1]](tt - VIEWS[j][0], wheelAt(VIEWS[j][0] + 0.001));
+  const cur = view(i, t);
+  if (i === 0) return cur;
+  const k = ss(VIEWS[i][0], VIEWS[i][0] + 1.7, t);
+  if (k >= 1) return cur;
+  return blend(view(i - 1, t), cur, k);
+};
+
+/** the truck's pose at film time t: angles, the driver's state and the display state */
+/** 1 in a wide view, 0 in a close one, eased over the camera move */
+export const wideAt = (t) => {
+  let i = 0;
+  while (i < VIEWS.length - 1 && VIEWS[i + 1][0] <= t) i++;
+  const cur = CLOSE.has(VIEWS[i][1]) ? 0 : 1;
+  if (i === 0) return cur;
+  const prev = CLOSE.has(VIEWS[i - 1][1]) ? 0 : 1;
+  return prev + (cur - prev) * ss(VIEWS[i][0], VIEWS[i][0] + 1.2, t);
+};
+export const poseAt = (t) => {
+  const s = cycleAt(t);
+  const A = anglesAt(t);
+  const wide = wideAt(t);
+  return {
+    angles: A,
+    dist: A.dist,
+    gear: s.gear,
+    range: s.range,
+    hubs: s.hubs,
+    clutch: s.clutch,
+    glass: eased('glass', t, 0.8),
+    body: 0.85 * eased('body', t, 1.0) * (0.3 + 0.7 * wide),
+    frame: 0.22 + 0.78 * wide,
+    solo: soloAt(t),
+    fade: soloFade(t),
+    explode: eased('explode', t, 1.2),
+    wheelSel: wheelAt(t),
+    wheelExplode: eased('wexplode', t, 1.0),
+    wheelPart: partAt(t),
+    brake: eased('brake', t, 0.35),
+    hubLock: s.hubs === 'LOCK' ? 1 : 0,
+    driver: s,
+  };
+};
+
+// ------------------------------------------------------------ labels: which parts each view names
+export const LABELS = {
+  hero: ['engine', 'gearbox', 'transfer', 'rearProp', 'rearDiff', 'frontProp', 'frontDiff', 'tyre', 'leaf', 'frame'],
+  side: ['engine', 'clutch', 'gearbox', 'transfer', 'rearProp', 'centreBearing', 'rearDiff', 'frontProp', 'frontDiff', 'leaf'],
+  under: ['rearProp', 'centreBearing', 'frontProp', 'rearDiff', 'frontDiff', 'transfer', 'housing', 'fHousing', 'slip', 'ujoint'],
+  engine: ['engine', 'crank', 'piston', 'flywheel', 'gearbox'],
+  clutch: ['flywheel', 'clutch', 'pressure', 'input', 'crank'],
+  gearbox: ['input', 'counter', 'main', 'synchro', 'gearbox', 'transfer'],
+  transfer: ['transfer', 'tLow', 'tSleeve', 'frontProp', 'rearProp', 'main'],
+  rearAxle: ['rearDiff', 'ring', 'pinion', 'spider', 'sideGear', 'axle', 'housing', 'leaf', 'ujoint', 'slip', 'centreBearing'],
+  frontAxle: ['frontDiff', 'cv', 'cvShaft', 'knuckle', 'hub', 'fHousing', 'frontProp', 'tyre'],
+};
+/** name and purpose of a part by its full key: 'w:FL:disc', 'gear:3' or a drivetrain key */
+export const describe = (key) => {
+  if (!key) return null;
+  let nm;
+  let info;
+  if (key.startsWith('w:')) {
+    const [, wn, k] = key.split(':');
+    const kind = wn.startsWith('F') ? 'front' : 'rear';
+    const row = WHEEL_PARTS[kind].find((r) => r[0] === k);
+    if (!row) return null;
+    nm = {tr: row[1], en: row[2]};
+    info = INFO[`${kind}:${k}`] || {};
+  } else if (key.startsWith('gear:')) {
+    const g = key.slice(5);
+    nm = {tr: g === 'R' ? 'Geri vites dişlisi' : `${g}. vites dişlisi`, en: g === 'R' ? 'Reverse gear' : `${g}${g === '1' ? 'st' : g === '2' ? 'nd' : g === '3' ? 'rd' : 'th'} gear`};
+    info = INFO.gear;
+  } else {
+    nm = PARTS[key] || EXTRA_NAMES[key];
+    info = INFO[key];
+    const base = frontOf(key);
+    if (base && (PARTS[base] || EXTRA_NAMES[base])) {
+      const bn = PARTS[base] || EXTRA_NAMES[base];
+      if (!nm) nm = {tr: `Ön ${bn.tr.charAt(0).toLowerCase()}${bn.tr.slice(1)}`, en: `Front ${bn.en.charAt(0).toLowerCase()}${bn.en.slice(1)}`};
+      if (!info) info = INFO[base];
+    }
+    if (!nm) return null;
+    info = info || {};
+  }
+  const n = ps(nm);
+  const d = ps(info);
+  return {key, name: n.p, sub: n.s, p: d.p, s: d.s, tr: info.tr, en: info.en, pn: info.pn};
+};
+/** the full key of the film's lit wheel part, or the live page's own */
+export const fullPart = (pose, live) => (live ? live.part : pose.wheelPart ? `w:${pose.wheelSel}:${pose.wheelPart}` : null);
+
+const WHEEL_LABELS = {
+  front: ['tyre', 'hub', 'disc', 'caliper', 'lockBody', 'knuckle', 'birfield', 'bearingIn'],
+  rear: ['tyre', 'drum', 'shoes', 'cylinder', 'axleShaft', 'bearing', 'backing', 'flange'],
+};
+export function makeLabels(st) {
+  return (view, o, ctx = {}) => {
+    if (o < 0.02) return [];
+    let keys = LABELS[view] || [];
+    let names = PARTS;
+    if (view === 'wheel') {
+      const sel = ctx.wheel || 'FL';
+      const kind = sel.startsWith('F') ? 'front' : 'rear';
+      names = Object.fromEntries(WHEEL_PARTS[kind].map(([k, tr, en]) => [`w:${sel}:${k}`, {tr, en}]));
+      // a lit part gets the only label; otherwise the main pieces
+      keys = (ctx.part ? [ctx.part] : WHEEL_LABELS[kind]).map((k) => `w:${sel}:${k}`);
+    }
+    // a clicked drivetrain part gets its own label wherever the camera is
+    if (ctx.partKey && !ctx.partKey.startsWith('w:') && view !== 'wheel') {
+      const d = describe(ctx.partKey);
+      if (d) {
+        names = {...names, [ctx.partKey]: {tr: d.name, en: d.name}};
+        keys = [...keys.filter((k) => k !== ctx.partKey), ctx.partKey];
+      }
+    }
+    const pts = keys
+      .map((k) => ({k, at: k === ctx.partKey ? st.truck.partAt(k) : st.truck.at(k)}))
+      .filter((x) => x.at)
+      .map((x) => ({k: x.k, at: st.project(...x.at)}))
+      .filter((x) => x.at && x.at[0] > 300 && x.at[0] < 1300 && x.at[1] > 110 && x.at[1] < 560);
+    // two columns, stacked by height so no two labels touch
+    const Lc = pts.filter((x) => x.at[0] < 800).sort((a, b) => a.at[1] - b.at[1]);
+    const Rc = pts.filter((x) => x.at[0] >= 800).sort((a, b) => a.at[1] - b.at[1]);
+    const out = [];
+    const stack = (col, x, w) => {
+      let y = 128;
+      for (const c of col) {
+        y = Math.max(y, Math.min(520, c.at[1] - 10));
+        out.push({name: ps(names[c.k]).p, sub: '', at: c.at, label: [x, y], w, o});
+        y += 36;
+      }
+    };
+    stack(Lc, 318, 170);
+    stack(Rc, 1112, 170);
+    return out;
+  };
+}
+
+// ------------------------------------------------------------ the operator's pointer
+const REST = [[840, 470], [720, 420], [920, 520], [780, 380]];
+export function makeCursor(ui) {
+  const EV = SCRIPT.filter((e) => e.t > 0).flatMap((e) => {
+    if (e.part) ui.buildParts(wheelAt(e.t));
+    const out = [];
+    let dt = 0;
+    if (e.view && e.view !== 'wheel') out.push({t: e.t, spot: ui.spots[e.view]}), (dt += 0.4);
+    if (e.glass !== undefined) out.push({t: e.t + dt, spot: ui.spots[e.glass ? 'glass' : 'solid']}), (dt += 0.4);
+    if (e.solo !== undefined) out.push({t: e.t + dt, spot: ui.spots.isolate}), (dt += 0.4);
+    if (e.explode !== undefined) out.push({t: e.t + dt, spot: ui.spots.explode}), (dt += 0.4);
+    if (e.body !== undefined) out.push({t: e.t + dt, spot: ui.spots.body}), (dt += 0.4);
+    if (e.labels !== undefined) out.push({t: e.t + dt, spot: ui.spots.labels}), (dt += 0.4);
+    if (e.wheel !== undefined) out.push({t: e.t + dt, spot: ui.spots[e.wheel]}), (dt += 0.4);
+    if (e.wexplode !== undefined) out.push({t: e.t + dt, spot: ui.spots.explode}), (dt += 0.4);
+    if (e.brake !== undefined) out.push({t: e.t + dt, spot: ui.spots.brake}), (dt += 0.4);
+    if (e.part) out.push({t: e.t + dt, spot: ui.partSpot(e.part), part: e.part, wheel: wheelAt(e.t)});
+    return out;
+  });
+  const WP = [[0, 900, 600]];
+  EV.forEach((e, i) => {
+    WP.push([e.t - 0.16, ...e.spot], [e.t + 0.2, ...e.spot]);
+    WP.push([e.t + 1.3, ...REST[i % REST.length]]);
+  });
+  WP.sort((a, b) => a[0] - b[0]);
+  return (t) => {
+    let i = 0;
+    while (i < WP.length - 2 && t > WP[i + 1][0]) i++;
+    const [t0, x0, y0] = WP[i];
+    const [t1, x1, y1] = WP[i + 1];
+    const k = ss(t0, t1, t);
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    const bow = Math.sin(Math.PI * k) * Math.min(24, len * 0.07);
+    let press = false;
+    let ring = 0;
+    let rx = 0;
+    let ry = 0;
+    for (const e of EV) {
+      if (t >= e.t - 0.07 && t < e.t + 0.09) press = true;
+      if (t >= e.t && t < e.t + 0.55) {
+        ring = 1 - (t - e.t) / 0.55;
+        [rx, ry] = e.spot;
+      }
+    }
+    return {x: x0 + (x1 - x0) * k + (len ? (-(y1 - y0) / len) * bow : 0), y: y0 + (y1 - y0) * k + (len ? ((x1 - x0) / len) * bow : 0), press, ring, ringX: rx, ringY: ry};
+  };
+}
+
+// ------------------------------------------------------------ the overlay's data for a frame
+export function makeConsoleFrame(ui, st) {
+  const labels = makeLabels(st);
+  ui.setTicks(CYCLE.map((e) => e.t), CYCLE_DUR);
+  // pose: the truck's pose (poseAt or the live page's own); cam: the view name; live: the page's own state when driven
+  return (t, {pose, cam, cursor, since, live}) => {
+    const d = pose.driver;
+    const casc = cascade(d);
+    const labelsOn = live ? live.overlays.labels : eased('labels', t, 0.5, 0);
+    const vis = labelsOn * ss(1.1, 1.7, since);
+    ui.update({
+      kmh: d.kmh,
+      rpm: d.rpm,
+      gear: d.gear,
+      range: d.range,
+      hubs: d.hubs,
+      clutch: d.clutch,
+      shift: d.shift,
+      casc,
+      auto: live ? live.auto : true,
+      tau: live ? live.tau : t,
+      dur: CYCLE_DUR,
+      cycleK: (live ? live.tau : t) / CYCLE_DUR,
+      phase: phaseAt(live ? live.tau : t),
+      playText: live ? live.playText : tx('1 / 10 HIZ', '1 / 10 SPEED'),
+      playK: live ? live.playK : 0.33,
+      paused: live ? live.paused : false,
+      cam,
+      cut: live ? live.cut : pose.explode > 0.5 || pose.wheelExplode > 0.5 ? 'explode' : pose.glass > 0.5 ? 'glass' : 'solid',
+      overlays: live ? live.overlays : {labels: labelsOn > 0.5 ? 1 : 0, body: pose.body > 0.3 ? 1 : 0, frame: 1, isolate: pose.solo ? 1 : 0, charts: 1, brake: pose.brake > 0.5 ? 1 : 0},
+      lowBlocked: live ? live.lowBlocked : false,
+      scale: live ? live.scale : 1,
+      wheel: live ? live.wheel : pose.wheelSel,
+      part: live ? live.litShort : pose.wheelPart,
+      parts: live ? live.parts : pose.wheelPart ? [pose.wheelPart] : [],
+      selected: live ? live.selected : fullPart(pose, null) ? [describe(fullPart(pose, null))].filter(Boolean) : [],
+      live: !!live,
+      info: describe(fullPart(pose, live)),
+      hover: live ? live.hover : null,
+      callouts: labels(cam, Math.max(vis, live && live.part ? 1 : 0), {wheel: live ? live.wheel : pose.wheelSel, part: pose.wheelPart, partKey: fullPart(pose, live)}),
+      cursor,
+    });
+  };
+}
+
+export function makeFilm() {
+  return async ({canvas, capture}) => {
+    const st = createTruckStage({canvas});
+    const resize = () => st.resize(1600, 900, capture ? devicePixelRatio || 1 : Math.min(devicePixelRatio || 1, 2));
+    resize();
+    const ui = createConsole(document.getElementById('app'));
+    const cursorAt = makeCursor(ui);
+    const frame = makeConsoleFrame(ui, st);
+    window.LN = st;
+    return {
+      resize,
+      render(t) {
+        const pose = poseAt(t);
+        const cam = camAt(t);
+        st.frame(pose, {...cam, az: cam.az * D2R, el: cam.el * D2R});
+        const [vt0, view] = viewAt(t);
+        frame(t, {pose, cam: view, cursor: cursorAt(t), since: t - vt0});
+        return {};
+      },
+    };
+  };
+}
+
+export const run = () => runSim(DEFAULTS, makeFilm());
