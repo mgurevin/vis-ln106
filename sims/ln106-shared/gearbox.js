@@ -91,29 +91,29 @@ export const GEARBOX_PARTS = [
 
 // ------------------------------------------------------------ geometry helpers (about the z axis unless named)
 // a lathe about the z axis from (r, z) points
-const latheZ = (pts, seg = 48) => {
+export const latheZ = (pts, seg = 48) => {
   const g = new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)), seg);
   g.rotateX(Math.PI / 2); // lathe axis y → z (profile height becomes +z)
   return g;
 };
 // a ring (tube) from rIn to rOut, w wide, centred on z = 0
-const ringZ = (rIn, rOut, w, seg = 48) => latheZ([[rIn, -w / 2], [rOut, -w / 2], [rOut, w / 2], [rIn, w / 2], [rIn, -w / 2]], seg);
+export const ringZ = (rIn, rOut, w, seg = 48) => latheZ([[rIn, -w / 2], [rOut, -w / 2], [rOut, w / 2], [rIn, w / 2], [rIn, -w / 2]], seg);
 // a solid cylinder along z; r0 at -z, r1 at +z
-const cylZ = (r0, len, r1 = r0, seg = 40) => {
+export const cylZ = (r0, len, r1 = r0, seg = 40) => {
   const g = new THREE.CylinderGeometry(r1, r0, len, seg);
   g.rotateX(Math.PI / 2);
   return g;
 };
 // a solid cylinder along y (r0 at the bottom)
-const cylY = (r0, len, r1 = r0, seg = 32) => new THREE.CylinderGeometry(r1, r0, len, seg);
+export const cylY = (r0, len, r1 = r0, seg = 32) => new THREE.CylinderGeometry(r1, r0, len, seg);
 // a solid cylinder along x
-const cylX = (r, len, seg = 24) => {
+export const cylX = (r, len, seg = 24) => {
   const g = new THREE.CylinderGeometry(r, r, len, seg);
   g.rotateZ(Math.PI / 2);
   return g;
 };
 // a coil spring along y from 0 to len
-const helixY = (r, wire, turns, len, seg = 120) => {
+export const helixY = (r, wire, turns, len, seg = 120) => {
   const pts = [];
   for (let i = 0; i <= seg; i++) {
     const u = i / seg;
@@ -124,12 +124,12 @@ const helixY = (r, wire, turns, len, seg = 120) => {
 };
 // a brass blocker ring: a short cone with teeth read as a rim; the cone opens toward +z when dir = 1
 const blockerRing = (dir) => latheZ([[0.031, -0.0045 * dir], [0.042, -0.0045 * dir], [0.046, 0.0045 * dir], [0.036, 0.0045 * dir], [0.031, -0.0045 * dir]], 48);
-const smoother = (x) => {
+export const smoother = (x) => {
   const u = Math.min(1, Math.max(0, x));
   return u * u * u * (u * (u * 6 - 15) + 10);
 };
 const ss = (a, b, t) => smoother((t - a) / (b - a));
-const clamp1 = (x) => Math.max(-1, Math.min(1, x));
+export const clamp1 = (x) => Math.max(-1, Math.min(1, x));
 
 // the shift pattern: which fork shaft each gear lives on, and which way the shaft (and the sleeve) moves for it.
 // Knob forward = shaft back (−z): 1st, 3rd, 5th; knob back = shaft forward (+z): 2nd, 4th, R. Gates: 1-2 left,

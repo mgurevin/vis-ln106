@@ -9,6 +9,7 @@ import {createTruckStage} from './stage.js';
 import {L} from './truck.js';
 import {WHEEL_PARTS} from './wheelend.js';
 import {GEARBOX_PARTS} from './gearbox.js';
+import {TRANSFER_PARTS} from './transfer.js';
 import {EXTRA_NAMES, frontOf, INFO} from './parts-info.js';
 import {ps, tx} from './i18n.js';
 
@@ -34,7 +35,11 @@ export const SCRIPT = [
   {t: 9.3, gpart: 'g:counter'},
   {t: 10.1, gexplode: 0, gpart: 'g:lever'},
   {t: 11.4, view: 'transfer', solo: ['transfer'], gpart: null},
-  {t: 14.2, view: 'rearAxle', solo: ['rearAxle', 'rearProp']},
+  {t: 12.0, texplode: 1},
+  {t: 12.4, tpart: 't:hlSleeve'},
+  {t: 13.1, tpart: 't:idlerGear'},
+  {t: 13.7, texplode: 0, tpart: 't:lever'},
+  {t: 14.2, view: 'rearAxle', solo: ['rearAxle', 'rearProp'], tpart: null},
   {t: 17.6, view: 'under', solo: null},
   {t: 20.4, view: 'frontAxle', solo: ['frontAxle', 'frontProp', 'w:FL', 'w:FR']},
   {t: 23.0, view: 'wheel', wheel: 'FL', solo: ['w:FL'], glass: 0},
@@ -136,6 +141,7 @@ const lastAt = (key, t) => flips(key).filter((x) => x.t <= t).pop()?.t ?? -9;
 export const wheelAt = (t) => lastSet('wheel', t, 'FL');
 export const partAt = (t) => lastSet('part', t, null);
 export const gbPartAt = (t) => lastSet('gpart', t, null);
+export const tcPartAt = (t) => lastSet('tpart', t, null);
 /** an eased 0..1 for an on/off key, from its last flip */
 export const eased = (key, t, dur = 0.8, def = 0) => {
   const on = lastSet(key, t, def);
@@ -164,7 +170,7 @@ export const VIEW_FN = {
   engine: (u) => ({tx: 0.0, ty: 0.72, tz: 1.3, az: 62 + 2.5 * u, el: 20, d: 2.6, sx: 0, sy: 10}),
   clutch: (u) => ({tx: 0.0, ty: 0.6, tz: 0.9, az: 74 + 2.5 * u, el: 22, d: 1.75, sx: 0, sy: 10}),
   gearbox: (u) => ({tx: 0.0, ty: 0.76, tz: 0.4, az: 80 + 2 * u, el: 16, d: 2.55, sx: 0, sy: 12}), // the lever and knob in frame
-  transfer: (u) => ({tx: 0.02, ty: 0.55, tz: -0.06, az: 118 + 2 * u, el: 24, d: 1.75, sx: 0, sy: 12}),
+  transfer: (u) => ({tx: 0.02, ty: 0.74, tz: -0.04, az: 118 + 2 * u, el: 18, d: 2.35, sx: 0, sy: 12}), // the lever and knob in frame
   rearAxle: (u) => ({tx: 0.0, ty: 0.4, tz: -1.3, az: 32 + 2.5 * u, el: 18, d: 2.5, sx: 0, sy: 10}),
   frontAxle: (u) => ({tx: 0.1, ty: 0.42, tz: 1.4, az: 212 + 2.5 * u, el: 21, d: 3.1, sx: 0, sy: 10}),
   // a wheel end from ahead (front) or behind (rear), the axis running across the screen so the exploded stack reads
@@ -230,7 +236,9 @@ export const poseAt = (t) => {
     wheelPart: partAt(t),
     gbExplode: eased('gexplode', t, 1.0),
     gbPart: gbPartAt(t),
-    parts: gbPartAt(t) ? [gbPartAt(t)] : [],
+    tcExplode: eased('texplode', t, 1.0),
+    tcPart: tcPartAt(t),
+    parts: gbPartAt(t) ? [gbPartAt(t)] : tcPartAt(t) ? [tcPartAt(t)] : [],
     brake: eased('brake', t, 0.35),
     hubLock: s.hubs === 'LOCK' ? 1 : 0,
     driver: s,
@@ -245,7 +253,7 @@ export const LABELS = {
   engine: ['engine', 'crank', 'piston', 'flywheel', 'gearbox'],
   clutch: ['flywheel', 'clutch', 'pressure', 'g:input', 'crank', 'release'],
   gearbox: ['g:input', 'g:counter', 'g:main', 'g:sleeve34', 'g:fork34', 'g:lever', 'g:knob', 'g:case', 'g:adapter', 'transfer'],
-  transfer: ['transfer', 'tLow', 'tSleeve', 'frontProp', 'rearProp', 'g:main', 'tLever'],
+  transfer: ['t:inputGear', 't:counterGear', 't:lowGear', 't:hlSleeve', 't:fwSleeve', 't:idlerGear', 't:frontFlange', 't:rearFlange', 't:lever', 't:knob', 'frontProp', 'rearProp'],
   rearAxle: ['rearDiff', 'ring', 'pinion', 'spider', 'sideGear', 'axle', 'housing', 'leaf', 'ujoint', 'slip', 'centreBearing'],
   frontAxle: ['frontDiff', 'cv', 'cvShaft', 'knuckle', 'hub', 'fHousing', 'frontProp', 'tyre'],
 };
@@ -267,6 +275,12 @@ export const describe = (key) => {
     if (!row) return null;
     nm = {tr: row[1], en: row[2]};
     info = INFO[`g:${k}`] || {};
+  } else if (key.startsWith('t:')) {
+    const k = key.slice(2);
+    const row = TRANSFER_PARTS.find((r) => r[0] === k);
+    if (!row) return null;
+    nm = {tr: row[1], en: row[2]};
+    info = INFO[`t:${k}`] || {};
   } else if (key.startsWith('gear:')) {
     const g = key.slice(5);
     nm = {tr: g === 'R' ? 'Geri vites dişlisi' : `${g}. vites dişlisi`, en: g === 'R' ? 'Reverse gear' : `${g}${g === '1' ? 'st' : g === '2' ? 'nd' : g === '3' ? 'rd' : 'th'} gear`};
@@ -290,15 +304,16 @@ export const describe = (key) => {
   return {key, name: n.p, sub: n.s, p: d.p, s: d.s, tr: info.tr, en: info.en, pn};
 };
 /** the full key of the film's lit wheel part, or the live page's own */
-export const fullPart = (pose, live) => (live ? live.part : pose.gbPart ? pose.gbPart : pose.wheelPart ? `w:${pose.wheelSel}:${pose.wheelPart}` : null);
+export const fullPart = (pose, live) => (live ? live.part : pose.gbPart ? pose.gbPart : pose.tcPart ? pose.tcPart : pose.wheelPart ? `w:${pose.wheelSel}:${pose.wheelPart}` : null);
 
 const WHEEL_LABELS = {
   front: ['tyre', 'hub', 'disc', 'caliper', 'lockBody', 'knuckle', 'birfield', 'bearingIn'],
   rear: ['tyre', 'drum', 'shoes', 'cylinder', 'axleShaft', 'bearing', 'backing', 'flange'],
 };
 const GB_NAMES = Object.fromEntries(GEARBOX_PARTS.map(([k, tr, en]) => [`g:${k}`, {tr, en}]));
+const TC_NAMES = Object.fromEntries(TRANSFER_PARTS.map(([k, tr, en]) => [`t:${k}`, {tr, en}]));
 export function makeLabels(st) {
-  const ALL_NAMES = {...PARTS, ...EXTRA_NAMES, ...GB_NAMES};
+  const ALL_NAMES = {...PARTS, ...EXTRA_NAMES, ...GB_NAMES, ...TC_NAMES};
   return (view, o, ctx = {}) => {
     if (o < 0.02) return [];
     let keys = LABELS[view] || [];
@@ -362,6 +377,11 @@ export function makeCursor(ui) {
       ui.buildParts('gearbox');
       out.push({t: e.t + dt, spot: ui.partSpot(e.gpart.slice(2))});
     }
+    if (e.texplode !== undefined) out.push({t: e.t + dt, spot: ui.spots.explode}), (dt += 0.4);
+    if (e.tpart) {
+      ui.buildParts('transfer');
+      out.push({t: e.t + dt, spot: ui.partSpot(e.tpart.slice(2))});
+    }
     if (e.part) out.push({t: e.t + dt, spot: ui.partSpot(e.part), part: e.part, wheel: wheelAt(e.t)});
     return out;
   });
@@ -422,13 +442,13 @@ export function makeConsoleFrame(ui, st) {
       playK: live ? live.playK : 0.33,
       paused: live ? live.paused : false,
       cam,
-      cut: live ? live.cut : pose.explode > 0.5 || pose.wheelExplode > 0.5 || pose.gbExplode > 0.5 ? 'explode' : pose.glass > 0.5 ? 'glass' : 'solid',
+      cut: live ? live.cut : pose.explode > 0.5 || pose.wheelExplode > 0.5 || pose.gbExplode > 0.5 || pose.tcExplode > 0.5 ? 'explode' : pose.glass > 0.5 ? 'glass' : 'solid',
       overlays: live ? live.overlays : {labels: labelsOn > 0.5 ? 1 : 0, body: pose.body > 0.3 ? 1 : 0, frame: 1, isolate: pose.solo ? 1 : 0, charts: 1, brake: pose.brake > 0.5 ? 1 : 0},
       lowBlocked: live ? live.lowBlocked : false,
       scale: live ? live.scale : 1,
       wheel: live ? live.wheel : pose.wheelSel,
-      part: live ? live.litShort : pose.gbPart ? pose.gbPart.slice(2) : pose.wheelPart,
-      parts: live ? live.parts : pose.gbPart ? [pose.gbPart.slice(2)] : pose.wheelPart ? [pose.wheelPart] : [],
+      part: live ? live.litShort : pose.gbPart ? pose.gbPart.slice(2) : pose.tcPart ? pose.tcPart.slice(2) : pose.wheelPart,
+      parts: live ? live.parts : pose.gbPart ? [pose.gbPart.slice(2)] : pose.tcPart ? [pose.tcPart.slice(2)] : pose.wheelPart ? [pose.wheelPart] : [],
       selected: live ? live.selected : fullPart(pose, null) ? [describe(fullPart(pose, null))].filter(Boolean) : [],
       live: !!live,
       info: describe(fullPart(pose, live)),

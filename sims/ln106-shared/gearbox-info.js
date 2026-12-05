@@ -319,15 +319,4 @@ export const GB_INFO = {
     en: 'The gear knob screws onto the lever and carries the five-forward H pattern: 1-2 left, 3-4 centre, 5 right-forward, R right-back. It is the only gearbox part a hand ever touches. The last two digits are the colour.',
     pn: v('33504-35030-xx (renk) · siyah 33504-14050-01', '33504-35030-xx (colour) · black 33504-14050-01'),
   },
-  // the transfer lever beside it
-  tLever: {
-    tr: 'Transfer kolu vites kolunun yanında kabinde durur; öne 2H, ortada 4H, geride 4L. Transferin H/L ve 4WD bileziklerini tek bir kol kumanda eder.',
-    en: 'The transfer lever stands beside the gear lever in the cab: forward 2H, centre 4H, back 4L. One lever works the transfer\'s H/L and 4WD sleeves.',
-    pn: v('36360-35110 → -35111 · yuvası 36304-35030 → -35031 · contası 36345-35020 → -35021 · körük 33555-20060', '36360-35110 → -35111 · retainer 36304-35030 → -35031 · gasket 36345-35020 → -35021 · boot 33555-20060'),
-  },
-  tKnob: {
-    tr: 'Transfer kolu topuzu 2H · 4H · N · 4L desenini taşır. 4L yalnızca durmuşken, poyralar kilitliyken seçilir.',
-    en: 'The transfer lever knob carries the 2H · 4H · N · 4L pattern. 4L is picked only at a standstill with the hubs locked.',
-    pn: v('siyah 36303-35080-01 · gri 36303-35060-03', 'black 36303-35080-01 · grey 36303-35060-03'),
-  },
 };

@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import {SPEC} from './kin.js';
 import {buildWheelEnd} from './wheelend.js';
 import {buildGearbox} from './gearbox.js';
+import {buildTransfer} from './transfer.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -406,7 +407,7 @@ export function buildTruck() {
   // ============================================================ gearbox (gearbox.js: every part, the shift lever included)
   const gearbox = (S.gearbox = new THREE.Group());
   root.add(gearbox);
-  const gbx = buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront: L.bellRear, zRear: L.boxRear, shaftTail: TZ.drive - 0.08});
+  const gbx = buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront: L.bellRear, zRear: L.boxRear, shaftTail: TZ.input - 0.02});
   gbx.root.position.set(0, L.crankY, 0);
   gearbox.add(gbx.root);
   const GBX = {input: gbx.input, main: gbx.main, counter: gbx.counter, gb: gbx};
@@ -416,123 +417,15 @@ export function buildTruck() {
   anchor(gearbox, 'main', 0.0, L.crankY + 0.02, 0.3);
   anchor(gearbox, 'synchro', 0.05, L.crankY + 0.05, GZ.s12);
 
-  // ============================================================ transfer case
+  // ============================================================ transfer case (transfer.js: every part, the lever included)
   const transfer = (S.transfer = new THREE.Group());
   root.add(transfer);
-  const TCX = {};
-  {
-    const y0 = L.crankY;
-    const house = add(transfer, new THREE.BoxGeometry(0.34, 0.3, L.boxRear - L.tcRear), HOUSE.tc);
-    house.position.set(-0.04, y0 - 0.06, (L.boxRear + L.tcRear) / 2);
-    const [rTi, rTc] = radii(TC.C, TC.input[0], TC.input[1]);
-    const [rTl, rTo] = radii(TC.C, TC.low[0], TC.low[1]);
-    // the input gear sits on the mainshaft's tail (it turns with the mainshaft)
-    const tIn = add(GBX.main, gearGeo(TC.input[0], rTi, 0.024, 0.012, 0.25), M.gear);
-    tIn.position.z = TZ.input;
-    const tInDog = add(GBX.main, gearGeo(24, 0.034, 0.012, 0.02, 0, 0.0006), M.steel);
-    tInDog.position.z = TZ.input - 0.018;
-    // the output shaft: coaxial, behind the input; carries the low gear (free), the H/L sleeve hub, the front drive gear (free), the 4WD sleeve hub, the rear flange
-    const out = new THREE.Group();
-    out.position.set(0, y0, 0);
-    transfer.add(out);
-    const oShaft = add(out, new THREE.CylinderGeometry(0.018, 0.018, TZ.input - 0.012 - (L.tcRear - 0.03), 16), M.steel);
-    oShaft.rotation.x = Math.PI / 2;
-    oShaft.position.z = (TZ.input - 0.012 + L.tcRear - 0.03) / 2;
-    const lowG = new THREE.Group();
-    lowG.position.z = TZ.low;
-    out.add(lowG);
-    add(lowG, gearGeo(TC.low[1], rTo, 0.026, 0.02, -0.25), M.gear);
-    const lowDog = add(lowG, gearGeo(24, 0.034, 0.012, 0.02, 0, 0.0006), M.steel);
-    lowDog.position.z = 0.018;
-    const hlHub = add(out, gearGeo(30, 0.042, 0.02, 0.018, 0, 0.0008), M.steelDark);
-    hlHub.position.z = TZ.sHL;
-    const hlSleeve = new THREE.Group();
-    hlSleeve.position.z = TZ.sHL;
-    out.add(hlSleeve);
-    const hlRing = add(hlSleeve, new THREE.CylinderGeometry(0.052, 0.052, 0.026, 48, 1, true), M.brass);
-    hlRing.rotation.x = Math.PI / 2;
-    hlRing.material.side = THREE.DoubleSide;
-    add(hlSleeve, new THREE.TorusGeometry(0.052, 0.004, 8, 48), M.brass);
-    // the counter cluster: driven gear and low pinion
-    const tCounter = new THREE.Group();
-    tCounter.position.set(L.tcCounter.x, L.tcCounter.y, 0);
-    transfer.add(tCounter);
-    const tcShaft = add(tCounter, new THREE.CylinderGeometry(0.014, 0.014, 0.2, 16), M.steel);
-    tcShaft.rotation.x = Math.PI / 2;
-    tcShaft.position.z = TZ.input - 0.05;
-    add(tCounter, gearGeo(TC.input[1], rTc, 0.024, 0.012, -0.25), M.gear).position.z = TZ.input;
-    add(tCounter, gearGeo(TC.low[0], rTl, 0.026, 0.012, 0.25), M.gear).position.z = TZ.low;
-    // the front drive train: drive gear free on the output shaft, an idler, the front output gear
-    const dF = Math.hypot(L.fOut.x, L.fOut.y - y0);
-    const rD = 0.045;
-    const rI = (dF - 2 * rD) / 2;
-    const driveG = new THREE.Group();
-    driveG.position.z = TZ.drive;
-    out.add(driveG);
-    add(driveG, gearGeo(TC.front[0], rD, 0.026, 0.02), M.gear);
-    const driveDog = add(driveG, gearGeo(24, 0.034, 0.012, 0.02, 0, 0.0006), M.steel);
-    driveDog.position.z = 0.018;
-    const fwHub = add(out, gearGeo(30, 0.042, 0.02, 0.018, 0, 0.0008), M.steelDark);
-    fwHub.position.z = TZ.s4;
-    const fwSleeve = new THREE.Group();
-    fwSleeve.position.z = TZ.s4;
-    out.add(fwSleeve);
-    const fwRing = add(fwSleeve, new THREE.CylinderGeometry(0.052, 0.052, 0.026, 48, 1, true), M.brass);
-    fwRing.rotation.x = Math.PI / 2;
-    fwRing.material.side = THREE.DoubleSide;
-    add(fwSleeve, new THREE.TorusGeometry(0.052, 0.004, 8, 48), M.brass);
-    const fIdler = new THREE.Group();
-    fIdler.position.set(L.fOut.x / 2, (L.fOut.y + y0) / 2, TZ.drive);
-    transfer.add(fIdler);
-    add(fIdler, gearGeo(TC.front[1], rI, 0.026, 0.012), M.gear);
-    const fOut = new THREE.Group();
-    fOut.position.set(L.fOut.x, L.fOut.y, 0);
-    transfer.add(fOut);
-    add(fOut, gearGeo(TC.front[2], rD, 0.026, 0.012), M.gear).position.z = TZ.drive;
-    const foShaft = add(fOut, new THREE.CylinderGeometry(0.016, 0.016, 0.18, 16), M.steel);
-    foShaft.rotation.x = Math.PI / 2;
-    foShaft.position.z = TZ.drive - 0.06;
-    // the rear output flange and the front output flange
-    const rFl = add(out, new THREE.CylinderGeometry(0.045, 0.045, 0.02, 32), M.steelDark);
-    rFl.rotation.x = Math.PI / 2;
-    rFl.position.z = L.tcRear - 0.02;
-    const fFl = add(fOut, new THREE.CylinderGeometry(0.04, 0.04, 0.02, 32), M.steelDark);
-    fFl.rotation.x = Math.PI / 2;
-    fFl.position.z = L.fOut.z + 0.01;
-    // the shift lever boss on top
-    const boss = add(transfer, new THREE.CylinderGeometry(0.03, 0.04, 0.08, 20), HOUSE.tc);
-    boss.position.set(-0.04, y0 + 0.12, -0.05);
-    const tLever = new THREE.Group();
-    tLever.position.set(-0.04, y0 + 0.165, -0.05);
-    transfer.add(tLever);
-    add(tLever, new THREE.SphereGeometry(0.014, 20, 14), M.steel);
-    const tCurve = new THREE.CatmullRomCurve3([new V3(0, 0, 0), new V3(0, 0.12, 0), new V3(-0.005, 0.24, -0.015), new V3(-0.015, 0.34, -0.045), new V3(-0.025, 0.4, -0.065)]);
-    add(tLever, new THREE.TubeGeometry(tCurve, 20, 0.007, 10, false), M.steelDark);
-    const tBoot = add(tLever, new THREE.CylinderGeometry(0.01, 0.028, 0.045, 24), M.gbBoot);
-    tBoot.position.set(0, 0.06, 0);
-    const tKnobG = new THREE.Group();
-    tLever.add(tKnobG);
-    const tEnd = tCurve.getPoint(1);
-    const tTan = tCurve.getTangent(1).normalize();
-    const tKnob = add(tKnobG, new THREE.SphereGeometry(0.02, 24, 16), M.gbPlastic);
-    tKnob.position.copy(tEnd).addScaledVector(tTan, 0.022);
-    tKnob.scale.set(1, 0.85, 1);
-    tag(tKnobG, 'tKnob');
-    tag(tLever, 'tLever');
-    tag(lowG, 'tLow');
-    tag(hlSleeve, 'tHL');
-    tag(fwSleeve, 'tSleeve');
-    tag(driveG, 'tFront');
-    tag(fIdler, 'tFront');
-    tag(fOut, 'tFront');
-    tag(tCounter, 'tCounter');
-    tag(out, 'tOut');
-    tag(GBX.main, 'main');
-    Object.assign(TCX, {tLever, out, lowG, hlSleeve, tCounter, driveG, fwSleeve, fIdler, fOut, tIn});
-    anchor(transfer, 'transfer', -0.21, y0 + 0.1, -0.05);
-    anchor(transfer, 'tLow', 0.0, y0 + 0.06, TZ.low);
-    anchor(transfer, 'tSleeve', 0.0, y0 + 0.055, TZ.s4);
-  }
+  const tcx = buildTransfer({M, HOUSE, TC, gearGeo, radii, add, zIn: TZ.input, zFront: L.boxRear, zRear: L.tcRear, counter: {x: L.tcCounter.x, y: L.tcCounter.y - L.crankY}, fOut: {x: L.fOut.x, y: L.fOut.y - L.crankY, z: L.fOut.z}});
+  tcx.root.position.set(0, L.crankY, 0);
+  transfer.add(tcx.root);
+  tag(GBX.main, 'main');
+  const TCX = {tc: tcx, out: tcx.out};
+  anchor(transfer, 'transfer', -0.21, L.crankY + 0.1, -0.05);
 
   // ============================================================ propshafts
   // a universal joint: two yokes with ears and the cross between them, along the shaft's local z
@@ -1133,18 +1026,8 @@ export function buildTruck() {
     // ---- gearbox: shafts and gears from the cascade; sleeves, forks, shafts and the lever from the gear and the shift
     GBX.gb.update({angles: A, gear: st.gear, shift: st.driver ? st.driver.shift : null, explode: st.gbExplode ?? 0});
 
-    // ---- transfer
-    TCX.out.rotation.z = -A.out;
-    TCX.lowG.rotation.z = -A.tLow + A.out;
-    TCX.tCounter.rotation.z = -A.tCounter;
-    TCX.driveG.rotation.z = -A.front + A.out;
-    TCX.fIdler.rotation.z = -A.fIdler;
-    TCX.fOut.rotation.z = -A.front;
-    const low = st.range === '4L';
-    TCX.hlSleeve.position.z = TZ.sHL + (low ? -0.02 : 0.02);
-    const fourWD = st.range !== '2H';
-    TCX.fwSleeve.position.z = TZ.s4 + (fourWD ? -0.022 : 0.0);
-    TCX.tLever.rotation.x = st.range === '2H' ? 0.22 : st.range === '4H' ? 0 : -0.22; // 2H forward, 4L back
+    // ---- transfer: shafts and gears from the cascade; the lever, crank, fork shafts and sleeves from the range
+    TCX.tc.update({angles: A, range: st.range, explode: st.tcExplode ?? 0});
 
     // ---- propshafts
     RP.s1.spin.rotation.z = A.rearProp;

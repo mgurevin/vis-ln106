@@ -2,15 +2,10 @@
 // parts are keyed as in kin.js PARTS (plus a few more named here); wheel-end parts as front:<key> / rear:<key>
 // with the keys of wheelend.js WHEEL_PARTS.
 import {GB_INFO} from './gearbox-info.js';
+import {TC_INFO} from './transfer-info.js';
 
 export const EXTRA_NAMES = {
   idler: {tr: 'Geri vites ara dişlisi', en: 'Reverse idler gear'},
-  tHL: {tr: 'Yüksek / düşük kademe bileziği', en: 'High / low range sleeve'},
-  tCounter: {tr: 'Transfer ara mili', en: 'Transfer countershaft'},
-  tFront: {tr: 'Ön tahrik dişli treni', en: 'Front drive gear train'},
-  tOut: {tr: 'Transfer çıkış mili', en: 'Transfer output shaft'},
-  tLever: {tr: 'Transfer kolu', en: 'Transfer lever'},
-  tKnob: {tr: 'Transfer kolu topuzu', en: 'Transfer lever knob'},
   tieRod: {tr: 'Rot mili', en: 'Tie rod'},
   fan: {tr: 'Fan ve kasnak', en: 'Fan & pulley'},
   body: {tr: 'Karoser (çift kabin)', en: 'Body (double cab)'},
@@ -39,6 +34,7 @@ export const EXTRA_NAMES = {
 /** a front-axle key ('fPinBearings') reads the rear one's text with the side in its name */
 export const frontOf = (key) => (key.length > 1 && key[0] === 'f' && key[1] === key[1].toUpperCase() ? key[1].toLowerCase() + key.slice(2) : null);
 
+const v2 = (tr, en) => ({tr, en});
 export const INFO = {
   // ------------------------------------------------------------ engine and clutch
   engine: {
@@ -109,32 +105,9 @@ export const INFO = {
   },
   // ------------------------------------------------------------ transfer
   transfer: {
-    tr: 'Transfer kutusu şanzıman çıkışını arka şafta ve seçilirse ön şafta dağıtır; 2.277 oranlı arazi (düşük) kademesi de buradadır. Dişli tahriklidir, zinciri yoktur. Tek kolla 2H / 4H / 4L.',
-    en: 'The transfer case splits the gearbox output to the rear shaft and, when selected, the front; the 2.277 low range lives here. Gear-driven, no chain. One lever: 2H / 4H / 4L.',
-  },
-  tOut: {
-    tr: 'Transfer çıkış mili arka şaftı sürer. Üzerinde boşta dönen arazi dişlisi, H/L bileziği, ön tahrik dişlisi ve 4WD bileziği bulunur.',
-    en: 'The transfer output shaft drives the rear propeller shaft. It carries the free low gear, the H/L sleeve, the front drive gear and the 4WD sleeve.',
-  },
-  tHL: {
-    tr: 'Yüksek/düşük bileziği öne kaydırılınca giriş mili doğrudan çıkışa bağlanır (1.000); arkaya kaydırılınca arazi dişlisi kilitlenir ve devir 2.277 kat düşer. Yalnızca duruşta değiştirilir.',
-    en: 'Slid forward, the high/low sleeve couples the input straight to the output (1.000); slid aft it locks the low gear and speed drops 2.277 times. Only shifted at a standstill.',
-  },
-  tLow: {
-    tr: 'Arazi dişlisi çıkış milinde boşta döner ve transfer ara milinden 47/35 oranında sürülür. H/L bileziği onu kilitleyince toplam küçültme 39/23 × 47/35 = 2.277 olur.',
-    en: 'The low-range gear runs free on the output shaft, driven at 47/35 from the transfer countershaft. When the H/L sleeve locks it the total reduction is 39/23 × 47/35 = 2.277.',
-  },
-  tCounter: {
-    tr: 'Transfer ara mili giriş dişlisinden 39/23 oranında döner ve arazi kademesinin ikinci küçültmesini taşır; yüksek kademede boşa döner.',
-    en: 'The transfer countershaft turns at 39/23 from the input gear and carries the second reduction of the low range; in high range it idles.',
-  },
-  tSleeve: {
-    tr: '4WD kavrama bileziği çıkış milini ön tahrik dişlisine kilitler. 2H\'de açıktır ve ön şaft tahrik almaz; 4H/4L\'de kapalıdır. Poyralar kilitliyse hareket halinde 2H↔4H geçilebilir.',
-    en: 'The 4WD sleeve locks the output shaft to the front drive gear. Open in 2H, so the front shaft gets no drive; closed in 4H/4L. With the hubs locked, 2H↔4H shifts on the move.',
-  },
-  tFront: {
-    tr: 'Ön tahrik dişli treni: 30 dişli tahrik dişlisi, 36 dişli ara dişli ve 30 dişli ön çıkış dişlisi. Oran 1:1, ara dişli yönü korur; ön ve arka şaft aynı hızda döner.',
-    en: 'The front drive train: a 30-tooth drive gear, a 36-tooth idler and a 30-tooth front output gear. 1:1, the idler keeps the direction; front and rear shafts turn at the same speed.',
+    tr: 'RF1A transfer kutusu şanzıman çıkışını arka şafta ve seçilirse ön şafta dağıtır; 2.277 oranlı arazi (düşük) kademesi de buradadır. Dişli tahriklidir, zinciri yoktur; yağı şanzımandan ayrıdır. Tek kolla 2H / 4H / N / 4L. TRANSFER görünümünde 58 parçası tek tek listelenir.',
+    en: 'The RF1A transfer case splits the gearbox output to the rear shaft and, when selected, the front; the 2.277 low range lives here. Gear-driven, no chain; its oil is separate from the gearbox. One lever: 2H / 4H / N / 4L. The TRANSFER view lists its 58 parts one by one.',
+    pn: v2('36100-35330 → -35331 · PTO ağızlı 36100-35370 → -35371 · conta takımı 04362-35040 → -35041', '36100-35330 → -35331 · with PTO mouth 36100-35370 → -35371 · gasket kit 04362-35040 → -35041'),
   },
   // ------------------------------------------------------------ shafts
   rearProp: {
@@ -566,4 +539,4 @@ export const INFO = {
     en: 'The 205R16 tyre: 2.31 m rolling circumference. The rear tyres are the only driven ones in 2H; in 4H/4L all four pull.',
   },
 };
-Object.assign(INFO, GB_INFO);
+Object.assign(INFO, GB_INFO, TC_INFO);
