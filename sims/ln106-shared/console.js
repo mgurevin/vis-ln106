@@ -310,7 +310,7 @@ export function createConsole(app) {
   const tfUnit = add(`<div class="cp mu" style="position:absolute;top:836px;font-size:8px;font-weight:600">KN · η 0.9</div>`);
 
   // ------------------------------------------------------------ footer
-  add(`<div class="cp" style="position:absolute;left:0;right:0;top:874px;text-align:center;font-weight:500;color:${C.faint}">${tx('SÜRÜKLE: DÖNDÜR &nbsp;·&nbsp; TEKERLEK: YAKINLAŞ &nbsp;·&nbsp; PARÇAYA TIKLA: SEÇ &nbsp;·&nbsp; H: ARAYÜZÜ GİZLE', 'DRAG TO ORBIT &nbsp;·&nbsp; SCROLL TO ZOOM &nbsp;·&nbsp; CLICK A PART TO SELECT &nbsp;·&nbsp; H HIDES THE OVERLAY')}</div>`);
+  add(`<div class="cp" style="position:absolute;left:0;right:0;top:874px;text-align:center;font-weight:500;color:${C.faint}">${tx('SÜRÜKLE: DÖNDÜR &nbsp;·&nbsp; SHIFT / SAĞ TUŞ: KAYDIR &nbsp;·&nbsp; TEKERLEK: İMLECE YAKINLAŞ &nbsp;·&nbsp; ÇİFT TIKLA: ODAKLA &nbsp;·&nbsp; TIKLA: SEÇ &nbsp;·&nbsp; H: ARAYÜZÜ GİZLE', 'DRAG TO ORBIT &nbsp;·&nbsp; SHIFT / RIGHT BUTTON PANS &nbsp;·&nbsp; SCROLL ZOOMS AT THE CURSOR &nbsp;·&nbsp; DOUBLE-CLICK FOCUSES &nbsp;·&nbsp; CLICK SELECTS &nbsp;·&nbsp; H HIDES THE OVERLAY')}</div>`);
 
   // ------------------------------------------------------------ the selection strip and the part card, the hover chip
   const selwrap = add(`<div class="selwrap"><div class="selbar"></div><div class="card"><div class="cl">${tx('TEKRAR TIKLA / ESC: KAPAT', 'CLICK AGAIN / ESC TO CLOSE')}</div><div class="nm"></div><div class="pno"></div><div class="tr"></div><div class="en"></div></div></div>`);

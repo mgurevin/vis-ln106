@@ -96,7 +96,8 @@ export function runLive() {
   let T = 0;
   let view = 'hero';
   let viewAt0 = 0;
-  const off = {az: 0, el: 0, k: 1};
+  const off = {az: 0, el: 0, k: 1, px: 0, py: 0, pz: 0}; // the visitor's orbit, zoom and pan over the view's own camera
+  let camTgt = null; // the camera target the last frame headed to, for the pan and zoom maths
   const cam = {...VIEW_FN.hero(0)};
   let cut = 'solid';
   const look = {glass: 0, explode: 0, body: 1, fade: 0, wide: 1, wexplode: 0, brake: 0, park: 0, flow: 1, mod: Object.fromEntries(Object.keys(MODS).map((k) => [k, 0]))};
@@ -161,7 +162,7 @@ export function runLive() {
     auto = true;
     paused = false;
     playI = 2;
-    Object.assign(off, {az: 0, el: 0, k: 1});
+    Object.assign(off, {az: 0, el: 0, k: 1, px: 0, py: 0, pz: 0});
     Object.assign(ov, {labels: 1, body: 1, frame: 1, isolate: 0, charts: 1, brake: 0, park: 0, flow: 1});
     selected = [];
     lit = null;
@@ -295,7 +296,7 @@ export function runLive() {
   // ------------------------------------------------------------ picking: what is under the pointer
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  const under = (cx, cy) => {
+  const hitAt = (cx, cy) => {
     const r = canvas.getBoundingClientRect();
     ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, st.camera);
@@ -311,14 +312,15 @@ export function runLive() {
       if (!vis) continue;
       const m = o.material;
       if (m.transparent && m.opacity < 0.5) continue;
-      return o.userData.part;
+      return h;
     }
     return null;
   };
+  const under = (cx, cy) => hitAt(cx, cy)?.object.userData.part ?? null;
   const setView = (v) => {
     view = v;
     viewAt0 = T;
-    Object.assign(off, {az: 0, el: 0, k: 1});
+    Object.assign(off, {az: 0, el: 0, k: 1, px: 0, py: 0, pz: 0});
   };
   const setWheel = (w) => {
     wheel = w;
@@ -604,33 +606,134 @@ export function runLive() {
     } else return;
     e.preventDefault();
   });
-  let drag = null;
+  // ------------------------------------------------------------ the camera by hand
+  // a drag orbits (the scene follows the pointer); Shift, the right or middle button or a second finger pans; the
+  // wheel and a pinch zoom toward the cursor; a double-click brings that point of the truck to the centre, closer
+  const ZOOM_MIN = 0.12;
+  const ZOOM_MAX = 3;
+  const camBasis = () => {
+    // the heading camera's right and up in world space, and metres per on-screen pixel at the target's depth
+    const az = camTgt.az * D2R;
+    const el = camTgt.el * D2R;
+    const sa = Math.sin(az);
+    const ca = Math.cos(az);
+    const se = Math.sin(el);
+    const ce = Math.cos(el);
+    const dNow = camTgt.d * (off.k / (camTgt.k || off.k)); // the distance after the zooms since that frame
+    const mpp = (2 * dNow * Math.tan((st.camera.fov * D2R) / 2)) / Math.max(1, canvas.getBoundingClientRect().height);
+    return {right: [ca, 0, -sa], up: [-sa * se, ce, -ca * se], mpp};
+  };
+  const panBy = (dx, dy) => {
+    if (!camTgt) return;
+    const {right, up, mpp} = camBasis();
+    off.px = clamp(off.px + (-right[0] * dx + up[0] * dy) * mpp, -8, 8);
+    off.py = clamp(off.py + (-right[1] * dx + up[1] * dy) * mpp, -8, 8);
+    off.pz = clamp(off.pz + (-right[2] * dx + up[2] * dy) * mpp, -8, 8);
+  };
+  const zoomAt = (f, cx, cy) => {
+    const k1 = clamp(off.k * f, ZOOM_MIN, ZOOM_MAX);
+    const g = k1 / off.k;
+    if (camTgt && Math.abs(g - 1) > 1e-4) {
+      // keep the point under the cursor still: slide the target toward it by the share the zoom takes away, measured
+      // at the distance before the zoom; the zoom is about the target's own image, which the view offset (sx, sy)
+      // moves off the canvas centre
+      const r = canvas.getBoundingClientRect();
+      const v = st.camera.view;
+      const ccx = r.left + (st.size.w / 2 - (v && v.enabled ? v.offsetX : 0)) * (r.width / st.size.w);
+      const ccy = r.top + (st.size.h / 2 - (v && v.enabled ? v.offsetY : 0)) * (r.height / st.size.h);
+      panBy(-(1 - g) * (cx - ccx), -(1 - g) * (cy - ccy));
+    }
+    off.k = k1;
+  };
+  const focusAt = (cx, cy) => {
+    const h = hitAt(cx, cy);
+    if (!h || !camTgt) return false;
+    off.px = clamp(h.point.x - (camTgt.tx - off.px), -8, 8);
+    off.py = clamp(h.point.y - (camTgt.ty - off.py), -8, 8);
+    off.pz = clamp(h.point.z - (camTgt.tz - off.pz), -8, 8);
+    off.k = clamp(off.k * 0.6, ZOOM_MIN, ZOOM_MAX);
+    return true;
+  };
+  const ptrs = new Map(); // the pointers down on the canvas: id → {x, y}
+  let drag = null; // {mode: 'orbit' | 'pan' | 'pinch', x, y, moved, dist}
+  const pinchOf = () => {
+    const [a, b] = [...ptrs.values()];
+    return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, dist: Math.hypot(a.x - b.x, a.y - b.y)};
+  };
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('mousedown', (e) => e.button === 1 && e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
-    drag = {x: e.clientX, y: e.clientY, moved: 0};
-    canvas.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {}
     canvas.classList.add('drag');
+    if (ptrs.size >= 2) {
+      drag = {mode: 'pinch', ...pinchOf(), moved: 99};
+      return;
+    }
+    const pan = e.button === 1 || e.button === 2 || e.shiftKey || e.ctrlKey || e.metaKey;
+    drag = {mode: pan ? 'pan' : 'orbit', x: e.clientX, y: e.clientY, moved: 0};
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    off.az += ((e.clientX - drag.x) / scale) * 0.3;
-    off.el = clamp(off.el + ((e.clientY - drag.y) / scale) * 0.2, -40, 60);
-    drag.moved += Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
-    drag = {...drag, x: e.clientX, y: e.clientY};
+    if (!drag || !ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (drag.mode === 'pinch') {
+      if (ptrs.size < 2) return;
+      const p = pinchOf();
+      if (drag.dist > 0 && p.dist > 0) zoomAt(drag.dist / p.dist, p.x, p.y);
+      panBy(p.x - drag.x, p.y - drag.y);
+      Object.assign(drag, p);
+    } else {
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (drag.mode === 'pan') panBy(dx, dy);
+      else {
+        // a drag across the whole canvas turns the view 300° and tilts it 150°
+        const r = canvas.getBoundingClientRect();
+        off.az -= dx * (300 / Math.max(1, r.width));
+        off.el = clamp(off.el + dy * (150 / Math.max(1, r.height)), -40, 60);
+      }
+      drag.moved += Math.hypot(dx, dy);
+      drag.x = e.clientX;
+      drag.y = e.clientY;
+    }
     lastInput = T;
   });
-  const endDrag = (e) => {
-    if (drag && e && drag.moved < 4) pickAt(e.clientX, e.clientY);
-    drag = null;
-    canvas.classList.remove('drag');
+  let lastTap = {t: -9, x: 0, y: 0, key: null};
+  const endDrag = (e, cancel = false) => {
+    if (e) ptrs.delete(e.pointerId);
+    if (drag && e && !cancel && drag.mode === 'orbit' && drag.moved < 4) {
+      const now = performance.now();
+      if (now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 12) {
+        // the second click of a double-click: give back the first click's selection toggle and focus the camera instead
+        if (lastTap.key) toggleSel(lastTap.key);
+        focusAt(e.clientX, e.clientY);
+        lastTap = {t: -9, x: 0, y: 0, key: null};
+      } else {
+        const key = under(e.clientX, e.clientY);
+        const was = key ? selected.includes(key) : false;
+        pickAt(e.clientX, e.clientY);
+        lastTap = {t: now, x: e.clientX, y: e.clientY, key: key && selected.includes(key) !== was ? key : null};
+      }
+    }
+    if (ptrs.size >= 2) drag = {mode: 'pinch', ...pinchOf(), moved: 99};
+    else if (ptrs.size === 1) {
+      const [p] = ptrs.values();
+      drag = {mode: 'orbit', x: p.x, y: p.y, moved: 99};
+    } else {
+      drag = null;
+      canvas.classList.remove('drag');
+    }
   };
-  canvas.addEventListener('pointerup', endDrag);
-  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointerup', (e) => endDrag(e));
+  canvas.addEventListener('pointercancel', (e) => endDrag(e, true));
   canvas.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
       takeOver();
-      off.k = clamp(off.k * Math.exp(e.deltaY * 0.0012), 0.35, 2.4);
+      zoomAt(Math.exp(e.deltaY * 0.0012), e.clientX, e.clientY);
     },
     {passive: false},
   );
@@ -718,6 +821,9 @@ export function runLive() {
       tgt.az += off.az;
       tgt.el = clamp(tgt.el + off.el, -30, 80);
       tgt.d *= off.k;
+      tgt.tx += off.px;
+      tgt.ty += off.py;
+      tgt.tz += off.pz;
       let d;
       let A;
       if (auto) {
@@ -773,6 +879,7 @@ export function runLive() {
       const rk = Math.max(0, 1 - (T - ring.t) / 0.55);
       cursor = {x: -99, y: -99, press: false, ring: rk, ringX: ring.x, ringY: ring.y};
     }
+    camTgt = {...tgt, k: off.k};
     const kc = 1 - Math.exp(-dt / (AP.on ? 0.18 : 0.45));
     cam.az += wrap(tgt.az - cam.az) * kc;
     for (const key of ['tx', 'ty', 'tz', 'el', 'd', 'sx', 'sy']) cam[key] += (tgt[key] - cam[key]) * kc;
