@@ -23,7 +23,7 @@ import {DASH_PARTS} from './dash.js';
 
 export const C = {ink: '#16181b', mute: '#8b8f95', faint: '#c9ccd0', line: '#e1e3e6', panel: 'rgba(248,248,249,.94)', red: '#d6182b', blue: '#3d8fe0', grey: '#9ba0a6', green: '#2fa36b'};
 export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash'];
-const CAM_TXT = {
+export const CAM_TXT = {
   hero: ['GENEL', 'HERO'],
   side: ['YAN', 'SIDE'],
   under: ['ALT', 'UNDER'],
@@ -46,14 +46,14 @@ export const LISTS = {engine: ENGINE_PARTS, clutch: CLUTCH_PARTS, gearbox: GEARB
 const LIST_HINT = {engine: ['KARTERDEN FANA', 'PAN TO FAN'], clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], pedals: ['DUVARDAN AKSA', 'FIREWALL TO AXLE'], steering: ['SİMİTTEN ROTA', 'WHEEL TO TIE ROD'], handbrake: ['KOLDAN KAMPANAYA', 'LEVER TO DRUMS'], fluids: ['DEPODAN MOTORA', 'TANK TO ENGINE'], exhaust: ['HAVADAN KUYRUĞA', 'INLET TO TAIL PIPE'], dash: ['KONTAKTAN GÖSTERGEYE', 'KEY TO GAUGES']};
 const LIST_SUB = {engine: ['3L · 2779 cc · 96×96', '3L · 2779 cc · 96×96'], clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9'], pedals: ['FREN · GAZ · DEBRİYAJ', 'BRAKE · THROTTLE · CLUTCH'], steering: ['HİDROLİK · DOLAŞAN BİLYE', 'POWER · RECIRCULATING BALL'], handbrake: ['TEL · EŞİTLEYİCİ', 'CABLE · EQUALIZER'], fluids: ['YAKIT · SOĞUTMA', 'FUEL · COOLANT'], exhaust: ['HAVA · EGZOZ', 'AIR · EXHAUST'], dash: ['KONTAK · MARŞ · MÜŞİRLER', 'IGNITION · STARTER · SENDERS']};
 export const CUTS = ['solid', 'glass', 'explode'];
-const CUT_TXT = {solid: ['KATI', 'SOLID'], glass: ['CAM', 'GLASS'], explode: ['PATLATILMIŞ', 'EXPLODED']};
+export const CUT_TXT = {solid: ['KATI', 'SOLID'], glass: ['CAM', 'GLASS'], explode: ['PATLATILMIŞ', 'EXPLODED']};
 export const OVERLAYS = ['labels', 'body', 'isolate', 'charts', 'brake', 'park', 'flow'];
-const OV_TXT = {labels: ['ETİKET', 'LABELS'], body: ['GÖVDE', 'BODY'], isolate: ['İZOLE', 'ISOLATE'], charts: ['GRAFİK', 'CHARTS'], brake: ['FREN', 'BRAKE'], park: ['PARK', 'PARK'], flow: ['AKIŞ', 'FLOW']};
+export const OV_TXT = {labels: ['ETİKET', 'LABELS'], body: ['GÖVDE', 'BODY'], isolate: ['İZOLE', 'ISOLATE'], charts: ['GRAFİK', 'CHARTS'], brake: ['FREN', 'BRAKE'], park: ['PARK', 'PARK'], flow: ['AKIŞ', 'FLOW']};
 export const WHEELS = ['FL', 'FR', 'RL', 'RR'];
-const WHEEL_TXT = {FL: ['ÖN SOL', 'FRONT L'], FR: ['ÖN SAĞ', 'FRONT R'], RL: ['ARKA SOL', 'REAR L'], RR: ['ARKA SAĞ', 'REAR R']};
+export const WHEEL_TXT = {FL: ['ÖN SOL', 'FRONT L'], FR: ['ÖN SAĞ', 'FRONT R'], RL: ['ARKA SOL', 'REAR L'], RR: ['ARKA SAĞ', 'REAR R']};
 const WHEEL_NAME = {FL: ['ÖN SOL', 'FRONT LEFT'], FR: ['ÖN SAĞ', 'FRONT RIGHT'], RL: ['ARKA SOL', 'REAR LEFT'], RR: ['ARKA SAĞ', 'REAR RIGHT']};
-const HUB_TXT = {FREE: ['SERBEST', 'FREE'], LOCK: ['KİLİTLİ', 'LOCK']};
-const IGN_TXT = {LOCK: ['KAPALI', 'OFF'], ON: ['AÇIK', 'ON'], START: ['MARŞ', 'START']};
+export const HUB_TXT = {FREE: ['SERBEST', 'FREE'], LOCK: ['KİLİTLİ', 'LOCK']};
+export const IGN_TXT = {LOCK: ['KAPALI', 'OFF'], ON: ['AÇIK', 'ON'], START: ['MARŞ', 'START']};
 // a pair in the page's order
 const CSS = `
 #app{font-family:Inter,system-ui,sans-serif;color:${C.ink};-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}

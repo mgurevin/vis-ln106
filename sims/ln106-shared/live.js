@@ -3,11 +3,14 @@
 // cursor while the driver runs the drive cycle, looped; a click, drag, wheel or key hands the camera and the looks to
 // the visitor. Touching the driver panel switches to manual driving. Any part can be clicked: it lights red, joins
 // the selection and gets its card; a whole view's group can be selected at once; DETAY opens the picked parts alone
-// in a window of their own. 40 s of quiet hands the page back to the tour.
+// in a window of their own. 40 s of quiet hands the page back to the tour. On a phone the stage covers the screen and
+// the console gives way to the phone chrome (mobile.js): hidden until a tap, with the detail window full screen; in
+// portrait a note asks for landscape.
 import * as THREE from 'three';
 import {warmComposer} from 'teardown-kit/warm.js';
 import {CAMS, createConsole, CUTS, OVERLAYS, WHEELS} from './console.js';
 import {createDetail, DETAIL_CSS} from './detail.js';
+import {createMobile, MOBILE_CSS} from './mobile.js';
 import {anglesAt, camAt, CLOSE, D2R, describe, DURATION, isExploded, makeConsoleFrame, makeCursor, modPartAt, MODS, newAngles, partAt, poseAt, soloFor, ss, stepAngles, VIEW_FN, viewAt, wheelAt, withFree} from './film.js';
 import {I18N, langFromBrowser, rememberLang, setLang, tx} from './i18n.js';
 import {cascade, cycleAt, GEARS, PLAY, RANGES, rpmOf, RPM_MAX, SHIFT, SPEC, speedOf, START} from './kin.js';
@@ -23,9 +26,9 @@ const playText = (p) => (p >= 1 ? tx('1× HIZ', '1× SPEED') : tx(`1 / ${Math.ro
 const ALL_SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
 
 const CSS = (top) => `
-html,body{background:#eceef0;overflow:hidden}
+html,body{background:#eceef0;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 #app{position:absolute!important;inset:auto!important;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0}
-#gl{touch-action:none;cursor:grab}
+#gl{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #gl.drag{cursor:grabbing}
 .tb,.tb2{pointer-events:auto;cursor:pointer}
 .tb:hover,.tb2:hover{filter:brightness(.95)}
@@ -37,9 +40,8 @@ html,body{background:#eceef0;overflow:hidden}
 .tourchip i{display:block;width:6px;height:6px;border-radius:50%;background:#d6182b}
 .tourchip.on i{animation:blink 1.2s steps(2) infinite}
 @keyframes blink{50%{opacity:.15}}
-.turn{position:fixed;left:0;right:0;bottom:18px;text-align:center;font:600 12px/1.4 'JetBrains Mono',monospace;letter-spacing:1px;color:#8b8f95;text-transform:uppercase;display:none}
-@media (orientation:portrait) and (max-width:820px){.turn{display:block}}
 ${DETAIL_CSS}
+${MOBILE_CSS}
 `;
 
 export function runLive() {
@@ -65,17 +67,55 @@ export function runLive() {
     {samples: 4, ao: false, shadow: 2048, pr: 1.5},
     {samples: 2, ao: false, shadow: 1024, pr: 1},
   ];
-  const light = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 700;
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const light = coarse || Math.min(innerWidth, innerHeight) < 700;
   let tier = light ? 2 : 0;
   let scale = 1;
   let detail = null;
-  const fit = () => {
-    const h = innerHeight - top;
-    scale = Math.min(innerWidth / W, h / H);
-    app.style.transform = `translate(${(innerWidth - W * scale) / 2}px, ${top + (h - H * scale) / 2}px) scale(${scale})`;
-    st.resize(W, H, clamp((devicePixelRatio || 1) * scale, 0.75, TIERS[tier].pr));
-    if (detail) detail.setScale(scale);
+  // ------------------------------------------------------------ a phone: the stage covers the screen, the console gives way to the phone chrome
+  const Q = new URLSearchParams(location.search);
+  const isMobile = () => (Q.has('desktop') ? false : Q.has('mobile') ? true : coarse && Math.min(innerWidth, innerHeight) <= 600);
+  const isPortrait = () => innerHeight > innerWidth && (isMobile() || (coarse && innerWidth <= 840));
+  let mobile = isMobile();
+  let portrait = false;
+  let mob = null; // the phone chrome
+  let mobUI = false; // the phone chrome shown
+  let mview = {x: 0, y: 0, s: 1}; // where the 1600 x 900 stage sits in CSS pixels
+  const showChrome = (on) => {
+    mobUI = on;
+    if (mob) mob.setVisible(on);
   };
+  const fit = () => {
+    mobile = isMobile();
+    portrait = isPortrait();
+    document.body.classList.toggle('phone', mobile);
+    document.body.classList.toggle('portrait', portrait);
+    const h = innerHeight - top;
+    // a phone's screen is covered edge to edge (the console is gone); a desktop window boxes the whole stage
+    scale = mobile ? Math.max(innerWidth / W, h / H) : Math.min(innerWidth / W, h / H);
+    mview = {x: (innerWidth - W * scale) / 2, y: top + (h - H * scale) / 2, s: scale};
+    app.style.transform = `translate(${mview.x}px, ${mview.y}px) scale(${scale})`;
+    st.resize(W, H, clamp((devicePixelRatio || 1) * scale, 0.75, TIERS[tier].pr));
+    if (detail) {
+      detail.setMobile(mobile);
+      detail.setScale(scale);
+    }
+    if (mob) mob.layout(mview, mobile);
+  };
+  // the first tap in landscape asks the phone for full screen (where the browser allows it) and keeps it landscape
+  let fsAsked = false;
+  const fullscreen = () => {
+    if (fsAsked || !mobile || portrait || document.fullscreenElement) return;
+    fsAsked = true;
+    const d = document.documentElement;
+    const fn = d.requestFullscreen || d.webkitRequestFullscreen;
+    if (!fn) return;
+    Promise.resolve()
+      .then(() => fn.call(d, {navigationUI: 'hide'}))
+      .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'))
+      .catch(() => {});
+  };
+  addEventListener('pointerup', fullscreen, true);
   const applyTier = () => {
     const {pr, ...q} = TIERS[tier];
     st.setQuality(q);
@@ -83,14 +123,11 @@ export function runLive() {
   };
   applyTier();
   addEventListener('resize', fit);
+  if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', fit);
   const toStage = (cx, cy) => {
     const r = app.getBoundingClientRect();
     return [(cx - r.left) / scale, (cy - r.top) / scale];
   };
-  const note = document.createElement('div');
-  note.className = 'turn';
-  note.textContent = tx('Tam konsol için telefonu yan çevirin', 'Turn your phone sideways for the full console');
-  document.body.appendChild(note);
 
   // ------------------------------------------------------------ state
   let T = 0;
@@ -167,6 +204,7 @@ export function runLive() {
     selected = [];
     lit = null;
     if (detail) detail.hide();
+    if (mobile) showChrome(false);
   };
   const takeOver = () => {
     lastInput = T;
@@ -201,7 +239,10 @@ export function runLive() {
     if (restart) tau = 0;
   };
   addEventListener('pointerdown', (e) => {
-    if (!e.target.closest('.tourchip') && !e.target.closest('.modal')) takeOver();
+    if (e.target.closest('.tourchip') || e.target.closest('.modal')) return;
+    // on a phone the drag, pinch, wheel or pick itself takes over; a tap on the road or the chrome does not
+    if (mobile && (e.target === canvas || e.target.closest('.mchrome') || e.target.closest('.rot'))) return;
+    takeOver();
   });
 
   // ------------------------------------------------------------ the manual driver
@@ -342,6 +383,94 @@ export function runLive() {
     return true;
   };
 
+  // ------------------------------------------------------------ the phone chrome's hands on the page
+  const switchLang = (l) => {
+    if (!l || l === I18N.lang) return;
+    setLang(l);
+    rememberLang(l);
+    applyDocLang();
+    lastInput = T;
+    buildUI();
+    if (detail && detail.open) detail.refresh(selected);
+  };
+  const mobAct = {
+    touch: () => (lastInput = T),
+    setView: (k) => {
+      takeOver();
+      setView(k);
+    },
+    setWheel: (k) => {
+      takeOver();
+      setWheel(k);
+    },
+    setCut: (k) => {
+      takeOver();
+      cut = k;
+    },
+    toggleOv: (k) => {
+      takeOver();
+      ov[k] = ov[k] ? 0 : 1;
+    },
+    pause: () => {
+      takeOver();
+      paused = !paused;
+    },
+    restart: () => goAuto(true),
+    autoToggle: () => (auto ? goManual() : goAuto(false)),
+    shiftTo: (g) => {
+      goManual();
+      shiftTo(g);
+    },
+    setRange: (r) => {
+      goManual();
+      setRange(r);
+    },
+    setHubs: (h) => {
+      goManual();
+      drv.hubs = h;
+    },
+    setIgn: (k) => {
+      goManual();
+      setIgn(k);
+    },
+    throttle: (k) => {
+      goManual();
+      drv.rpmTarget = clamp(k * RPM_MAX, SPEC.engine.idle, RPM_MAX);
+    },
+    scrub: (k) => {
+      takeOver();
+      if (!auto) goAuto(false);
+      tau = k * (DURATION - 0.001);
+    },
+    cyclePlay: () => {
+      takeOver();
+      playI = (playI + 1) % PLAYS.length;
+    },
+    setLang: (l) => switchLang(l),
+    tour: () => {
+      lastInput = T;
+      if (AP.on) takeOver();
+      else startTour();
+    },
+    detail: () => {
+      takeOver();
+      if (selected.length) detail.show(selected);
+    },
+    group: () => {
+      takeOver();
+      selectGroup();
+    },
+    remove: (k) => {
+      takeOver();
+      toggleSel(k);
+    },
+    clear: () => {
+      takeOver();
+      clearSel();
+    },
+    hide: () => showChrome(false),
+  };
+
   // ------------------------------------------------------------ the console, built in the page's language and rebuilt on a switch
   let ui;
   let tourCursor;
@@ -350,6 +479,13 @@ export function runLive() {
   const buildUI = () => {
     if (ui) ui.root.remove();
     ui = createConsole(app);
+    // on a phone the frame's state goes to the phone chrome instead of the console
+    const consoleUpdate = ui.update;
+    ui.update = (s) => (mobile ? mob.update(s, {tour: AP.on}) : consoleUpdate(s));
+    if (mob) mob.build();
+    else mob = createMobile(mobAct);
+    mob.layout(mview, mobile);
+    mob.setVisible(mobUI);
     tourCursor = makeCursor(ui);
     frameConsole = makeConsoleFrame(ui, st);
     tourChip = document.createElement('div');
@@ -418,17 +554,7 @@ export function runLive() {
         pulseBtn(`ign${k}`);
         setIgn(k);
       });
-    ui.btn.lang.addEventListener('click', (e) => {
-      const l = e.target.dataset.l;
-      if (!l || l === I18N.lang) return;
-      setLang(l);
-      rememberLang(l);
-      applyDocLang();
-      lastInput = T;
-      buildUI();
-      note.textContent = tx('Tam konsol için telefonu yan çevirin', 'Turn your phone sideways for the full console');
-      if (detail && detail.open) detail.refresh(selected);
-    });
+    ui.btn.lang.addEventListener('click', (e) => switchLang(e.target.dataset.l));
     // the H pattern: a slot per gear
     for (const g of GEARS) {
       const [x, y] = ui.slotXY(g);
@@ -516,6 +642,7 @@ export function runLive() {
   };
   buildUI();
   detail = createDetail(app, st.truck, st.scene.environment, describe, (k) => toggleSel(k));
+  detail.setMobile(mobile);
   detail.setScale(scale);
 
   // ------------------------------------------------------------ keys, orbit, zoom, hover, click
@@ -698,14 +825,42 @@ export function runLive() {
       drag.x = e.clientX;
       drag.y = e.clientY;
     }
+    if (drag.mode !== 'orbit' || drag.moved > 6) takeOver();
     lastInput = T;
   });
   let lastTap = {t: -9, x: 0, y: 0, key: null};
+  let tapTimer = 0;
+  // a single tap: picks the part under it; on a phone, empty road shows or hides the chrome
+  const tapAt = (x, y) => {
+    if (!mobile) {
+      pickAt(x, y);
+      return;
+    }
+    if (under(x, y)) {
+      takeOver();
+      pickAt(x, y);
+      showChrome(true);
+    } else showChrome(!mobUI);
+  };
   const endDrag = (e, cancel = false) => {
     if (e) ptrs.delete(e.pointerId);
     if (drag && e && !cancel && drag.mode === 'orbit' && drag.moved < 4) {
       const now = performance.now();
-      if (now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 12) {
+      if (mobile || e.pointerType === 'touch') {
+        // a finger: wait for a second tap before acting, so a double-tap only focuses
+        if (tapTimer) {
+          clearTimeout(tapTimer);
+          tapTimer = 0;
+          takeOver();
+          focusAt(e.clientX, e.clientY);
+        } else {
+          const [x, y] = [e.clientX, e.clientY];
+          tapTimer = setTimeout(() => {
+            tapTimer = 0;
+            tapAt(x, y);
+          }, 280);
+        }
+      } else if (now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 12) {
         // the second click of a double-click: give back the first click's selection toggle and focus the camera instead
         if (lastTap.key) toggleSel(lastTap.key);
         focusAt(e.clientX, e.clientY);
@@ -879,10 +1034,16 @@ export function runLive() {
       const rk = Math.max(0, 1 - (T - ring.t) / 0.55);
       cursor = {x: -99, y: -99, press: false, ring: rk, ringX: ring.x, ringY: ring.y};
     }
+    if (mobile) tgt = {...tgt, sx: 0, sy: 0};
     camTgt = {...tgt, k: off.k};
     const kc = 1 - Math.exp(-dt / (AP.on ? 0.18 : 0.45));
     cam.az += wrap(tgt.az - cam.az) * kc;
     for (const key of ['tx', 'ty', 'tz', 'el', 'd', 'sx', 'sy']) cam[key] += (tgt[key] - cam[key]) * kc;
+    if (portrait && window.SIM_SHOWN) {
+      // the rotate note covers the page: keep the clock, skip the draw
+      requestAnimationFrame(frame);
+      return;
+    }
     st.frame(pose, {...cam, az: cam.az * D2R, el: cam.el * D2R});
     detail.tick(dt);
 
@@ -923,7 +1084,13 @@ export function runLive() {
     requestAnimationFrame(frame);
   };
   warmComposer(st.renderer, st.composer, st.scene, st.camera).then(() => requestAnimationFrame(frame));
-  window.LIVE = {st, cam, startTour, takeOver, drv, pickAt, under, selectGroup, toggleSel, get detail() {
+  window.LIVE = {st, cam, startTour, takeOver, drv, pickAt, under, selectGroup, toggleSel, showChrome, get mobile() {
+    return mobile;
+  }, get chrome() {
+    return mobUI;
+  }, get mob() {
+    return mob;
+  }, get detail() {
     return detail;
   }, get selected() {
     return selected.slice();

@@ -1,19 +1,25 @@
 // The detail window: the parts the visitor picked, alone, in a window of their own over the page. Every mesh of
 // those parts is shown through a light twin that copies the original's world matrix each frame, so the parts keep
-// turning and keep their places relative to each other while the page runs on behind. Drag orbits, Shift-drag or
-// the right button pans, the wheel zooms; left alone the view turns slowly. The list beside the view names each
-// part and says what it is for; a name lights its part.
+// turning and keep their places relative to each other while the page runs on behind. The camera answers like the
+// page's own: a drag orbits (the parts follow the pointer), Shift, the right or middle button or a second finger pans
+// in the camera's plane, the wheel and a pinch zoom toward the cursor, a double-click or double-tap brings that point
+// to the centre, closer; a click on a part lights it in the list; left alone the view turns slowly. On a phone the
+// window fills the screen, the view left and the list right.
 import * as THREE from 'three';
 import {tx} from './i18n.js';
 
 const V3 = THREE.Vector3;
+const D2R = Math.PI / 180;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const D_MIN = 0.05;
+const D_MAX = 30;
 const el = (h) => {
   const d = document.createElement('div');
   d.innerHTML = h.trim();
   return d.firstElementChild;
 };
 export const DETAIL_CSS = `
-.modal{position:absolute;inset:0;background:rgba(236,238,240,.9);display:none;pointer-events:auto;z-index:80}
+.modal{position:absolute;inset:0;background:rgba(236,238,240,.9);display:none;pointer-events:auto;z-index:80;font-family:Inter,system-ui,sans-serif;color:#16181b;-webkit-font-smoothing:antialiased}
 .modal.on{display:block}
 .mpanel{position:absolute;left:110px;top:50px;width:1380px;height:800px;background:rgba(250,250,251,.98);border:1px solid #e1e3e6;box-shadow:0 10px 40px rgba(20,22,26,.14)}
 .mhead{position:absolute;left:0;right:0;top:0;height:46px;border-bottom:1px solid #e1e3e6;display:flex;align-items:center;padding:0 16px;gap:14px}
@@ -21,7 +27,7 @@ export const DETAIL_CSS = `
 .mhead .mt{font-size:9.6px;font-weight:500;letter-spacing:1.2px;color:#8b8f95;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
 .mhead .tb{position:static;height:24px;font-size:8.8px}
 .mhead .tb.on{background:#16181b;color:#fff;border-color:#16181b}
-.mgl{position:absolute;left:0;top:46px;width:1000px;height:722px;display:block;cursor:grab;background:#f1f2f4}
+.mgl{position:absolute;left:0;top:46px;width:1000px;height:722px;display:block;cursor:grab;background:#f1f2f4;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .mgl.drag{cursor:grabbing}
 .mlist{position:absolute;left:1000px;top:46px;width:380px;height:722px;border-left:1px solid #e1e3e6;overflow-y:auto;padding:10px 14px 16px 14px;pointer-events:auto}
 .mlist::-webkit-scrollbar{width:6px}
@@ -38,6 +44,21 @@ export const DETAIL_CSS = `
 .mitem .rm{float:right;font-size:8px;letter-spacing:1px;color:#8b8f95;text-transform:uppercase;margin-left:8px}
 .mitem .rm:hover{color:#d6182b}
 .mfoot{position:absolute;left:0;width:1000px;bottom:0;height:32px;border-top:1px solid #e1e3e6;display:flex;align-items:center;padding:0 16px;font-size:8.2px;font-weight:600;letter-spacing:1.3px;color:#8b8f95;text-transform:uppercase;white-space:nowrap}
+/* a phone: the window fills the screen in CSS pixels, the view left, the list right */
+.modal.mob{position:fixed;background:#fafafb;z-index:90;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.modal.mob .mpanel{left:0;top:0;width:100%;height:100%;border:0;box-shadow:none;background:#fafafb}
+.modal.mob .mhead{height:44px;gap:8px;padding:0 calc(10px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left))}
+.modal.mob .mhead b{font-size:12px}
+.modal.mob .mhead .mt{font-size:9px}
+.modal.mob .mhead .tb{height:30px;font-size:9.5px;padding:0 10px;letter-spacing:.9px}
+.modal.mob .mgl{top:44px;left:0;width:60%;height:calc(100% - 44px)}
+.modal.mob .mlist{left:60%;top:44px;width:40%;height:calc(100% - 44px);padding:8px calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) 10px}
+.modal.mob .mitem{padding:9px 10px 10px 12px}
+.modal.mob .mitem .n{font-size:13px}
+.modal.mob .mitem .t{font-size:11px;margin-top:6px}
+.modal.mob .mitem .p{font-size:9px}
+.modal.mob .mitem .rm{font-size:9.5px;padding:3px 0 3px 6px}
+.modal.mob .mfoot{display:none}
 `;
 
 /**
@@ -47,10 +68,10 @@ export const DETAIL_CSS = `
  */
 export function createDetail(app, truck, env, describe, onRemove) {
   const root = el(`<div class="modal"><div class="mpanel">
-    <div class="mhead"><b>${tx('DETAY · DETAIL', 'DETAIL · DETAY')}</b><span class="mt"></span><div class="tb" data-rot>${tx('DÖNDÜR · AUTO ROTATE', 'AUTO ROTATE · DÖNDÜR')}</div><div class="tb" data-fit>${tx('ORTALA · FIT', 'FIT · ORTALA')}</div><div class="tb" data-x>${tx('KAPAT · CLOSE', 'CLOSE · KAPAT')} ✕</div></div>
+    <div class="mhead"><b>${tx('DETAY', 'DETAIL')}</b><span class="mt"></span><div class="tb" data-rot>${tx('KENDİLİĞİNDEN DÖN', 'AUTO ROTATE')}</div><div class="tb" data-fit>${tx('ORTALA', 'FIT')}</div><div class="tb" data-x>${tx('KAPAT', 'CLOSE')} ✕</div></div>
     <canvas class="mgl"></canvas>
     <div class="mlist"></div>
-    <div class="mfoot">${tx('SÜRÜKLE: DÖNDÜR &nbsp;·&nbsp; SHIFT+SÜRÜKLE / SAĞ TUŞ: KAYDIR &nbsp;·&nbsp; TEKERLEK: YAKINLAŞ &nbsp;·&nbsp; ESC: KAPAT &nbsp;&nbsp;/&nbsp;&nbsp; DRAG TO ORBIT · SHIFT-DRAG TO PAN · SCROLL TO ZOOM', 'DRAG TO ORBIT &nbsp;·&nbsp; SHIFT-DRAG / RIGHT BUTTON TO PAN &nbsp;·&nbsp; SCROLL TO ZOOM &nbsp;·&nbsp; ESC CLOSES &nbsp;&nbsp;/&nbsp;&nbsp; SÜRÜKLE: DÖNDÜR · SHIFT+SÜRÜKLE: KAYDIR · TEKERLEK: YAKINLAŞ')}</div>
+    <div class="mfoot"></div>
   </div></div>`);
   app.appendChild(root);
   const canvas = root.querySelector('.mgl');
@@ -116,6 +137,7 @@ export function createDetail(app, truck, env, describe, onRemove) {
     return HL.get(m);
   };
   let open = false;
+  let mob = false; // on a phone: the window fills the screen
   let keys = [];
   let clones = [];
   const lit = new Set();
@@ -127,12 +149,32 @@ export function createDetail(app, truck, env, describe, onRemove) {
   const bx = new THREE.Box3();
   const tmp = new V3();
 
+  // ------------------------------------------------------------ size: 1000 x 722 stage pixels scaled with the page, or the phone's own box
+  const layout = () => {
+    if (!open) return;
+    const cw = mob ? Math.max(1, canvas.clientWidth) : W;
+    const ch = mob ? Math.max(1, canvas.clientHeight) : H;
+    renderer.setPixelRatio(Math.min(2, (devicePixelRatio || 1) * (mob ? 1 : scale)));
+    renderer.setSize(cw, ch, false);
+    camera.aspect = cw / ch;
+    camera.updateProjectionMatrix();
+  };
   const setScale = (s) => {
     scale = s;
-    renderer.setPixelRatio(Math.min(2, (devicePixelRatio || 1) * scale));
-    renderer.setSize(W, H, false);
+    layout();
   };
-  setScale(1);
+  const setMobile = (on) => {
+    if (on === mob) return;
+    mob = on;
+    root.classList.toggle('mob', on);
+    (on ? document.body : app).appendChild(root);
+    const sm = on ? 1024 : 2048;
+    sun.shadow.mapSize.set(sm, sm);
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null;
+    layout();
+  };
+  addEventListener('resize', layout);
 
   const fit = () => {
     box.makeEmpty();
@@ -182,10 +224,11 @@ export function createDetail(app, truck, env, describe, onRemove) {
     root.querySelector('[data-rot]').textContent = tx('KENDİLİĞİNDEN DÖN', 'AUTO ROTATE');
     root.querySelector('[data-fit]').textContent = tx('ORTALA', 'FIT');
     root.querySelector('[data-x]').textContent = tx('KAPAT', 'CLOSE') + ' ✕';
-    root.querySelector('.mfoot').innerHTML = tx('SÜRÜKLE: DÖNDÜR &nbsp;·&nbsp; SHIFT+SÜRÜKLE / SAĞ TUŞ: KAYDIR &nbsp;·&nbsp; TEKERLEK: YAKINLAŞ &nbsp;·&nbsp; ESC: KAPAT', 'DRAG TO ORBIT &nbsp;·&nbsp; SHIFT-DRAG / RIGHT BUTTON TO PAN &nbsp;·&nbsp; SCROLL TO ZOOM &nbsp;·&nbsp; ESC CLOSES');
+    root.querySelector('.mfoot').innerHTML = tx('SÜRÜKLE: DÖNDÜR &nbsp;·&nbsp; SHIFT / SAĞ TUŞ: KAYDIR &nbsp;·&nbsp; TEKERLEK: İMLECE YAKINLAŞ &nbsp;·&nbsp; ÇİFT TIKLA: ODAKLA &nbsp;·&nbsp; TIKLA: LİSTEDE GÖSTER &nbsp;·&nbsp; ESC: KAPAT', 'DRAG TO ORBIT &nbsp;·&nbsp; SHIFT / RIGHT BUTTON PANS &nbsp;·&nbsp; SCROLL ZOOMS AT THE CURSOR &nbsp;·&nbsp; DOUBLE-CLICK FOCUSES &nbsp;·&nbsp; CLICK LIGHTS A PART &nbsp;·&nbsp; ESC CLOSES');
     build(ks);
     open = true;
     root.classList.add('on');
+    layout();
     orbit.auto = true;
     orbit.idle = 0;
     orbit.az = 0.6;
@@ -209,46 +252,143 @@ export function createDetail(app, truck, env, describe, onRemove) {
     for (const c of clones) c.matrix.copy(c.userData.src.matrixWorld);
   };
 
-  // ------------------------------------------------------------ controls
-  let drag = null;
+  // ------------------------------------------------------------ controls: the page's own, on the window's camera
+  const rect = () => canvas.getBoundingClientRect();
+  const basis = () => {
+    // the camera's right and up in world space, and metres per on-screen pixel at the target's depth
+    const sa = Math.sin(orbit.az);
+    const ca = Math.cos(orbit.az);
+    const se = Math.sin(orbit.el);
+    const ce = Math.cos(orbit.el);
+    const mpp = (2 * orbit.d * Math.tan((camera.fov * D2R) / 2)) / Math.max(1, rect().height);
+    return {right: new V3(ca, 0, -sa), up: new V3(-sa * se, ce, -ca * se), mpp};
+  };
+  const panBy = (dx, dy) => {
+    const {right, up, mpp} = basis();
+    pan.addScaledVector(right, -dx * mpp).addScaledVector(up, dy * mpp);
+    orbit.idle = 0;
+  };
+  const zoomAt = (f, cx, cy) => {
+    const d1 = clamp(orbit.d * f, D_MIN, D_MAX);
+    const g = d1 / orbit.d;
+    if (Math.abs(g - 1) > 1e-4) {
+      // keep the point under the cursor still: slide the target toward it by the share the zoom takes away
+      const r = rect();
+      panBy(-(1 - g) * (cx - (r.left + r.width / 2)), -(1 - g) * (cy - (r.top + r.height / 2)));
+    }
+    orbit.d = d1;
+    orbit.idle = 0;
+  };
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const hitAt = (cx, cy) => {
+    const r = rect();
+    ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects(clones, false);
+    return hits.length ? hits[0] : null;
+  };
+  const focusAt = (cx, cy) => {
+    const h = hitAt(cx, cy);
+    if (!h) return false;
+    pan.copy(h.point).sub(centre);
+    orbit.d = clamp(orbit.d * 0.6, D_MIN, D_MAX);
+    orbit.idle = 0;
+    return true;
+  };
+  let litKey = null;
+  const light = (k) => {
+    litKey = litKey === k ? null : k;
+    for (const n of list.querySelectorAll('.mitem')) n.classList.toggle('on', n.dataset.k === litKey);
+    if (litKey) {
+      const n = list.querySelector(`.mitem[data-k="${litKey}"]`);
+      if (n) n.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    }
+  };
+  const ptrs = new Map(); // the pointers down on the canvas: id → {x, y}
+  let drag = null; // {mode: 'orbit' | 'pan' | 'pinch', x, y, moved, dist}
+  const pinchOf = () => {
+    const [a, b] = [...ptrs.values()];
+    return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, dist: Math.hypot(a.x - b.x, a.y - b.y)};
+  };
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('mousedown', (e) => e.button === 1 && e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
-    drag = {x: e.clientX, y: e.clientY, pan: e.shiftKey || e.button === 2};
-    canvas.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {}
     canvas.classList.add('drag');
     orbit.auto = false;
+    orbit.idle = 0;
+    if (ptrs.size >= 2) {
+      drag = {mode: 'pinch', ...pinchOf(), moved: 99};
+      return;
+    }
+    const pn = e.button === 1 || e.button === 2 || e.shiftKey || e.ctrlKey || e.metaKey;
+    drag = {mode: pn ? 'pan' : 'orbit', x: e.clientX, y: e.clientY, moved: 0};
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const dx = (e.clientX - drag.x) / scale;
-    const dy = (e.clientY - drag.y) / scale;
-    if (drag.pan) {
-      // pan in the camera's plane
-      const right = new V3(Math.cos(orbit.az), 0, -Math.sin(orbit.az));
-      const up = new V3(0, 1, 0);
-      const k = orbit.d * 0.0011;
-      pan.addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
+    if (!drag || !ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (drag.mode === 'pinch') {
+      if (ptrs.size < 2) return;
+      const p = pinchOf();
+      if (drag.dist > 0 && p.dist > 0) zoomAt(drag.dist / p.dist, p.x, p.y);
+      panBy(p.x - drag.x, p.y - drag.y);
+      Object.assign(drag, p);
     } else {
-      orbit.az -= dx * 0.008;
-      orbit.el = Math.min(1.45, Math.max(-1.45, orbit.el + dy * 0.006));
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (drag.mode === 'pan') panBy(dx, dy);
+      else {
+        // a drag across the whole view turns it 300° and tilts it 150°
+        const r = rect();
+        orbit.az -= (dx * 300 * D2R) / Math.max(1, r.width);
+        orbit.el = clamp(orbit.el + (dy * 150 * D2R) / Math.max(1, r.height), -1.45, 1.45);
+      }
+      drag.moved += Math.hypot(dx, dy);
+      drag.x = e.clientX;
+      drag.y = e.clientY;
     }
-    drag = {...drag, x: e.clientX, y: e.clientY};
     orbit.idle = 0;
   });
-  const up = () => {
-    drag = null;
-    canvas.classList.remove('drag');
+  let lastTap = {t: -9, x: 0, y: 0, key: null};
+  const endDrag = (e, cancel = false) => {
+    if (e) ptrs.delete(e.pointerId);
+    if (drag && e && !cancel && drag.mode === 'orbit' && drag.moved < 4) {
+      const now = performance.now();
+      if (now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 12) {
+        // the second click of a double-click: give the first click's highlight back and focus the camera instead
+        if (lastTap.key) light(lastTap.key);
+        focusAt(e.clientX, e.clientY);
+        lastTap = {t: -9, x: 0, y: 0, key: null};
+      } else {
+        const h = hitAt(e.clientX, e.clientY);
+        const k = h ? h.object.userData.key : null;
+        const was = litKey;
+        if (k) light(k);
+        lastTap = {t: now, x: e.clientX, y: e.clientY, key: k && litKey !== was ? k : null};
+      }
+    }
+    if (ptrs.size >= 2) drag = {mode: 'pinch', ...pinchOf(), moved: 99};
+    else if (ptrs.size === 1) {
+      const [p] = ptrs.values();
+      drag = {mode: 'orbit', x: p.x, y: p.y, moved: 99};
+    } else {
+      drag = null;
+      canvas.classList.remove('drag');
+    }
   };
-  canvas.addEventListener('pointerup', up);
-  canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('pointerup', (e) => endDrag(e));
+  canvas.addEventListener('pointercancel', (e) => endDrag(e, true));
   canvas.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
       e.stopPropagation();
-      orbit.d = Math.min(30, Math.max(0.05, orbit.d * Math.exp(e.deltaY * 0.0012)));
-      orbit.idle = 0;
+      zoomAt(Math.exp(e.deltaY * 0.0012), e.clientX, e.clientY);
     },
     {passive: false},
   );
@@ -258,7 +398,6 @@ export function createDetail(app, truck, env, describe, onRemove) {
   root.querySelector('[data-fit]').addEventListener('click', fit);
   const rotBtn = root.querySelector('[data-rot]');
   rotBtn.addEventListener('click', () => (orbit.auto = !orbit.auto));
-  let litKey = null;
   list.addEventListener('click', (e) => {
     const rm = e.target.closest('[data-rm]');
     if (rm) {
@@ -267,8 +406,7 @@ export function createDetail(app, truck, env, describe, onRemove) {
     }
     const it = e.target.closest('.mitem');
     if (!it) return;
-    litKey = litKey === it.dataset.k ? null : it.dataset.k;
-    for (const n of list.querySelectorAll('.mitem')) n.classList.toggle('on', n.dataset.k === litKey);
+    light(it.dataset.k);
   });
   addEventListener('keydown', (e) => {
     if (open && e.key === 'Escape') hide();
@@ -300,7 +438,7 @@ export function createDetail(app, truck, env, describe, onRemove) {
     sun.shadow.camera.updateProjectionMatrix();
     renderer.render(scene, camera);
   };
-  return {show, hide, refresh, tick, setScale, fit, get open() {
+  return {show, hide, refresh, tick, setScale, setMobile, fit, get open() {
     return open;
   }};
 }
