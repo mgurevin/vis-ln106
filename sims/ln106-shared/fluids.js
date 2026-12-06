@@ -45,10 +45,10 @@ export const FLUID_PARTS = [
 /**
  * M, HOUSE: the truck's materials (HOUSE.tank and HOUSE.radiator fade to glass); add: the truck's mesh helper;
  * L: the truck's layout (railX, railY, ZR, blockFront, crankY); pump: the injection pump's inlet and return
- * fittings; headFront: the water outlet's seat on the head's front face; pumpInlet: the water pump's inlet on the
+ * fittings; fanY: the fan's axis height (the water pump's); headFront: the water outlet's seat on the head's front face; pumpInlet: the water pump's inlet on the
  * block's front face. Returns {root, parts, byKey, update}.
  */
-export function buildFluids({M, HOUSE, add, L, pump = {inlet: [-0.24, 0.9, 1.32], ret: [-0.21, 0.92, 1.3]}, headFront = [-0.05, 0.985, 1.62], pumpInlet = [0.14, 0.56, 1.62]}) {
+export function buildFluids({M, HOUSE, add, L, pump = {inlet: [-0.24, 0.9, 1.32], ret: [-0.21, 0.92, 1.3]}, headFront = [-0.05, 0.985, 1.62], pumpInlet = [0.14, 0.56, 1.62], fanY: fanYIn = null}) {
   const names = Object.fromEntries(FLUID_PARTS.map(([k, tr, en]) => [k, {tr, en}]));
   M.gbPlastic ||= new THREE.MeshStandardMaterial({color: '#202125', roughness: 0.42, metalness: 0.05});
   M.kHose ||= new THREE.MeshStandardMaterial({color: '#2a2b2e', roughness: 0.9, metalness: 0});
@@ -210,7 +210,7 @@ export function buildFluids({M, HOUSE, add, L, pump = {inlet: [-0.24, 0.9, 1.32]
   const RC = new V3(0, (RY0 + RY1) / 2, RZ);
   const neck = new V3(-0.2, RY1 + 0.075, RZ); // the filler neck's top
   const RT = new V3(-0.45, 0.8, 1.98); // the reserve tank's centre
-  const fanY = L.crankY + 0.08;
+  const fanY = fanYIn ?? L.crankY + 0.08; // the fan's axis (the water pump's)
   {
     const rd = part('radiator', root, [0, 0, 0.5], [RC.x + 0.2, RC.y, RC.z]);
     box(rd, RW, RY1 - RY0, 0.04, HOUSE.radiator, RC.x, RC.y, RZ); // the core
@@ -244,7 +244,7 @@ export function buildFluids({M, HOUSE, add, L, pump = {inlet: [-0.24, 0.9, 1.32]
     const lh = part('lowerHose', root, [0.3, -0.3, 0.2], [0.22, RY0, 1.88]);
     const PI = [pumpInlet[0], pumpInlet[1], pumpInlet[2] + 0.04];
     place(add(lh, cylZ(0.02, 0.04, 0.02, 20), M.aluDark), pumpInlet[0], pumpInlet[1], pumpInlet[2] + 0.02); // the water pump's inlet pipe
-    const LH = [[0.24, RY0 - 0.03, RZ - 0.06], [0.22, 0.44, 1.92], [0.18, 0.49, 1.76], PI];
+    const LH = [[0.24, RY0 - 0.03, RZ - 0.06], [0.21, 0.43, 1.92], [0.13, 0.49, 1.8], PI]; // under the fan, outside the V-belt
     tube(lh, LH, 0.019, M.kHose);
     clamp(lh, [0.24, RY0 - 0.03, RZ - 0.065], [0, 0, 1], 0.019);
     clamp(lh, [PI[0], PI[1], PI[2] + 0.004], [0, 0, 1], 0.019);
@@ -259,10 +259,10 @@ export function buildFluids({M, HOUSE, add, L, pump = {inlet: [-0.24, 0.9, 1.32]
     clamp(rh, [neck.x - 0.044, neck.y - 0.012, neck.z], [1, 0, 0], 0.006);
     clamp(rh, [RT.x, RT.y + 0.093, RT.z], [0, 1, 0], 0.006);
     const sh = part('fanShroud', root, [0, 0, 0.25], [0.2, fanY + 0.2, RZ - 0.08]);
-    const cone = add(sh, new THREE.CylinderGeometry(0.255, 0.23, 0.13, 48, 1, true), M.flShroud, false);
+    const cone = add(sh, new THREE.CylinderGeometry(0.215, 0.195, 0.13, 48, 1, true), M.flShroud, false);
     cone.rotation.x = Math.PI / 2;
     cone.position.set(0, fanY, RZ - 0.09);
-    const plate = add(sh, new THREE.RingGeometry(0.255, 0.33, 48), M.flShroud, false);
+    const plate = add(sh, new THREE.RingGeometry(0.215, 0.29, 48), M.flShroud, false);
     plate.position.set(0, fanY, RZ - 0.025);
   }
 

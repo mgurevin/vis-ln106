@@ -28,8 +28,7 @@ export const PEDAL_PARTS = [
   ['stopSwitch', 'Fren lambası müşiri', 'Stop lamp switch'],
   ['boosterRod', 'Takviye itme çubuğu, çatalı, pimi ve körüğü', 'Booster operating rod, clevis, pin & boot'],
   ['booster', 'Fren takviyesi (vakum servo) ve çek valfi', 'Brake booster (vacuum servo) & check valve'],
-  ['vacuumHose', 'Vakum hortumu: takviyeden vakum pompasına', 'Vacuum hose: booster to the vacuum pump'],
-  ['vacuumPump', 'Vakum pompası (alternatörün arkasında) ve alternatör', 'Vacuum pump (on the alternator) & alternator'],
+  ['vacuumHose', 'Vakum hortumu: takviyeden motor kapağı üzerinden vakum pompasına', 'Vacuum hose: booster over the cam cover to the vacuum pump'],
   ['brakeMaster', 'Fren merkezi (tandem ana silindir)', 'Brake master cylinder (tandem)'],
   ['brakeReservoir', 'Fren hidrolik deposu ve seviye müşirli kapağı', 'Brake fluid reservoir & level-switch cap'],
   ['frontTubes', 'Ön fren boruları ve 3 yollu bağlantılar: merkezden şasi üzerinden ön hortum braketlerine', 'Front brake tubes & 3-ways: master to the frame hose brackets'],
@@ -55,10 +54,11 @@ const Y = new V3(0, 1, 0);
 /**
  * M, HOUSE: the truck's materials (new ones are added to M); add: the truck's mesh helper; L: the truck's layout
  * (railX, railY, ZF, ZR, TR, XF, XR, blockRear); pump: the injection pump's centre; xClutch: the clutch pedal's
- * line (clutch.js puts its pedal there); yPivot / zPivot: the pedal shaft; zWall: the firewall plane.
+ * line (clutch.js puts its pedal there); yPivot / zPivot: the pedal shaft; zWall: the firewall plane; vacRoute: the
+ * vacuum hose's points after the booster, the last one the vacuum pump's port (engine.js owns the pump).
  * Returns {root, parts, byKey, update}.
  */
-export function buildPedals({M, HOUSE, add, L, pump, xClutch = -0.53, xBrake = -0.37, xAccel = -0.23, yPivot = 1.1, zPivot = 0.875, zWall = 0.95}) {
+export function buildPedals({M, HOUSE, add, L, pump, vacRoute = null, xClutch = -0.53, xBrake = -0.37, xAccel = -0.23, yPivot = 1.1, zPivot = 0.875, zWall = 0.95}) {
   const names = Object.fromEntries(PEDAL_PARTS.map(([k, tr, en]) => [k, {tr, en}]));
   M.gbBoot ||= new THREE.MeshStandardMaterial({color: '#17181a', roughness: 0.95, metalness: 0});
   M.gbPlastic ||= new THREE.MeshStandardMaterial({color: '#202125', roughness: 0.42, metalness: 0.05});
@@ -226,19 +226,13 @@ export function buildPedals({M, HOUSE, add, L, pump, xClutch = -0.53, xBrake = -
     place(add(bs, new THREE.BoxGeometry(0.07, 0.07, 0.008), M.steelDark), xBrake, yMc, zBoost + 0.148); // the master cylinder's seat
     for (const dy of [-0.025, 0.025]) place(add(bs, cylZ(0.0045, 0.02), M.steel), xBrake, yMc + dy, zBoost + 0.16); // the master's studs
     place(add(bs, cylY(0.009, 0.022), M.gbPlastic), xBrake, yMc + 0.108, zBoost + 0.075); // the check valve on top
-    const vh = part('vacuumHose', root, [-0.3, 0.3, 0.3], [xBrake - 0.02, yMc + 0.15, zBoost + 0.25]);
+    const vh = part('vacuumHose', root, [-0.3, 0.3, 0.3], [-0.1, 1.17, 1.3]);
     const P0 = [xBrake, yMc + 0.12, zBoost + 0.075];
-    const P1 = [pump.x - 0.08, pump.y - 0.12, pump.z + 0.085]; // the pump's port, behind the alternator
-    add(vh, tube([P0, [xBrake + 0.01, yMc + 0.13, zBoost + 0.2], [xBrake + 0.05, yMc + 0.07, zBoost + 0.4], [pump.x - 0.1, pump.y - 0.04, pump.z + 0.02], [P1[0], P1[1] + 0.03, P1[2] - 0.01], P1], 0.006), M.kHose);
-    for (const p of [P0, P1]) place(add(vh, ringZ(0.006, 0.009, 0.008), M.steelDark), p[0], p[1], p[2]).rotation.x = Math.PI / 2; // the hose clips
-    const vp = part('vacuumPump', root, [-0.35, 0, 0.1], [pump.x - 0.1, pump.y - 0.16, pump.z + 0.18]);
-    const xA = pump.x - 0.08;
-    const yA = pump.y - 0.14;
-    place(add(vp, cylZ(0.06, 0.14), M.alu), xA, yA, pump.z + 0.18); // the alternator
-    place(add(vp, cylZ(0.04, 0.012), M.steelDark), xA, yA, pump.z + 0.258); // its pulley
-    place(add(vp, cylZ(0.035, 0.06), M.alu), xA, yA, pump.z + 0.08); // the vacuum pump on its rear
-    place(add(vp, cylY(0.006, 0.02), M.steelDark), xA, yA + 0.04, pump.z + 0.085); // the port
-    place(add(vp, new THREE.BoxGeometry(0.03, 0.08, 0.03), M.iron), xA + 0.045, yA + 0.02, pump.z + 0.18); // the mounting bracket to the block
+    const route = vacRoute || [[pump.x - 0.1, pump.y - 0.04, pump.z + 0.02], [pump.x - 0.08, pump.y - 0.12, pump.z + 0.085]];
+    const P1 = route[route.length - 1];
+    add(vh, tube([P0, [xBrake + 0.01, yMc + 0.13, zBoost + 0.2], ...route], 0.006), M.kHose);
+    place(add(vh, ringZ(0.006, 0.009, 0.008), M.steelDark), P0[0], P0[1], P0[2]).rotation.x = Math.PI / 2; // the hose clips
+    place(add(vh, ringZ(0.006, 0.009, 0.008), M.steelDark), P1[0], P1[1] + 0.006, P1[2]).rotation.x = Math.PI / 2;
   }
 
   // ============================================================ the master cylinder and reservoir

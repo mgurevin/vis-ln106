@@ -1,5 +1,5 @@
-// The LN106's drivetrain, built from code in metres in the look of a clean study model: the 3L four-cylinder with its
-// crank, rods and pistons in glass liners, the clutch part by part from the flywheel to the pedal (clutch.js), the G52
+// The LN106's drivetrain, built from code in metres in the look of a clean study model: the 3L four-cylinder part by
+// part (engine.js), the clutch part by part from the flywheel to the pedal (clutch.js), the G52
 // gearbox part by part (gearbox.js), the RF1A transfer case part by part (transfer.js), the two-piece rear propshaft
 // with its centre bearing and the front propshaft part by part (propshaft.js), the rear and front 8-inch third members
 // in their banjo housings part by part with the front inner shafts (axle.js), four wheel ends part by part
@@ -21,6 +21,7 @@ import {buildPedals} from './pedals.js';
 import {buildSteering} from './steering.js';
 import {buildHandbrake} from './handbrake.js';
 import {buildFluids} from './fluids.js';
+import {buildEngine} from './engine.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -214,175 +215,16 @@ export function buildTruck() {
     anchor(frame, 'frame', L.railX, L.railY + 0.08, -1.0);
   }
 
-  // ============================================================ engine
+  // ============================================================ engine (engine.js: every part, pan to fan)
   const engine = (S.engine = new THREE.Group());
   root.add(engine);
   const E = {r: 0.048, rod: 0.155, bore: 0.096, pitch: 0.106, comp: 0.045};
-  const deck = L.crankY + E.r + E.rod + E.comp + 0.02;
+  const deck = L.crankY + E.r + E.rod + E.comp + 0.02; // the block's top face
   const cylZ = [0, 1, 2, 3].map((i) => 1.32 + (1.5 - i) * E.pitch); // cylinders 1..4 front to rear
-  {
-    // block: a glass shell over the crankcase so the crank reads, a solid head and cam cover, the oil pan below
-    const blockH = deck - (L.crankY - 0.06);
-    const block = add(engine, new THREE.BoxGeometry(0.3, blockH, L.blockFront - L.blockRear), HOUSE.block);
-    block.position.set(0, (deck + L.crankY - 0.06) / 2, (L.blockFront + L.blockRear) / 2);
-    const pan = add(engine, new THREE.BoxGeometry(0.28, 0.14, 0.5), HOUSE.block);
-    pan.position.set(0, L.crankY - 0.13, 1.32);
-    // ---- the lubrication: pan with its pick-up strainer, drain plug, the oil itself, dipstick, filler cap, the cooler on the
-    // block's left face with the filter bracket and filter on it, the crankcase ventilation hose to the intake
-    {
-      const tubeGeo = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), 24, r, 10, false);
-      const yPanB = L.crankY - 0.2; // the pan's bottom face
-      tag(pan, 'oilPan');
-      const sg = new THREE.Group();
-      engine.add(sg);
-      add(sg, new THREE.CylinderGeometry(0.006, 0.006, 0.09, 10), M.steel).position.set(0.0, yPanB + 0.065, 1.25);
-      add(sg, new THREE.CylinderGeometry(0.034, 0.034, 0.012, 24), M.steel).position.set(0.0, yPanB + 0.016, 1.25);
-      tag(sg, 'oilPan');
-      const dr = new THREE.Group();
-      engine.add(dr);
-      add(dr, new THREE.CylinderGeometry(0.0085, 0.0085, 0.012, 6), M.steelDark).position.set(-0.07, yPanB - 0.006, 1.12);
-      add(dr, new THREE.CylinderGeometry(0.012, 0.012, 0.002, 24), M.brass).position.set(-0.07, yPanB - 0.001, 1.12);
-      tag(dr, 'oilDrain');
-      const eo = add(engine, new THREE.BoxGeometry(0.27, 0.075, 0.49), M.oil, false);
-      eo.position.set(0, yPanB + 0.042, 1.32);
-      eo.userData.noPick = true;
-      tag(eo, 'engineOil');
-      const ds = new THREE.Group();
-      engine.add(ds);
-      const gTop = deck + 0.05;
-      const gBot = L.crankY + 0.1;
-      const guide = add(ds, new THREE.CylinderGeometry(0.005, 0.005, gTop - gBot, 10), M.steel);
-      guide.position.set(-0.165 - 0.009, (gTop + gBot) / 2, 1.5);
-      guide.rotation.z = 0.08;
-      add(ds, new THREE.TorusGeometry(0.014, 0.003, 8, 20), M.rubber).position.set(-0.183, gTop + 0.016, 1.5);
-      add(ds, new THREE.BoxGeometry(0.014, 0.03, 0.012), M.rubber).position.set(-0.182, gTop + 0.002, 1.5);
-      tag(ds, 'dipstick');
-      const fc = new THREE.Group();
-      engine.add(fc);
-      add(fc, new THREE.CylinderGeometry(0.02, 0.02, 0.012, 20), M.iron).position.set(-0.05, deck + 0.166, 1.5);
-      add(fc, new THREE.CylinderGeometry(0.027, 0.025, 0.014, 20), M.rubber).position.set(-0.05, deck + 0.179, 1.5);
-      tag(fc, 'oilFiller');
-      const oc = new THREE.Group();
-      engine.add(oc);
-      add(oc, new THREE.BoxGeometry(0.05, 0.09, 0.15), M.alu).position.set(-0.175, L.crankY + 0.1, 1.2);
-      add(oc, tubeGeo([[-0.19, L.crankY + 0.135, 1.13], [-0.2, L.crankY + 0.2, 1.1], [-0.16, L.crankY + 0.26, 1.08]], 0.007), M.hose);
-      add(oc, tubeGeo([[-0.19, L.crankY + 0.135, 1.27], [-0.21, L.crankY + 0.22, 1.3], [-0.16, L.crankY + 0.3, 1.33]], 0.007), M.hose);
-      tag(oc, 'oilCooler');
-      const of = new THREE.Group();
-      engine.add(of);
-      add(of, new THREE.BoxGeometry(0.03, 0.08, 0.1), M.iron).position.set(-0.215, L.crankY + 0.1, 1.2);
-      const can = add(of, new THREE.CylinderGeometry(0.038, 0.038, 0.1, 24), M.steelDark);
-      can.rotation.z = Math.PI / 2;
-      can.position.set(-0.28, L.crankY + 0.1, 1.2);
-      tag(of, 'oilFilter');
-      const vh = new THREE.Group();
-      engine.add(vh);
-      add(vh, new THREE.CylinderGeometry(0.012, 0.012, 0.02, 16), M.iron).position.set(-0.06, deck + 0.165, 1.12);
-      add(vh, tubeGeo([[-0.06, deck + 0.17, 1.12], [-0.06, deck + 0.21, 1.1], [0.1, deck + 0.18, 1.13], [0.2, deck + 0.08, 1.2]], 0.008), M.hose);
-      tag(vh, 'ventHose');
-    }
-    const head = add(engine, new THREE.BoxGeometry(0.31, 0.1, L.blockFront - L.blockRear - 0.02), M.alu);
-    head.position.set(0, deck + 0.05, (L.blockFront + L.blockRear) / 2);
-    const cover = add(engine, new THREE.BoxGeometry(0.22, 0.06, L.blockFront - L.blockRear - 0.1), M.iron);
-    cover.position.set(0, deck + 0.13, (L.blockFront + L.blockRear) / 2);
-    // injection pump on the left, intake and exhaust manifolds as plain runs
-    const pump = add(engine, new THREE.BoxGeometry(0.1, 0.14, 0.2), M.alu);
-    pump.position.set(-0.2, L.crankY + 0.2, 1.42);
-    const intake = add(engine, new THREE.BoxGeometry(0.08, 0.07, 0.42), M.alu);
-    intake.position.set(0.2, deck + 0.04, 1.32);
-    const exh = add(engine, new THREE.CylinderGeometry(0.025, 0.025, 0.44, 16), M.iron);
-    exh.rotation.x = Math.PI / 2;
-    exh.position.set(-0.19, deck - 0.02, 1.32);
-    // liners, pistons, rods, crank
-    const crank = new THREE.Group();
-    crank.position.set(0, L.crankY, 0);
-    engine.add(crank);
-    const webs = [];
-    const PH = [0, Math.PI, Math.PI, 0]; // flat-plane four: 1 and 4 up together
-    const webSh = new THREE.Shape();
-    webSh.absarc(0, 0, 0.034, 0, TAU, false);
-    const webGeo = new THREE.ExtrudeGeometry(
-      (() => {
-        const s = new THREE.Shape();
-        s.moveTo(-0.034, -0.02);
-        s.absarc(0, -0.02, 0.05, Math.PI, 0, false);
-        s.lineTo(0.022, E.r);
-        s.absarc(0, E.r, 0.022, 0, Math.PI, false);
-        s.closePath();
-        return s;
-      })(),
-      {depth: 0.016, bevelEnabled: false},
-    );
-    webGeo.translate(0, 0, -0.008);
-    const pistons = cylZ.map((z, i) => {
-      const liner = add(engine, new THREE.CylinderGeometry(E.bore / 2 + 0.003, E.bore / 2 + 0.003, E.r * 2 + 0.1, 32, 1, true), M.glass, false);
-      liner.position.set(0, deck - (E.r + 0.05), z);
-      liner.renderOrder = 3;
-      aoSkip.push(liner);
-      const pg = new THREE.Group();
-      engine.add(pg);
-      pg.position.z = z;
-      const body = add(pg, new THREE.CylinderGeometry(E.bore / 2 - 0.002, E.bore / 2 - 0.002, 0.07, 32), M.alu);
-      body.position.y = 0.012;
-      const rod = new THREE.Group();
-      engine.add(rod);
-      const beam = add(rod, new THREE.BoxGeometry(0.02, 1, 0.014), M.steelDark);
-      const big = add(rod, new THREE.CylinderGeometry(0.03, 0.03, 0.022, 20), M.steelDark);
-      big.rotation.x = Math.PI / 2;
-      // the crank: two webs and the pin per throw, set at the throw's phase inside the crank group
-      for (const dz of [-0.022, 0.022]) {
-        const w = add(crank, webGeo, M.steel);
-        w.position.z = z + dz;
-        w.rotation.z = -PH[i];
-        webs.push({w, i});
-      }
-      const pin = add(crank, new THREE.CylinderGeometry(0.024, 0.024, 0.03, 20), M.steel);
-      pin.rotation.x = Math.PI / 2;
-      pin.position.set(E.r * Math.sin(PH[i]), E.r * Math.cos(PH[i]), z);
-      return {pg, rod, beam, big, pin, z, ph: PH[i]};
-    });
-    // main journals between the throws, the nose and the pulley
-    for (const z of [1.57, 1.479, 1.373, 1.267, 1.161, 1.06]) {
-      const j = add(crank, new THREE.CylinderGeometry(0.03, 0.03, 0.05, 20), M.steel);
-      j.rotation.x = Math.PI / 2;
-      j.position.z = z;
-    }
-    // the rear flange the flywheel bolts to, inside the block's rear end
-    const flange = add(crank, new THREE.CylinderGeometry(0.052, 0.052, 0.022, 32), M.steel);
-    flange.rotation.x = Math.PI / 2;
-    flange.position.z = L.blockRear + 0.011;
-    const nose = add(crank, new THREE.CylinderGeometry(0.02, 0.02, 0.16, 16), M.steel);
-    nose.rotation.x = Math.PI / 2;
-    nose.position.z = L.blockFront + 0.06;
-    const pulley = add(crank, new THREE.CylinderGeometry(0.08, 0.08, 0.035, 48), M.iron);
-    pulley.rotation.x = Math.PI / 2;
-    pulley.position.z = L.blockFront + 0.08;
-    const fanG = new THREE.Group();
-    fanG.position.set(0, L.crankY + 0.08, L.blockFront + 0.2);
-    engine.add(fanG);
-    add(fanG, new THREE.CylinderGeometry(0.06, 0.06, 0.03, 24), M.iron).rotation.x = Math.PI / 2;
-    for (let k = 0; k < 7; k++) {
-      const b = add(fanG, new THREE.BoxGeometry(0.06, 0.16, 0.006), M.iron);
-      const a = (k / 7) * TAU;
-      b.position.set(Math.sin(a) * 0.12, Math.cos(a) * 0.12, 0);
-      b.rotation.z = -a;
-      b.rotation.y = 0.5;
-    }
-    const belt = add(engine, new THREE.BoxGeometry(0.2, 0.3, 0.025), M.iron);
-    belt.position.set(0, L.crankY + 0.16, L.blockFront + 0.03);
-    tag(crank, 'crank');
-    for (const p of pistons) {
-      tag(p.pg, 'piston');
-      tag(p.rod, 'piston');
-    }
-    tag(fanG, 'fan');
-    tag(belt, 'fan');
-    for (const p of pistons) void p;
-    engine.userData = {crank, webs, pistons, fanG, deck};
-    anchor(engine, 'engine', 0.16, deck + 0.1, 1.3);
-    anchor(engine, 'crank', 0.0, L.crankY, 1.55);
-    anchor(engine, 'piston', 0.0, deck - 0.03, cylZ[0]);
-  }
+  const enx = buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ, deck});
+  engine.add(enx.root);
+  const ENX = {en: enx};
+  anchor(engine, 'engine', 0.16, deck + 0.1, 1.3);
 
   // ============================================================ clutch and housing (clutch.js: every part, flywheel to pedal)
   const clutch = (S.clutch = new THREE.Group());
@@ -396,7 +238,8 @@ export function buildTruck() {
   // ============================================================ pedals (pedals.js: firewall, bracket, brake and accelerator pedals, booster, brake lines, LSPV, throttle cable)
   const pedals = (S.pedals = new THREE.Group());
   root.add(pedals);
-  const pdx = buildPedals({M, HOUSE, add, L, pump: {x: -0.2, y: L.crankY + 0.2, z: 1.42}, xClutch: -0.53, yPivot: L.crankY + 0.5, zPivot: L.blockRear - 0.145, zWall: L.blockRear - 0.07});
+  // the vacuum hose crosses over the cam cover to the vacuum pump on the alternator's back, right and low
+  const pdx = buildPedals({M, HOUSE, add, L, pump: {x: -0.2, y: L.crankY + 0.2, z: 1.42}, vacRoute: [[-0.3, 1.16, 1.2], [-0.12, 1.15, 1.42], [0.12, 1.08, 1.5], [0.24, 0.97, 1.52], [0.3, 0.72, 1.5], [0.29, 0.62, 1.53], enx.vacPort], xClutch: -0.53, yPivot: L.crankY + 0.5, zPivot: L.blockRear - 0.145, zWall: L.blockRear - 0.07});
   pedals.add(pdx.root);
   const PDX = {pd: pdx};
   anchor(pedals, 'pedals', -0.4, L.crankY + 0.5, L.blockRear - 0.1);
@@ -514,7 +357,7 @@ export function buildTruck() {
   // ============================================================ steering (steering.js: wheel to tie rod, pump to gear, speedometer cable)
   const steering = (S.steering = new THREE.Group());
   root.add(steering);
-  const stx = buildSteering({M, HOUSE, add, L, speedo: {x: 0, y: L.crankY + 0.115, z: -0.18}, pulley: {x: 0, y: L.crankY, z: L.blockFront + 0.08, r: 0.08}});
+  const stx = buildSteering({M, HOUSE, add, L, speedo: {x: 0, y: L.crankY + 0.115, z: -0.18}, pulley: {x: 0, y: L.crankY, z: L.blockFront + 0.115, r: 0.08}}); // the crank pulley's rear groove
   steering.add(stx.root);
   const STX = {st: stx};
   anchor(steering, 'steering', -0.45, 1.0, 0.6);
@@ -530,7 +373,7 @@ export function buildTruck() {
   // ============================================================ fuel and cooling (fluids.js: tank, lines, filter; radiator, hoses, reserve tank)
   const fluids = (S.fluids = new THREE.Group());
   root.add(fluids);
-  const flx = buildFluids({M, HOUSE, add, L, pump: {inlet: [-0.24, 0.9, 1.32], ret: [-0.21, 0.92, 1.3]}, headFront: [-0.05, deck + 0.115, L.blockFront], pumpInlet: [0.14, L.crankY - 0.04, L.blockFront]});
+  const flx = buildFluids({M, HOUSE, add, L, pump: {inlet: [-0.256, 0.83, 1.3], ret: [-0.256, 0.85, 1.33]}, headFront: [-0.05, deck + 0.115, L.blockFront], pumpInlet: [0.11, 0.68, L.blockFront + 0.01], fanY: enx.fan.y});
   fluids.add(flx.root);
   const FLX = {fl: flx};
   anchor(fluids, 'fluids', -0.26, 0.45, -0.88);
@@ -641,7 +484,7 @@ export function buildTruck() {
    * st: {angles: {crank, input, counter, main, free: {1,2,3,5,R}, tCounter, out, tLow, front, fIdler, frontProp, rearProp, wheel, wheelF},
    *      gear, range, hubs, clutch (0..1 engaged), glass (0..1 housings to glass), body (0..1 ghost), frame (0..1),
    *      solo (subsystem name or null), fade (0..1 how far the rest has gone), flow (0..1), explode (0..1), hubLock (0..1),
-   *      gbExplode, tcExplode, clExplode, pdExplode, stExplode, hbExplode, flExplode, psExplode, raExplode, faExplode (0..1 each
+   *      enExplode, gbExplode, tcExplode, clExplode, pdExplode, stExplode, hbExplode, flExplode, psExplode, raExplode, faExplode (0..1 each
    *      module's own set-apart), park (0..1 the parking brake lever pulled; the rear drums brake with it)}
    */
   const update = (st) => {
@@ -675,26 +518,8 @@ export function buildTruck() {
     // the wheel ends' housings follow the glass too; the lock state is the front hubs'
     const lock = st.hubLock ?? (st.hubs === 'LOCK' ? 1 : 0);
 
-    // ---- engine: the crank clockwise from the front, pistons from the slider-crank
-    const eu = S.engine.userData;
-    const th = A.crank;
-    eu.crank.rotation.z = -th;
-    for (const p of eu.pistons) {
-      // the crank group turns by -th about z, so a pin set at phase ph sits at (r sin a, r cos a), a = th + ph
-      const a = th + p.ph;
-      const px = E.r * Math.sin(a);
-      const py = E.r * Math.cos(a);
-      const s = py + Math.sqrt(E.rod * E.rod - px * px);
-      p.pg.position.set(0, L.crankY + s, p.z);
-      // the rod from the crank pin to the piston pin
-      p.rod.position.set(px / 2, L.crankY + (py + s) / 2, p.z);
-      p.rod.rotation.z = Math.atan2(s - py, -px) - Math.PI / 2;
-      const len = Math.hypot(s - py, px);
-      p.beam.scale.y = len;
-      p.big.position.y = -len / 2;
-    }
-    // the fixed webs turn with the crank group already; pins too
-    eu.fanG.rotation.z = -th * 1.0;
+    // ---- engine: crank, rods and pistons, cam and valves, pulleys and fan from the crank angle; its own set-apart
+    ENX.en.update({angles: A, explode: st.enExplode ?? 0});
 
     // ---- clutch: flywheel and cover with the crank, the disc with the input shaft; the release train from the pedal
     CLX.cl.update({angles: A, clutch: st.clutch, explode: st.clExplode ?? 0});
@@ -868,5 +693,5 @@ export function buildTruck() {
     o.getWorldPosition(tmp);
     return [tmp.x, tmp.y, tmp.z];
   };
-  return {root, update, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, GBX, TCX, CLX, PDX, STX, HBX, FLX, PSX, RAX, FAX, E, cylZ, deck, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
+  return {root, update, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, PSX, RAX, FAX, E, cylZ, deck, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
 }

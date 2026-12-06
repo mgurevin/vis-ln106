@@ -1,6 +1,6 @@
 // What every part is for, Turkish first and English after, shown on the card when a part is clicked. Drivetrain
 // parts are keyed as in kin.js PARTS (plus a few more named here); wheel-end parts as front:<key> / rear:<key>
-// with the keys of wheelend.js WHEEL_PARTS; the module parts (c:, k:, g:, t:, p:, r:, f:) come from their own info files.
+// with the keys of wheelend.js WHEEL_PARTS; the module parts (e:, c:, k:, g:, t:, p:, r:, f:, s:, h:, y:) come from their own info files.
 import {GB_INFO} from './gearbox-info.js';
 import {TC_INFO} from './transfer-info.js';
 import {CL_INFO} from './clutch-info.js';
@@ -10,10 +10,10 @@ import {PD_INFO} from './pedals-info.js';
 import {ST_INFO} from './steering-info.js';
 import {HB_INFO} from './handbrake-info.js';
 import {FL_INFO} from './fluids-info.js';
+import {EN_INFO} from './engine-info.js';
 
 export const EXTRA_NAMES = {
   idler: {tr: 'Geri vites ara dişlisi', en: 'Reverse idler gear'},
-  fan: {tr: 'Fan ve kasnak', en: 'Fan & pulley'},
   body: {tr: 'Karoser (çift kabin)', en: 'Body (double cab)'},
   gear: {tr: 'Vites dişlisi', en: 'Speed gear'},
 };
@@ -26,58 +26,6 @@ export const INFO = {
   engine: {
     tr: '2.8 litrelik dört silindirli 3L dizel, yanma basıncını pistonlar üzerinden krank miline dönme hareketi olarak verir. 64 kW ve 178 Nm üretir; aşağıdaki her şeyin kaynağıdır.',
     en: 'The 2.8-litre four-cylinder 3L diesel turns combustion pressure into crankshaft rotation through its pistons. 64 kW and 178 Nm, the source of everything downstream.',
-  },
-  crank: {
-    tr: 'Krank mili pistonların ileri geri hareketini dönmeye çevirir. Arka ucunda volan, ön ucunda kasnak ve fan bulunur; önden bakınca saat yönünde döner.',
-    en: 'The crankshaft converts the pistons\' reciprocation into rotation. The flywheel sits on its rear end, the pulley and fan on the front; it turns clockwise seen from the front.',
-  },
-  piston: {
-    tr: 'Pistonlar yanma basıncını alır ve biyeller üzerinden krank muylularını iter. Ateşleme sırası 1-3-4-2; her krank turunda iki silindir güç verir.',
-    en: 'The pistons take the combustion pressure and push the crank pins through the connecting rods. Firing order 1-3-4-2; two cylinders fire every crank turn.',
-  },
-  fan: {
-    tr: 'Fan ve kasnak krankla birlikte döner; radyatörden hava çekerek motoru soğutur.',
-    en: 'The fan and pulley turn with the crank, drawing air through the radiator to cool the engine.',
-  },
-  oilPan: {
-    tr: 'Yağ karteri motor yağının haznesidir: bloğun altına contayla cıvatalı sac kap, içinde yağ pompasının emiş süzgeci. Yağın tamamı çalışmazken burada toplanır; pompa süzgeçten çeker, soğutucu ve filtreden geçirip yataklara basar.',
-    en: "The oil pan is the engine oil's reservoir: a pressed-steel pan bolted under the block on a gasket, the oil pump's pick-up strainer inside. All the oil collects here at rest; the pump draws it through the strainer and pushes it through the cooler and filter to the bearings.",
-    pn: v2('12101-54132 · süzgeç 15104-54130 · süzgeç contası 15149-54012', '12101-54132 · strainer 15104-54130 · strainer gasket 15149-54012'),
-  },
-  oilDrain: {
-    tr: 'Boşaltma tapası karterin en alçak noktasındadır; her yağ değişiminde pulu yenilenir.',
-    en: "The drain plug sits at the pan's lowest point; its washer is renewed at every oil change.",
-    pn: v2('90341-12012 · pul 90430-12027', '90341-12012 · gasket 90430-12027'),
-  },
-  engineOil: {
-    tr: 'Motor yağı: 4×4 için filtreyle 5.3 L, SAE 20W-40 API CD (el kitabından aktarılan değer). Seviye çubuğunun alt ve üst çizgileri arasında tutulur; cam görünümde karterdeki hacim görünür.',
-    en: "Engine oil: 5.3 L with filter on the 4WD, SAE 20W-40 API CD (as quoted from the owner's manual). Kept between the dipstick's marks; the glass view shows the volume in the pan.",
-    pn: v2('kapasite forum aktarımı, doğrulanmadı', 'capacity quoted via a forum, unverified'),
-  },
-  dipstick: {
-    tr: 'Seviye çubuğu bloğun sol yanındaki kılavuz borudan kartere iner; ucundaki iki çizgi alt ve üst seviyedir. Kılavuz boru bir destekle bloğa bağlıdır. Hangi yanda olduğu modelin varsayımıdır.',
-    en: "The level gauge drops through a guide tube on the block's left side into the pan; the two marks at its tip are the low and full levels. A support holds the guide to the block. Its side is the model's assumption.",
-    pn: v2('çubuk 15301-54080 · kılavuz 11452-54090 · destek 90929-01203', 'gauge 15301-54080 · guide 11452-54090 · support 90929-01203'),
-  },
-  oilFiller: {
-    tr: 'Dolum kapağı külbütör kapağının üstündedir; contası buharı içeride tutar.',
-    en: 'The filler cap sits on the cam cover; its gasket keeps the vapour in.',
-    pn: v2('12180-70020 · conta 12195-70010', '12180-70020 · gasket 12195-70010'),
-  },
-  oilFilter: {
-    tr: 'Tam akışlı kartuş filtre soğutucu gövdesindeki brakete rakorla vidalanır; içinde baypas ve çek valfler vardır. Her yağ değişiminde yenilenir.',
-    en: 'The full-flow spin-on filter screws onto the union in the bracket on the cooler housing; by-pass and check valves sit inside. Renewed at every oil change.',
-    pn: v2('15600-41010 → 90915-40002 · rakor 90404-19011 · braket 15609-54042 · conta 15692-54030 → 54050', '15600-41010 → 90915-40002 · union 90404-19011 · bracket 15609-54042 · gasket 15692-54030 → 54050'),
-  },
-  oilCooler: {
-    tr: 'Su soğutmalı yağ soğutucusu bloğun yanında filtre braketinin altındadır: yağ filtreye giderken soğutma suyuyla ısı değiştirir. İki contayla bloğa, iki hortumla su devresine bağlıdır. Yanı modelin varsayımıdır.',
-    en: "The water-cooled oil cooler sits on the block's side under the filter bracket: the oil exchanges heat with the coolant on its way to the filter. Two gaskets to the block, two hoses to the water circuit. Its side is the model's assumption.",
-    pn: v2('15710-54050 · contalar 15785-54010, 2×', '15710-54050 · gaskets 15785-54010, 2×'),
-  },
-  ventHose: {
-    tr: 'Karter havalandırma hortumu külbütör kapağındaki ayırıcıdan emme manifolduna gider; karter gazları yanmaya döner. İki kelepçe.',
-    en: 'The ventilation hose runs from the separator on the cam cover to the intake manifold; crankcase gases go back to combustion. Two clamps.',
-    pn: v2('12261-54100 · kelepçeler 90467-18003, 2×', '12261-54100 · clamps 90467-18003, 2×'),
   },
   clutch: {
     tr: 'Debriyaj motoru şanzımandan ayırıp bağlar: Ø236 disk volan ile baskı plakası arasında sıkışır, göbeği giriş miline frezelidir. Pedal, üst merkez, hidrolik hat, alt merkez, çatal, baskı rulmanı, diyafram parmakları: baskı kalkar, disk serbest kalır. DEBRİYAJ görünümünde 31 parçası tek tek listelenir.',
@@ -442,4 +390,4 @@ export const INFO = {
     en: 'The 205R16 tyre: 2.31 m rolling circumference. The rear tyres are the only driven ones in 2H; in 4H/4L all four pull.',
   },
 };
-Object.assign(INFO, GB_INFO, TC_INFO, CL_INFO, PD_INFO, ST_INFO, HB_INFO, FL_INFO, PS_INFO, AX_INFO);
+Object.assign(INFO, EN_INFO, GB_INFO, TC_INFO, CL_INFO, PD_INFO, ST_INFO, HB_INFO, FL_INFO, PS_INFO, AX_INFO);

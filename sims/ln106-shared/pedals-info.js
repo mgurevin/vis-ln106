@@ -51,11 +51,6 @@ export const PD_INFO = {
     en: 'The vacuum hose runs from the booster\'s check valve along the engine\'s left side to the vacuum pump behind the alternator, held by clips. A cracked hose makes the pedal hard.',
     pn: v('hortum numarası okunmadı (4473 grubu)', 'hose number not read (group 4473)'),
   },
-  'k:vacuumPump': {
-    tr: 'Kanatlı vakum pompası alternatörün arka ucuna takılıdır ve onun miliyle döner; motor yağıyla yağlanır. Dizel 3L\'nin tek vakum kaynağıdır: fren takviyesini ve (varsa) 4WD vakum devrelerini besler.',
-    en: 'The vane vacuum pump is on the alternator\'s rear end and turns with its shaft, lubricated with engine oil. It is the 3L diesel\'s only vacuum source, feeding the brake booster and any 4WD vacuum circuits.',
-    pn: v('pompa 29300-54091 · alternatör 1905 grubu', 'pump 29300-54091 · alternator group 1905'),
-  },
   'k:brakeMaster': {
     tr: 'Tandem ana silindir takviyenin önüne cıvatalıdır: iki piston arka arkaya iki ayrı devreyi (ön, arka) basar; biri kaçırırsa öteki fren yapmayı sürdürür. Çıkışlar sol yanındadır.',
     en: 'The tandem master cylinder bolts to the booster\'s front: two pistons in line pressurise two separate circuits (front, rear), so one leaking still leaves the other braking. The outlets are on its left side.',
