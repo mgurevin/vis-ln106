@@ -10,6 +10,7 @@ import {PD_INFO} from './pedals-info.js';
 import {ST_INFO} from './steering-info.js';
 import {HB_INFO} from './handbrake-info.js';
 import {FL_INFO} from './fluids-info.js';
+import {EX_INFO} from './exhaust-info.js';
 import {EN_INFO} from './engine-info.js';
 
 export const EXTRA_NAMES = {
@@ -35,6 +36,14 @@ export const INFO = {
   gear: {
     tr: 'Ana mildeki vites dişlileri boşta döner ve ara milden sürekli tahrik alır. Seçilen vitesin dişlisi senkromeç bileziğiyle mile kilitlenir; oran, ara mil çifti ile bu çiftin diş sayılarının çarpımıdır.',
     en: 'The speed gears on the mainshaft run free and are driven all the time by the countershaft. The selected gear is locked to the shaft by its synchroniser sleeve; the ratio is the input pair times this pair\'s tooth counts.',
+  },
+  fluids: {
+    tr: 'Yakıt ve soğutma sistemi: sağdaki depodan sağ kuşak boyunca filtreye ve enjeksiyon pompasına giden yakıt, pompadan depoya dönüş; radyatör, hortumlar, termostat ve yedek depo. SIVILAR görünümünde (tuş Y) parça parça listelenir; AKIŞ katmanı yakıtı ve soğutma suyunu hareket hâlinde gösterir.',
+    en: 'The fuel and cooling systems: fuel from the tank on the right along the right rail to the filter and the injection pump, the return to the tank; radiator, hoses, thermostat and reserve tank. The FLUIDS view (key Y) lists them part by part; the FLOW overlay shows the fuel and coolant moving.',
+  },
+  exhaust: {
+    tr: 'Hava girişi ve egzoz: sol far arkasındaki giriş borusu, sol iç çamurluktaki yuvarlak hava filtresi ve emme manifolduna giden körüklü hortum; sağdaki egzoz manifoldundan ön boru, şaftın üzerinden sola geçen orta boru, sol kuşak içindeki susturucu ve aksın üzerinden sol arkaya çıkan kuyruk borusu. EGZOZ görünümünde (tuş Z) listelenir; AKIŞ katmanı havayı ve egzoz gazını hareket hâlinde gösterir.',
+    en: 'The air intake and exhaust: the inlet pipe behind the left headlight, the round air cleaner on the left inner fender and the corrugated hose to the intake manifold; off the exhaust manifold on the right the front pipe, the centre pipe crossing over the propshaft to the left, the muffler inside the left rail and the tail pipe over the axle to the left rear. The EXHAUST view (key Z) lists them; the FLOW overlay shows the air and the exhaust gas moving.',
   },
   // ------------------------------------------------------------ gearbox
   gearbox: {
@@ -390,4 +399,4 @@ export const INFO = {
     en: 'The 205R16 tyre: 2.31 m rolling circumference. The rear tyres are the only driven ones in 2H; in 4H/4L all four pull.',
   },
 };
-Object.assign(INFO, EN_INFO, GB_INFO, TC_INFO, CL_INFO, PD_INFO, ST_INFO, HB_INFO, FL_INFO, PS_INFO, AX_INFO);
+Object.assign(INFO, EN_INFO, GB_INFO, TC_INFO, CL_INFO, PD_INFO, ST_INFO, HB_INFO, FL_INFO, EX_INFO, PS_INFO, AX_INFO);

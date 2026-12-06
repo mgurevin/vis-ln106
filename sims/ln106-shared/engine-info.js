@@ -25,19 +25,14 @@ export const EN_INFO = {
     pn: v('90341-12012 · pul 90430-12027 → 12031', '90341-12012 · gasket 90430-12027 → 12031'),
   },
   'e:engineOil': {
-    tr: 'Motor yağı: 4×4 için filtreyle 5.3 L, SAE 20W-40 API CD (el kitabından aktarılan değer, doğrulanmadı). Seviye çubuğunun iki çizgisi arasında tutulur; cam görünümde karterdeki hacim görünür.',
-    en: "Engine oil: 5.3 L with filter on the 4WD, SAE 20W-40 API CD (as quoted from the owner's manual, unverified). Kept between the dipstick's marks; the glass view shows the volume in the pan.",
-    pn: v('kapasite forum aktarımı, doğrulanmadı', 'capacity quoted via a forum, unverified'),
+    tr: "Motor yağı: filtreyle 5.8 L, SAE 20W-40 API CD (kılavuz ekinin değeri; önceki 5.3 L bir forum aktarımıydı). Seviye çubuğunun iki çizgisi arasında tutulur; cam görünümde karterdeki hacim görünür.",
+    en: "Engine oil: 5.8 L with filter, SAE 20W-40 API CD (the manual supplement's figure; the earlier 5.3 L was a forum quote). Kept between the dipstick's marks; the glass view shows the volume in the pan.",
+    pn: v('kapasite: kılavuz eki, filtreyle 5.8 L', 'capacity: manual supplement, 5.8 L with filter'),
   },
   'e:oilPump': {
     tr: 'Trokoid (iç dişli) yağ pompası triger dişli kutusunun içinde, krank burnunun üzerindedir: krank iç rotoru doğrudan döndürür, dış rotor eksantrik kovanında birlikte döner ve aralarındaki boşluklar süzgeçten emilen yağı taşır. Tahliye valfi basıncı sınırlar; kapak plakası pompanın önünü kapatır.',
     en: "The trochoid (gerotor) oil pump sits in the timing gear case on the crank's nose: the crank drives the inner rotor directly, the outer rotor turns with it in its offset bore and the chambers between them carry the oil drawn from the strainer. The relief valve limits the pressure; the cover plate closes the pump's front.",
     pn: v('kapak 15115-54021 · iç rotor 15121-54020 · dış rotor 15122-54020 · tahliye valfi 15131-54010 · yayı 15132-54010 · tapası 15133-54010', 'cover 15115-54021 · drive rotor 15121-54020 · driven rotor 15122-54020 · relief valve 15131-54010 · spring 15132-54010 · plug 15133-54010'),
-  },
-  'e:oilNozzles': {
-    tr: 'Her silindirin altında bir yağ nozulu ana galeriden piston etekinin altına yağ püskürtür: piston tepesini soğutur ve pimi yağlar. Çek valfi düşük basınçta kapanır ki rölantide galeri boşalmasın.',
-    en: 'An oil nozzle under each cylinder sprays oil from the main gallery up under the piston skirt: it cools the crown and lubricates the pin. The check valve closes at low pressure so the gallery does not drain at idle.',
-    pn: v('15708-54060 ×4 · çek valfler 15605-54010 ×4', '15708-54060 ×4 · check valves 15605-54010 ×4'),
   },
   'e:mainBearings': {
     tr: 'Beş ana yatak kepi krankı bloğun yatak yuvalarına bağlar; her kepi iki cıvata tutar. İçlerindeki ince çelik sırtlı kusinetler kaymalı yataktır: krank muylusu yağ filminde döner, metal metale değmez. Kepler bloğun parçasıdır, ayrı satılmaz.',
@@ -180,18 +175,18 @@ export const EN_INFO = {
     pn: v('11210-54040 → 54041 · conta 11213-54050 · kapak somunları 90179-06171 ×2 · saplamalar 90116-06089 ×2', '11210-54040 → 54041 · gasket 11213-54050 · cap nuts 90179-06171 ×2 · studs 90116-06089 ×2'),
   },
   'e:oilFiller': {
-    tr: 'Dolum kapağı külbütör kapağının üstündedir; contası buharı içeride tutar.',
-    en: 'The filler cap sits on the cam cover; its gasket keeps the vapour in.',
+    tr: "Dolum kapağı külbütör kapağının arka yarısında, orta hatta yakındır (sahip fotoğrafları); contası buharı içeride tutar. Yağ buradan konur, seviye soldaki çubuktan okunur.",
+    en: "The filler cap sits on the rear half of the cam cover near the centre line (owners' photographs); its gasket keeps the vapour in. Oil goes in here, the level is read on the dipstick to the left.",
     pn: v('12180-70020 · conta 12195-70010', '12180-70020 · gasket 12195-70010'),
   },
   'e:ventHose': {
-    tr: 'Karter havalandırma hortumu kapaktaki ayırıcıdan emme manifolduna gider; segmanlardan kaçan karter gazları yanmaya döner. İki kelepçe.',
-    en: 'The ventilation hose runs from the separator on the cover to the intake manifold; the blow-by gases past the rings go back to combustion. Two clamps.',
-    pn: v('12261-54100 · kelepçeler 90467-18003 ×2', '12261-54100 · clamps 90467-18003 ×2'),
+    tr: "Karter havalandırma hortumu kapaktaki ayırıcıdan emme dirseğinin önündeki hava hortumuna gider: segmanlardan kaçan karter gazları emilen havaya karışıp yanmaya döner (3L'de manifolda değil, hava hortumuna). İki kelepçe.",
+    en: "The ventilation hose runs from the separator on the cover to the air hose just ahead of the intake elbow: the blow-by past the rings joins the intake air and goes back to combustion (on the 3L into the air hose, not the manifold). Two clamps.",
+    pn: v('12261-54080 · kelepçeler 90467-18003 ×2', '12261-54080 · clamps 90467-18003 ×2'),
   },
   'e:dipstick': {
-    tr: 'Seviye çubuğu bloğun sol yanındaki kılavuz borudan kartere iner; ucundaki iki çizgi alt ve üst seviyedir. Kılavuz boru bir destekle emme manifoldunun saplamasına bağlıdır (kılavuz). Konumu modelin okumasıdır.',
-    en: "The level gauge drops through a guide tube on the block's left side into the pan; the two marks at its tip are the low and full levels. A support ties the guide to a stud of the intake manifold (manual). Its place is the model's reading.",
+    tr: "Seviye çubuğu bloğun sol yanındaki kılavuz borudan kartere iner; tutamağı sol arkada, torpido duvarına yakın durur (sahip fotoğrafları). Ucundaki iki çizgi alt ve üst seviyedir; kılavuz boru bir destekle emme manifoldunun saplamasına bağlıdır.",
+    en: "The level gauge drops through a guide tube on the block's left side into the pan; its handle stands at the left rear near the firewall (owners' photographs). The two marks at its tip are the low and full levels; a support ties the guide to a stud of the intake manifold.",
     pn: v('çubuk 15301-54080 · kılavuz 11452-54090 · destek 90929-01203', 'gauge 15301-54080 · guide 11452-54090 · support 90929-01203'),
   },
   'e:timingBelt': {
@@ -245,13 +240,13 @@ export const EN_INFO = {
     pn: v('23760-54030 · No.2 23764-54080 → 54090 (yüksek rakım) · hortum 95333-04020 · kelepçeler 96132-30400 → 51000', '23760-54030 · No.2 23764-54080 → 54090 (high altitude) · hose 95333-04020 · clips 96132-30400 → 51000'),
   },
   'e:glowPlugs': {
-    tr: 'Kızdırma bujileri enjektörlerin yanından türbülans odalarına girer: 12 voltluk ısıtma teli soğuk motorda odayı kızdırır ki ilk püskürtülen yakıt tutuşsun; gösterge lambası sönünce marşa basılır. Bara dördünü birbirine bağlar, röle akımı kesince soğur. Sıkma 12.5-13 N·m.',
-    en: 'The glow plugs enter the swirl chambers beside the injectors: the 12-volt heating element heats the chamber on a cold engine so the first fuel lights; the dash lamp goes out, the starter is turned. The bus bar links the four; the relay cuts the current afterwards. Torque 12.5-13 N·m.',
-    pn: v('19850-54090 ×4 (12 V) · bara 19871-54020 · somunlar 90179-04019 ×4', '19850-54090 ×4 (12 V) · connector 19871-54020 · nuts 90179-04019 ×4'),
+    tr: "Kızdırma bujileri enjektörlerin yanından türbülans odalarına girer: 12 voltluk ısıtma teli soğuk motorda odayı kızdırır ki ilk püskürtülen yakıt tutuşsun; gösterge lambası sönünce marşa basılır. Bara dördünü birbirine bağlar. LN106 3L sabit gecikmeli tiptir: kızdırma rölesi (sağ çamurluktaki röle kutusunda; yeri modelin) akımı verir, sol diz panelindeki zamanlayıcı lambayı ve röleyi sabit süre sonra keser; süper-kızdırma yoktur. Sıkma 12.5-13 N·m.",
+    en: "The glow plugs enter the swirl chambers beside the injectors: the 12-volt element heats the chamber on a cold engine so the first fuel lights; the dash lamp goes out, the starter is turned. The bus bar links the four. The LN106 3L has the fixed-delay type: the glow relay (in the relay box on the right fender; its place is the model's) feeds the current, the timer in the left kick panel cuts the lamp and the relay after a set time; no super-glow. Torque 12.5-13 N·m.",
+    pn: v('19850-54090 ×4 (12 V) · bara 19871-54020 · somunlar 90179-04019 ×4 · röle 28610-54370 → 64110 → 67010 · zamanlayıcı PNC 28521', '19850-54090 ×4 (12 V) · connector 19871-54020 · nuts 90179-04019 ×4 · relay 28610-54370 → 64110 → 67010 · timer PNC 28521'),
   },
   'e:intakeManifold': {
-    tr: 'Emme manifoldu kapağın solunda dört kanalı tek bir gövdede toplar; hava filtresinden gelen boru üst arka dirseğine takılır (filtre çizilmedi, 1703 grubu). Doğal emişli 3L\'de kelebek yoktur: hava serbest girer, miktarı pompa belirler. Karter havalandırma hortumu da buraya bağlanır.',
-    en: 'The intake manifold on the left of the head gathers the four ports in one log; the pipe from the air cleaner fits its rear elbow (cleaner not drawn, group 1703). The naturally aspirated 3L has no throttle plate: air enters freely, the pump meters the fuel. The ventilation hose joins here too.',
+    tr: "Emme manifoldu kapağın solunda dört kanalı tek bir gövdede toplar; hava filtresinden gelen körüklü hortum ÖN ucundaki giriş dirseğine takılır (sahip fotoğrafları; filtre kutusu egzoz modülünde, x:). Doğal emişli 3L'de kelebek yoktur: hava serbest girer, miktarı pompa belirler. Karter havalandırma hortumu dirseğin önündeki hava hortumuna girer; kızdırma direnci üstüne vidalıdır.",
+    en: "The intake manifold on the left of the head gathers the four ports in one log; the corrugated hose from the air cleaner fits the inlet elbow on its FRONT end (owners' photographs; the cleaner is in the exhaust module, x:). The naturally aspirated 3L has no throttle plate: air enters freely, the pump meters the fuel. The ventilation hose enters the air hose ahead of the elbow; the glow resistor screws to its top.",
     pn: v('17101-54110 · conta 17177-54020 → 54021 · saplamalar 90116-08220 ×2', '17101-54110 · gasket 17177-54020 → 54021 · studs 90116-08220 ×2'),
   },
   'e:exhaustManifold': {
@@ -260,8 +255,8 @@ export const EN_INFO = {
     pn: v('17141-54110 · conta 17173-54030 · ısı kalkanı 17167-54090 · saplamalar kapağa 90116-10141 ×2, boruya 90116-10088 ×3', '17141-54110 · gasket 17173-54030 · heat insulator 17167-54090 · studs to head 90116-10141 ×2, to pipe 90116-10088 ×3'),
   },
   'e:waterPump': {
-    tr: 'Su pompası triger kutusunun önüne, kayış döngüsünün içine flanşlıdır; mili kapakların arasından öne çıkar ve V kayışıyla döner (trigerle değil). Çarkı radyatörden gelen suyu alt hortumdan alıp bloğun su ceketine basar; su kapaktan termostatlı çıkışa, oradan üst hortumla radyatöre döner.',
-    en: 'The water pump flanges to the front of the timing case inside the belt loop; its shaft comes forward between the covers and is turned by the V-belt (not the timing belt). Its impeller takes the water from the radiator through the lower hose and pushes it into the block\'s jacket; the water leaves the head through the thermostat outlet and returns to the radiator by the upper hose.',
+    tr: "Su pompası triger kutusunun önüne, kayış döngüsünün içine flanşlıdır; mili kapakların arasından öne çıkar ve V kayışıyla döner (trigerle değil). Giriş dökümü kutu içinden sağa aşağı iner ve alt kapağın kenarından dışarı çıkarak termostat yuvasının flanşını taşır. Çarkı radyatörden alt hortumla gelen suyu alır ve bloğun su ceketine basar; su kapaktan öndeki su çıkışına, oradan üst hortumla radyatöre gider. Termostat bu motorda çıkışta değil, pompanın yanındaki su GİRİŞİ yuvasındadır (kılavuz CO-2; akışkanlar modülünde y:thermostat): soğukken su baypas hortumuyla pompaya kısa devre yapar.",
+    en: "The water pump flanges to the front of the timing case inside the belt loop; its shaft comes forward between the covers and is turned by the V-belt (not the timing belt). Its inlet casting runs down to the right inside the case and out past the lower cover's edge to carry the thermostat housing's flange. Its impeller takes the water coming from the radiator through the lower hose and pushes it into the block's jacket; the water leaves the head through the outlet at the front and returns to the radiator by the upper hose. On this engine the thermostat sits not in the outlet but in the water INLET housing beside the pump (manual CO-2; fluids module, y:thermostat): while cold the water short-circuits to the pump through the by-pass hose.",
     pn: v('16100-59155 → 59255 · conta 16271-54020 → 54030', '16100-59155 → 59255 · gasket 16271-54020 → 54030'),
   },
   'e:fanPulley': {
@@ -285,28 +280,68 @@ export const EN_INFO = {
     pn: v('90916-02209 → 02211 · direksiyon pompası kayışı 99332-00830 (sağdan direksiyon) · klima 99332-11260', '90916-02209 → 02211 · PS pump belt 99332-00830 (RHD) · A/C 99332-11260'),
   },
   'e:alternator': {
-    tr: 'Alternatör motorun sağ alt önünde V kayışıyla döner (konum: kılavuz ve fotoğraflar, orta güvenle). Kasnağın arkasındaki fan gövdeyi soğutur; rotor içeride döner, stator sargılarında üç fazlı akım doğar, redresör doğrultur, regülatör gerilimi 14 V civarında tutar; fırçalar rotora akımı verir. Vakum pompası arka ucuna takılıdır.',
-    en: 'The alternator turns on the V-belt low on the engine\'s right front (position from the manual and photographs, medium confidence). The fan behind the pulley cools the body; the rotor spins inside, three-phase current rises in the stator windings, the rectifier straightens it, the regulator holds about 14 V; the brushes feed the rotor. The vacuum pump hangs on its rear end.',
+    tr: 'Alternatör motorun sağ alt önünde V kayışıyla döner (kayış şeması ve fotoğraflar: kesin). 55 A, 08/1991 sonrası 70 A; regülatörü gövdede değil, sağ iç çamurluktaki harici kutudadır (e:altWire). Kasnağın arkasındaki fan gövdeyi soğutur; rotor içeride döner, stator sargılarında üç fazlı akım doğar, redresör doğrultur, regülatör gerilimi 14 V civarında tutar; fırçalar rotora akımı verir. Vakum pompası arka ucuna takılıdır.',
+    en: 'The alternator turns on the V-belt low on the engine\'s right front (belt diagram and photographs: certain). 55 A, 70 A from 08/1991; its regulator is not on the body but in the external box on the right inner fender (e:altWire). The fan behind the pulley cools the body; the rotor spins inside, three-phase current rises in the stator windings, the rectifier straightens it, the regulator holds about 14 V; the brushes feed the rotor. The vacuum pump hangs on its rear end.',
     pn: v('27020-54343 → 54344 · regülatör 27700-72030 · ön gövde 27310-54110 → 54111 · rulman 90099-10137 · kasnak 27411-54350 · fan 27441-56090 · stator 27410-54190 → 54340 · rotor 27330-56141 · fırça yuvası 27370-54250, fırçalar 27371-54412 ×2, yayları 27372-56070 · redresör 27357-54190 · arka gövde 27350-54190 · fırça kapağı 27388-54342 · kablo ucu 27036-54250', '27020-54343 → 54344 · regulator 27700-72030 · drive end frame 27310-54110 → 54111 · bearing 90099-10137 · pulley 27411-54350 · fan 27441-56090 · stator 27410-54190 → 54340 · rotor 27330-56141 · brush holder 27370-54250, brushes 27371-54412 ×2, springs 27372-56070 · rectifier 27357-54190 · rectifier end frame 27350-54190 · brush cover 27388-54342 · lead terminal 27036-54250'),
   },
   'e:vacuumPump': {
     tr: 'Dizelde emme manifoldunda vakum olmadığı için fren takviyesinin vakumunu bu kanatlı pompa üretir: alternatörün rotor miliyle döner, dört kanadı havayı emip çek valf üzerinden takviyeye vakum verir. Motor yağıyla yağlanır: giriş hortumu bloktan yağ getirir, çıkış hortumu kartere döndürür. Takviyeye giden hortum pedallar modülünde (k:vacuumHose).',
     en: 'A diesel has no manifold vacuum, so this vane pump makes the brake booster\'s: it turns on the alternator\'s rotor shaft, its four blades draw air and give the booster vacuum through the check valve. It runs on engine oil: the inlet hose brings oil from the block, the outlet hose returns it to the pan. The hose to the booster is the pedals module\'s (k:vacuumHose).',
-    pn: v('29300-54091 · kanatlar 29331-56070 ×4 · çek valf 29369-56070 · yağ giriş hortumu 90923-02077 · çıkış hortumu 29611-54030 · contalar 96740-02063, 90099-14055 · pim 29311-76010 · pul 29364-66010', '29300-54091 · blades 29331-56070 ×4 · check valve 29369-56070 · oil inlet hose 90923-02077 · outlet hose 29611-54030 · packings 96740-02063, 90099-14055 · dowel 29311-76010 · washer 29364-66010'),
+    pn: v('29300-54091 · kanatlar 29331-56070 ×4 · çek valf 29369-56070 · yağ giriş hortumu 90923-02077 → 02118 · çıkış hortumu 29611-54030 → 54050 · contalar 96740-02063, 90099-14055 · pim 29311-76010 · pul 29364-66010', '29300-54091 · blades 29331-56070 ×4 · check valve 29369-56070 · oil inlet hose 90923-02077 → 02118 · outlet hose 29611-54030 → 54050 · packings 96740-02063, 90099-14055 · dowel 29311-76010 · washer 29364-66010'),
   },
   'e:starter': {
-    tr: 'Marş motoru debriyaj muhafazasının sağ altında, pinyonu volan dişlisinin karşısındadır (yanı modelin varsayımı). Anahtar çevrilince mıknatıs şalteri önce pinyonu ara dişli üzerinden volana sürer, sonra ana akımı verir: armatür döner, redüksiyonlu marş volanı çevirir; motor çalışınca tek yön kavraması pinyonu korur ve yay geri çeker.',
-    en: 'The starter sits low on the right of the clutch housing, its pinion facing the ring gear (its side is the model\'s assumption). At the key the magnet switch first drives the pinion through the idle gear into the ring gear, then closes the main current: the armature spins and the reduction starter turns the flywheel; once the engine fires the one-way clutch saves the pinion and the spring pulls it back.',
-    pn: v('28100-54170 → 54290 · tahrik yuvası 28115-54070 · mıknatıs şalteri 28150-54181 · kavrama 28011-54070 · pinyon 28251-54070 · ara dişli 28254-54070 · tutucu 28229-26040 · makaralar 28228-26040 ×5 · gövde 28120-54070 · armatür 28160-54071 · rulmanlar 28253-54070 / 90099-10131 · fırça yuvası 28140-54070 · yayları 90099-17115 ×4 · kapak 28199-46080 · kablo 28139-54170 · plancer 28235-35080', '28100-54170 → 54290 · drive housing 28115-54070 · magnet switch 28150-54181 · clutch 28011-54070 · pinion 28251-54070 · idle gear 28254-54070 · retainer 28229-26040 · rollers 28228-26040 ×5 · yoke 28120-54070 · armature 28160-54071 · bearings 28253-54070 / 90099-10131 · brush holder 28140-54070 · springs 90099-17115 ×4 · end cover 28199-46080 · lead wire 28139-54170 · plunger 28235-35080'),
+    tr: "Marş motoru debriyaj muhafazasının SOL altında, emme manifoldunun altındadır; pinyonu volan dişlisinin karşısındadır (alt fotoğrafta soldaki kırmızı kutup kılıfı). 2.0 kW redüksiyonlu tip. Anahtar çevrilince mıknatıs şalteri önce pinyonu ara dişli üzerinden volana sürer, sonra ana akımı verir: armatür döner, redüksiyonlu marş volanı çevirir; motor çalışınca tek yön kavraması pinyonu korur ve yay geri çeker. Akünün artı kablosu motorun arkasından, sağdan buraya gelir.",
+    en: "The starter sits low on the LEFT of the clutch housing under the intake manifold, its pinion facing the ring gear (the red terminal boot on the left in the underside photograph). A 2.0 kW reduction type. At the key the magnet switch first drives the pinion through the idle gear into the ring gear, then closes the main current: the armature spins and the reduction gear turns the flywheel; once the engine fires the one-way clutch saves the pinion and the spring pulls it back. The battery's positive cable comes here from the right, behind the engine.",
+    pn: v('28100-54170 → 54290 (2.0 kW) · tahrik yuvası 28115-54070 · mıknatıs şalteri 28150-54181 · kavrama 28011-54070 · pinyon 28251-54070 · ara dişli 28254-54070 · tutucu 28229-26040 · makaralar 28228-26040 ×5 · gövde 28120-54070 · armatür 28160-54071 · rulmanlar 28253-54070 / 90099-10131 · fırça yuvası 28140-54070 · yayları 90099-17115 ×4 · kapak 28199-46080 · kablo 28139-54170 · plancer 28235-35080', '28100-54170 → 54290 (2.0 kW) · drive housing 28115-54070 · magnet switch 28150-54181 · clutch 28011-54070 · pinion 28251-54070 · idle gear 28254-54070 · retainer 28229-26040 · rollers 28228-26040 ×5 · yoke 28120-54070 · armature 28160-54071 · bearings 28253-54070 / 90099-10131 · brush holder 28140-54070 · springs 90099-17115 ×4 · end cover 28199-46080 · lead wire 28139-54170 · plunger 28235-35080'),
   },
   'e:oilCooler': {
-    tr: 'Su soğutmalı yağ soğutucusu bloğun sağ yüzünde, filtre braketinin altındadır: pompadan gelen yağ filtreye giderken içindeki plakalarda soğutma suyuyla ısı değiştirir. İki contayla bloğa, iki hortumla su ceketine bağlıdır. Yanı kılavuzun yerleşiminden okunmuştur (orta güven).',
-    en: 'The water-cooled oil cooler sits on the block\'s right face under the filter bracket: the oil from the pump exchanges heat with the coolant in its plates on its way to the filter. Two gaskets to the block, two hoses to the water jacket. Its side is read from the manual\'s layout (medium confidence).',
+    tr: "Su soğutmalı yağ soğutucusu bloğun sağ yüzünde, filtre braketinin altında çizilmiştir: pompadan gelen yağ filtreye giderken plakalarda soğutma suyuyla ısı değiştirir; iki contayla bloğa, iki hortumla su ceketine bağlıdır. 3L için EPC listeleri kesin değildir (bir okumada 15710 braket üzerinde görünür, diğerinde yoktur): düşük güvenle tutuldu.",
+    en: "The water-cooled oil cooler is drawn on the block's right face under the filter bracket: the oil from the pump exchanges heat with the coolant in its plates on its way to the filter; two gaskets to the block, two hoses to the water jacket. For the 3L the EPC listings are not conclusive (one reading shows 15710 on the bracket, another lists none): kept, low confidence.",
     pn: v('15710-54050 · contalar 15785-54010 ×2', '15710-54050 · gaskets 15785-54010 ×2'),
   },
   'e:oilFilter': {
     tr: 'Tam akışlı kartuş filtre soğutucu gövdesindeki brakete rakorla vidalanır; içinde baypas ve çek valfler vardır. Her yağ değişiminde yenilenir; braket iki saplamayla bloğa bağlıdır.',
     en: 'The full-flow spin-on filter screws onto the union in the bracket on the cooler housing; by-pass and check valves sit inside. Renewed at every oil change; two studs hold the bracket to the block.',
     pn: v('15600-41010 → 90915-40002 · rakor 90404-19011 · braket 15609-54042 · conta 15692-54030 → 54050 · saplamalar 90116-08157 ×2', '15600-41010 → 90915-40002 · union 90404-19011 · bracket 15609-54042 · gasket 15692-54030 → 54050 · studs 90116-08157 ×2'),
+  },
+  'e:heaterHoses': {
+    tr: "Kalorifer hortumları kabindeki kalorifer radyatörünü motorun su ceketine bağlar: gidiş hortumu silindir kapağının arka ucundaki rakordan torpido duvarındaki su vanasına gider (vana kumanda kablosuyla ısıyı kapatır), dönüş hortumu duvardan çıkıp çelik boruya iner. Hortumlar duvardaki lastik geçişlerden kabine girer; soldan direksiyonluda geçişler yolcu tarafında, yani sağdadır. Su ceket basıncıyla sürekli dolaşır; AKIŞ açıkken izi görünür.",
+    en: "The heater hoses join the heater core in the cab to the engine's water jacket: the supply hose runs from the union at the head's rear end to the water valve on the firewall (the valve shuts the heat by its control cable), the return hose leaves the wall and drops to the steel pipe. The hoses pass into the cab through rubber grommets in the wall; on the LHD truck they sit on the passenger side, the right. The water circulates all the time on the jacket's pressure; with FLOW on its trace shows.",
+    pn: v('hortumlar PNC 87245 / 87246 · su vanası 87240-89126 · lastik geçişler 90480-36005 · kalorifer radyatörü 87150-89121 · kalorifer ünitesi 8710 grubu', 'hoses PNC 87245 / 87246 · water valve 87240-89126 · grommets 90480-36005 · heater core 87150-89121 · heater unit, group 8710'),
+  },
+  'e:heaterPipe': {
+    tr: "Çelik kalorifer dönüş borusu torpido duvarından gelen hortumu alır, bloğun sağ yanında egzoz manifoldunun altından ileri gider ve öndeki su pompası girişine bağlanır: kalorifer radyatöründen dönen soğumuş su böylece pompanın emişine katılır. Bloğa iki braketle tutulur.",
+    en: "The steel heater return pipe takes the hose from the firewall, runs forward along the block's right side under the exhaust manifold and joins the water pump inlet at the front: the cooled water coming back from the heater core thus rejoins the pump's suction. Two brackets hold it to the block.",
+    pn: '87208-89144',
+  },
+  'e:battery': {
+    tr: "Akü 80D26R (12 V, 260 × 173 × 225 mm) sağ ön köşede, iç çamurluğun tablasında durur; kelepçe çubuğu ve iki J cıvata onu tablaya bastırır. Artı kutbu kırmızı kapaklıdır. Kızdırma bujilerine ve marşa büyük akımı verir, alternatör onu şarj eder. Sağ taraf bir sağdan direksiyonlu aracın fotoğraflarından okunmuştur (soldan direksiyonluda doğrulanmadı); soğuk iklim versiyonunda ikinci akü sol ön köşededir.",
+    en: "The battery 80D26R (12 V, 260 × 173 × 225 mm) stands on the tray on the right inner fender at the front corner; the clamp bar and two J-bolts press it to the tray. The positive post wears a red cover. It feeds the heavy current to the glow plugs and the starter, the alternator charges it. The right side is read from photographs of an RHD truck (not verified for LHD); the cold-climate version carries a second battery in the left front corner.",
+    pn: v('akü 80D26R (PNC 28800) · tabla 74431-89110 · kelepçe 74404-89115 · cıvata 74451-89103 · kutup kapağı 82821-12150', 'battery 80D26R (PNC 28800) · tray 74431-89110 · clamp 74404-89115 · bolt 74451-89103 · terminal cover 82821-12150'),
+  },
+  'e:battCables': {
+    tr: "Artı kablo aküden sağ çamurluk boyunca geriye, torpido duvarının önünden motorun arkasından geçerek soldaki marşın mıknatıs şalterine iner; marş akımı (yüzlerce amper) bu kalın kablodan geçer. Eksi kablo bloğun sağ yüzüne, yağ soğutucusunun altına bağlanır (su girişi yuvasından ve kayışlardan uzak); kısa şase kablosu aküyü çamurluğa bağlar ki gövde ve motor aynı potansiyelde olsun. Güzergâh modelindir.",
+    en: "The positive cable runs from the battery back along the right fender, across in front of the firewall behind the engine and down to the magnet switch of the starter on the left; the starter current (hundreds of amperes) passes through this heavy cable. The negative cable bolts to the block's right face under the oil cooler (clear of the inlet housing and the belts); a short earth strap ties the battery to the fender so body and engine share one potential. The route is the model's.",
+    pn: v('artı kablo PNC 82122 · eksi kablo PNC 82123 · şase kablosu PNC 82164 (numaralar okunmadı)', 'positive cable PNC 82122 · negative cable PNC 82123 · earth strap PNC 82164 (numbers not read)'),
+  },
+  'e:altWire': {
+    tr: "Alternatörün B ucundan çıkan kablo şarj akımını sağ iç çamurluktaki harici regülatöre, oradan sigorta kutusuna ve aküye taşır. Bu alternatörde regülatör gövdede değildir: harici regülatör alan akımını keserek gerilimi 14 V civarında tutar. 08/1991 sonrası 70 A alternatör de aynı kutuyu kullanır.",
+    en: "The lead from the alternator's B terminal carries the charging current to the external regulator on the right inner fender, then to the fuse box and the battery. On this alternator the regulator is not on the body: the external regulator chops the field current to hold about 14 V. The 70 A alternator from 08/1991 uses the same box.",
+    pn: v('regülatör 27700-72030 (27700A) · kablo ucu 27036-54250 · tesisat 8212 grubu', 'regulator 27700-72030 (27700A) · lead terminal 27036-54250 · harness, group 8212'),
+  },
+  'e:glowWire': {
+    tr: "Kızdırma kablosu dört bujiyi bağlayan baranın arka ucundan çıkar, emme manifoldunun üstündeki kızdırma direncinden (bazı varyantlarda) geçer ve torpido duvarı üst kenarındaki motor tesisatına katılır; tesisat onu sağdaki röle kutusuna götürür. Röle kapanınca aküden gelen 12 V bu kablodan dört bujiye dağılır.",
+    en: "The glow lead leaves the rear end of the bus bar that links the four plugs, passes the glow resistor on top of the intake manifold (fitted on some variants) and joins the engine harness along the firewall's top edge, which carries it to the relay box on the right. When the relay closes, the battery's 12 V reaches the four plugs through this lead.",
+    pn: v('bara 19871-54020 · direnç PNC 19860 · kablo tesisatta (8212 grubu)', 'bus bar 19871-54020 · resistor PNC 19860 · lead in the harness (group 8212)'),
+  },
+  'e:sensorWires': {
+    tr: "Motor tesisatı torpido duvarının üst kenarı boyunca uzanır ve sağ çamurluktaki sigorta kutusuna iner; üç müşiri taşır: su sıcaklık müşiri kapağın sağ ön köşesindeki su çıkışının sağ yanında suyun sıcaklığını göstergeye direnç olarak bildirir; yağ basınç müşiri filtre braketinin önünde, basınç düşünce lambayı yakar; yakıt kesme solenoidi enjeksiyon pompasının dağıtıcı başlığındadır, anahtar kapanınca yakıt yolunu kapatıp motoru durdurur (dizelde kelebek olmadığı için motor böyle susturulur).",
+    en: "The engine harness runs along the firewall's top edge and drops to the fuse box on the right fender; it carries three senders: the water temperature sender in the right side of the water outlet on the head's right front corner reports the coolant's temperature to the gauge as a resistance; the oil pressure switch ahead of the filter bracket lights the lamp when the pressure falls; the fuel cut solenoid on the injection pump's distributor head shuts the fuel passage when the key is turned off and so stops the engine (a diesel has no throttle to close).",
+    pn: v('su sıcaklık müşiri PNC 83420 · yağ basınç müşiri PNC 83530 · yakıt kesme solenoidi 22390-6A510 · kablosu 22751-54311 · motor tesisatı PNC 82121', 'water temperature sender PNC 83420 · oil pressure switch PNC 83530 · fuel cut solenoid 22390-6A510 · its wire 22751-54311 · engine harness PNC 82121'),
+  },
+  'e:fuseBox': {
+    tr: "Motor bölmesi sigorta-röle kutusu sağ iç çamurlukta, akünün arkasındadır: ana sigortalar, kızdırma rölesi, far ve korna röleleri burada toplanır; kapağı tozdan korur. Aküden gelen besleme burada kollara ayrılır. Yanındaki kızdırma rölesi büyük buji akımını anahtarlar.",
+    en: "The engine-bay fuse and relay box sits on the right inner fender behind the battery: the main fuses, the glow relay, the headlamp and horn relays gather here; its lid keeps the dust out. The battery's feed splits into its circuits here. The glow relay on its side switches the heavy plug current.",
+    pn: v('röle bloğu PNC 82660 (numara okunmadı) · kızdırma rölesi 28610-54370 → 64110 → 67010', 'relay block PNC 82660 (number not read) · glow relay 28610-54370 → 64110 → 67010'),
   },
 };

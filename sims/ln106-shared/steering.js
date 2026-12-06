@@ -304,17 +304,17 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     const PV = [C.x - 0.04, C.y + 0.07, I.z + 0.015]; // the valve's ports (on the housing's outer side)
     const RV = [C.x - 0.04, C.y + 0.07, I.z + 0.04];
     const pr = part('pressureLine', root, [0, -0.35, 0.3], [0.0, 0.4, 1.93]);
-    const H1 = [[PC.x + 0.02, PC.y - 0.05, PC.z - 0.03], [PC.x + 0.05, PC.y - 0.12, PC.z + 0.06], [PC.x + 0.07, PC.y - 0.2, PC.z + 0.13]];
+    const H1 = [[PC.x + 0.02, PC.y - 0.05, PC.z - 0.03], [PC.x + 0.06, PC.y - 0.14, PC.z - 0.01], [PC.x + 0.08, PC.y - 0.25, PC.z + 0.05], [PC.x + 0.08, 0.4, 1.75]]; // down close behind the alternator, under the frame rail, leaving the lower radiator hose its way
     tube(pr, H1, 0.009, M.kHose);
-    const T1 = [H1[2], [PC.x + 0.08, 0.4, 1.9], [0.2, 0.4, 1.93], [-0.2, 0.4, 1.93], [-0.45, 0.4, 1.93], [-0.57, 0.46, 1.89], [-0.62, 0.6, 1.76], [-0.62, 0.71, 1.66], PV];
+    const T1 = [H1[3], [PC.x + 0.08, 0.4, 1.9], [0.2, 0.4, 1.93], [-0.2, 0.4, 1.93], [-0.45, 0.4, 1.93], [-0.57, 0.46, 1.89], [-0.62, 0.6, 1.76], [-0.62, 0.71, 1.66], PV];
     tube(pr, T1, 0.005, M.steel);
-    place(add(pr, cylZ(0.0075, 0.014, 0.0075, 6), M.brass), ...H1[2]); // the hose-to-tube union
+    place(add(pr, cylZ(0.0075, 0.014, 0.0075, 6), M.brass), ...H1[3]); // the hose-to-tube union
     place(add(pr, cylZ(0.0075, 0.014, 0.0075, 6), M.brass), ...PV).rotation.y = Math.PI / 2;
     // the return line: a tube from the valve's lower port, parallel and a little lower, then hoses up to the reservoir inlet
     const rt = part('returnLine', root, [0, -0.45, 0.4], [0.0, 0.37, 1.96]);
     const T2 = [RV, [-0.65, 0.7, 1.68], [-0.65, 0.58, 1.79], [-0.6, 0.44, 1.92], [-0.45, 0.37, 1.96], [-0.2, 0.37, 1.96], [0.2, 0.37, 1.96], [PC.x + 0.1, 0.37, 1.94], [PC.x + 0.1, 0.5, 1.8]];
     tube(rt, T2, 0.005, M.steel);
-    const H2 = [T2[T2.length - 1], [PC.x + 0.12, 0.62, 1.68], [PC.x + 0.14, 0.76, 1.6], [RC.x - 0.02, RC.y - 0.1, RC.z + 0.06], [RC.x + 0.02, RC.y - 0.015, RC.z + 0.06]];
+    const H2 = [T2[T2.length - 1], [0.47, 0.485, 1.78], [0.49, 0.6, 1.7], [0.5, 0.72, 1.63], [0.51, 0.8, 1.6], [RC.x - 0.02, RC.y - 0.1, RC.z + 0.06], [RC.x + 0.02, RC.y - 0.015, RC.z + 0.06]]; // under, then up outboard of the frame rail to the reservoir
     tube(rt, H2, 0.009, M.kHose);
     place(add(rt, cylZ(0.0075, 0.014, 0.0075, 6), M.brass), ...RV).rotation.y = Math.PI / 2;
     clamp(rt, T2[T2.length - 1], [0, 1, 0], 0.009);

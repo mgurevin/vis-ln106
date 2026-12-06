@@ -4,7 +4,7 @@
 // with its centre bearing and the front propshaft part by part (propshaft.js), the rear and front 8-inch third members
 // in their banjo housings part by part with the front inner shafts (axle.js), four wheel ends part by part
 // (wheelend.js), the steering (steering.js), the parking brake (handbrake.js), the fuel and cooling systems
-// (fluids.js), the ladder frame and leaf springs, and a ghost body. update(st) poses everything from the
+// (fluids.js), the air intake and exhaust (exhaust.js), the ladder frame and leaf springs, and a ghost body. update(st) poses everything from the
 // frame's angles and modes. Vehicle frame: x right (passenger side, LHD), y up, z forward; ground at y = 0. three.js
 // renders a right-handed world where, with +z forward and +y up, +x is the truck's LEFT, so the root is mirrored in x
 // (scale.x = −1) and update() negates the angles of the members that turn about z, keeping the crank clockwise from
@@ -22,6 +22,7 @@ import {buildSteering} from './steering.js';
 import {buildHandbrake} from './handbrake.js';
 import {buildFluids} from './fluids.js';
 import {buildEngine} from './engine.js';
+import {buildExhaust} from './exhaust.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -373,10 +374,18 @@ export function buildTruck() {
   // ============================================================ fuel and cooling (fluids.js: tank, lines, filter; radiator, hoses, reserve tank)
   const fluids = (S.fluids = new THREE.Group());
   root.add(fluids);
-  const flx = buildFluids({M, HOUSE, add, L, pump: {inlet: [-0.256, 0.83, 1.3], ret: [-0.256, 0.85, 1.33]}, headFront: [-0.05, deck + 0.115, L.blockFront], pumpInlet: [0.11, 0.68, L.blockFront + 0.01], fanY: enx.fan.y});
+  const flx = buildFluids({M, HOUSE, add, L, aoSkip, pump: {inlet: [-0.256, 0.83, 1.3], ret: [-0.256, 0.85, 1.33]}, headFront: [0.165, deck + 0.042, L.blockFront], pumpInlet: [0.2, 0.64, L.blockFront + 0.035], fanY: enx.fan.y});
   fluids.add(flx.root);
   const FLX = {fl: flx};
-  anchor(fluids, 'fluids', -0.26, 0.45, -0.88);
+  anchor(fluids, 'fluids', 0.26, 0.45, -0.88);
+
+  // ============================================================ air intake and exhaust (exhaust.js: inlet, cleaner, hose; front, centre and tail pipes, muffler)
+  const exhaust = (S.exhaust = new THREE.Group());
+  root.add(exhaust);
+  const exx = buildExhaust({M, HOUSE, add, aoSkip, L, flange: enx.exhaustFlange, manifold: enx.manifoldTrace, elbow: enx.intakeElbow, elbowIn: enx.intakeMouth});
+  exhaust.add(exx.root);
+  const EXX = {ex: exx};
+  anchor(exhaust, 'exhaust', -0.18, 0.5, -0.87);
 
   // ============================================================ wheel ends: wheel, hub, bearings, brake, lock, axle end
   const wheels = (S.wheels = new THREE.Group());
@@ -453,7 +462,7 @@ export function buildTruck() {
   );
   root.traverse((m) => m.isMesh && (m.userData.mat0 = m.material));
   const ghosted = new Set();
-  const SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
+  const SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
   // the power-flow glow: an emissive tint on every turning member of the active path (set per frame)
   const flowMats = [M.gear, M.steel, M.steelDark, M.brass];
   const base = new Map(flowMats.map((m) => [m, m.emissive.clone()]));
@@ -484,8 +493,9 @@ export function buildTruck() {
    * st: {angles: {crank, input, counter, main, free: {1,2,3,5,R}, tCounter, out, tLow, front, fIdler, frontProp, rearProp, wheel, wheelF},
    *      gear, range, hubs, clutch (0..1 engaged), glass (0..1 housings to glass), body (0..1 ghost), frame (0..1),
    *      solo (subsystem name or null), fade (0..1 how far the rest has gone), flow (0..1), explode (0..1), hubLock (0..1),
-   *      enExplode, gbExplode, tcExplode, clExplode, pdExplode, stExplode, hbExplode, flExplode, psExplode, raExplode, faExplode (0..1 each
-   *      module's own set-apart), park (0..1 the parking brake lever pulled; the rear drums brake with it)}
+   *      enExplode, gbExplode, tcExplode, clExplode, pdExplode, stExplode, hbExplode, flExplode, exExplode, psExplode, raExplode, faExplode (0..1 each
+   *      module's own set-apart), park (0..1 the parking brake lever pulled; the rear drums brake with it), flow (0..1 the fuel,
+   *      coolant, oil, air and exhaust traces shown), time (s, slides the traces)}
    */
   const update = (st) => {
     for (const m of ghosted) m.material = m.userData.mat0;
@@ -513,26 +523,31 @@ export function buildTruck() {
     S.body.position.set(0, 0.9 * lay(0), 0);
     S.steering.position.set(0, 0.45 * lay(0.15), 0.2 * lay(0.15)); // the steering rises with the body, a little forward
     S.handbrake.position.set(0, -0.3 * lay(0.2), 0); // the parking brake drops below the frame
-    S.fluids.position.set(-0.3 * lay(0.15), 0.3 * lay(0.15), 0); // the tank and radiator leave up and to the left
+    S.fluids.position.set(0.3 * lay(0.15), 0.3 * lay(0.15), 0); // the tank and radiator leave up and to the right
+    S.exhaust.position.set(0, -0.4 * lay(0.12), 0); // the air cleaner and the exhaust drop below the frame
     for (const w of WH) w.g.position.set(w.sx * ((w.front ? L.XF : L.XR) + 0.45 * lay(0.05)), L.TR, w.front ? L.ZF + 0.75 * lay(0) : L.ZR - 0.75 * lay(0));
     // the wheel ends' housings follow the glass too; the lock state is the front hubs'
     const lock = st.hubLock ?? (st.hubs === 'LOCK' ? 1 : 0);
 
+    // ---- the flow traces (AKIŞ): on with st.flow, sliding with st.time at a pace that follows the rpm
+    const rpm = st.driver && st.driver.rpm != null ? st.driver.rpm : SPEC.engine.idle;
+    const FL = {flow: st.flow ?? 0, time: st.time ?? 0, k: 0.45 + (0.55 * rpm) / 3000};
+
     // ---- engine: crank, rods and pistons, cam and valves, pulleys and fan from the crank angle; its own set-apart
-    ENX.en.update({angles: A, explode: st.enExplode ?? 0});
+    ENX.en.update({angles: A, explode: st.enExplode ?? 0, ...FL});
 
     // ---- clutch: flywheel and cover with the crank, the disc with the input shaft; the release train from the pedal
     CLX.cl.update({angles: A, clutch: st.clutch, explode: st.clExplode ?? 0});
 
     // ---- pedals: the brake pedal and booster rod with the brake, the accelerator, link, cable and pump lever with the throttle
-    const rpm = st.driver && st.driver.rpm != null ? st.driver.rpm : SPEC.engine.idle;
     const throttle = Math.min(1, Math.max(0, (rpm - SPEC.engine.idle) / (SPEC.engine.max - SPEC.engine.idle)));
     PDX.pd.update({brake: st.brake ?? 0, throttle, explode: st.pdExplode ?? 0});
 
     // ---- steering, parking brake (the lever with st.park), fuel and cooling: static linkages, each with its own set-apart
     STX.st.update({explode: st.stExplode ?? 0});
     HBX.hb.update({park: st.park ?? 0, explode: st.hbExplode ?? 0});
-    FLX.fl.update({explode: st.flExplode ?? 0});
+    FLX.fl.update({explode: st.flExplode ?? 0, ...FL});
+    EXX.ex.update({explode: st.exExplode ?? 0, ...FL});
 
     // ---- gearbox: shafts and gears from the cascade; sleeves, forks, shafts and the lever from the gear and the shift
     GBX.gb.update({angles: A, gear: st.gear, shift: st.driver ? st.driver.shift : null, explode: st.gbExplode ?? 0});
@@ -693,5 +708,5 @@ export function buildTruck() {
     o.getWorldPosition(tmp);
     return [tmp.x, tmp.y, tmp.z];
   };
-  return {root, update, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, PSX, RAX, FAX, E, cylZ, deck, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
+  return {root, update, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, PSX, RAX, FAX, E, cylZ, deck, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
 }

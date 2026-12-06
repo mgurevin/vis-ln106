@@ -2,7 +2,9 @@
 // the oil pan up through the block, crank, rods and pistons to the cross-flow head with its swirl chambers, the SOHC
 // valve train on bucket lifters and shims, the timing belt with its two idlers and covers, the VE injection pump and
 // its nozzles on the left, the manifolds (intake left, exhaust right), the water pump with the fan on its fluid
-// coupling, the V-belt to the alternator with the vacuum pump on its back, the starter and the mounts. Frame: the
+// coupling, the V-belt to the alternator with the vacuum pump on its back, the starter (left) and the mounts; then the heater hoses and pipe, the
+// battery and its cables, the alternator lead and regulator, the glow and sender leads with the harness, and the
+// fuse box. Frame: the
 // truck's (+x right, +y up, +z forward, ground y = 0); every part is a group tagged `e:<key>` with a base position
 // and an explode vector. update(st) turns the crank, cam, pulleys and fan from st.angles.crank (the already-mirrored
 // angle truck.js hands over), lifts the valves from the cam, and sets the parts apart with st.explode. The layout
@@ -10,6 +12,7 @@
 // is a guess the info card says so.
 import * as THREE from 'three';
 import {cylX, cylY, cylZ, helixY, ringZ, smoother} from './gearbox.js';
+import {flowSet} from './flow.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -20,9 +23,8 @@ export const ENGINE_PARTS = [
   ['oilPan', 'Yağ karteri (sac) ve contası', 'Oil pan (pressed steel) & gasket'],
   ['oilStrainer', 'Yağ emiş süzgeci, borusu ve contası', 'Oil strainer, pick-up pipe & gasket'],
   ['oilDrain', 'Karter boşaltma tapası ve pulu', 'Oil pan drain plug & gasket'],
-  ['engineOil', 'Motor yağı · 20W-40 CD, 5.3 L', 'Engine oil · 20W-40 CD, 5.3 L'],
+  ['engineOil', 'Motor yağı · 20W-40 CD, filtreyle 5.8 L', 'Engine oil · 20W-40 CD, 5.8 L with filter'],
   ['oilPump', 'Yağ pompası (trokoid): rotorlar, kapak, tahliye valfi', 'Oil pump (trochoid): rotors, cover, relief valve'],
-  ['oilNozzles', 'Piston soğutma yağ nozulları ×4 ve çek valfleri', 'Piston cooling oil nozzles ×4 & check valves'],
   ['mainBearings', 'Ana yatak kepleri ×5, cıvataları ×10 ve kusinetleri', 'Main bearing caps ×5, bolts ×10 & shells'],
   ['thrustWasher', 'Krank eksenel yatak pulları (No.3 ana yatak)', 'Crankshaft thrust washers (No.3 main)'],
   ['crankshaft', 'Krank mili: 5 muylu, 4 kol muylusu, 8 karşı ağırlık, arka flanş', 'Crankshaft: 5 journals, 4 pins, 8 counterweights, rear flange'],
@@ -52,8 +54,8 @@ export const ENGINE_PARTS = [
   ['camPulley', 'Eksantrik triger kasnağı, kaması ve cıvatası', 'Camshaft timing pulley, key & bolt'],
   ['camCover', 'Külbütör kapağı (silindir kapak kapağı), contası, kapak somunları', 'Cylinder head cover, gasket, cap nuts'],
   ['oilFiller', 'Yağ dolum kapağı ve contası', 'Oil filler cap & gasket'],
-  ['ventHose', 'Karter havalandırma hortumu: kapaktan emme manifolduna', 'Crankcase ventilation hose: cover to the intake manifold'],
-  ['dipstick', 'Yağ seviye çubuğu, kılavuz borusu ve desteği', 'Oil level gauge, guide tube & support'],
+  ['ventHose', 'Karter havalandırma hortumu: kapaktan hava hortumuna', 'Crankcase ventilation hose: cover to the air hose'],
+  ['dipstick', 'Yağ seviye çubuğu (sol arka), kılavuz borusu ve desteği', 'Oil level gauge (left rear), guide tube & support'],
   ['timingBelt', 'Triger kayışı', 'Timing belt'],
   ['idler1', 'Triger gergi rulosu No.1, gergi yayı ve braketi', 'Timing belt idler No.1 (tensioner), spring & bracket'],
   ['idler2', 'Triger rulosu No.2', 'Timing belt idler No.2'],
@@ -65,7 +67,7 @@ export const ENGINE_PARTS = [
   ['nozzles', 'Enjektörler ×4: tutucu, meme, yay, oturma pulu, somun', 'Injectors ×4: holder, nozzle, spring, seat, nut'],
   ['leakPipe', 'Sızıntı (geri dönüş) borusu ve hortumu', 'Nozzle leakage pipe & hose'],
   ['glowPlugs', 'Kızdırma bujileri ×4, barası ve somunları', 'Glow plugs ×4, bus bar & nuts'],
-  ['intakeManifold', 'Emme manifoldu (sol), contası ve saplamaları', 'Intake manifold (left), gasket & studs'],
+  ['intakeManifold', 'Emme manifoldu (sol), ön giriş dirseği, contası ve saplamaları', 'Intake manifold (left), front inlet elbow, gasket & studs'],
   ['exhaustManifold', 'Egzoz manifoldu (sağ), contası, ısı kalkanı, saplamaları', 'Exhaust manifold (right), gasket, heat insulator, studs'],
   ['waterPump', 'Su pompası, contası ve giriş borusu', 'Water pump, gasket & inlet pipe'],
   ['fanPulley', 'Fan kasnağı, kasnak oturağı ve saplamaları ×4', 'Fan pulley, pulley seat & studs ×4'],
@@ -74,16 +76,24 @@ export const ENGINE_PARTS = [
   ['vBelt', 'V kayışı: krank, su pompası, alternatör', 'V-belt: crank, water pump, alternator'],
   ['alternator', 'Alternatör: kasnak, fan, rotor, stator, regülatör, fırçalar', 'Alternator: pulley, fan, rotor, stator, regulator, brushes'],
   ['vacuumPump', 'Vakum pompası (alternatörün arkasında), kanatları, yağ hortumları', 'Vacuum pump (on the alternator), blades, oil hoses'],
-  ['starter', 'Marş motoru: pinyon, mıknatıs şalteri, armatür', 'Starter: pinion, magnet switch, armature'],
+  ['starter', 'Marş motoru (sol, debriyaj muhafazasında): pinyon, mıknatıs şalteri, armatür', 'Starter (left, on the clutch housing): pinion, magnet switch, armature'],
   ['oilCooler', 'Yağ soğutucusu (su soğutmalı), contaları ve hortumları', 'Oil cooler (water-cooled), gaskets & hoses'],
   ['oilFilter', 'Yağ filtresi, rakoru ve braketi', 'Oil filter, union & bracket'],
+  ['heaterHoses', 'Kalorifer hortumları: kapak arkasından torpido duvarına gidiş ve dönüş, su vanası, lastik geçişler', 'Heater hoses: head rear to the firewall, supply & return, water valve, grommets'],
+  ['heaterPipe', 'Kalorifer dönüş borusu (çelik): bloğun sağ yanından su pompası girişine, braketleri', "Heater return pipe (steel): along the block's right side to the water pump inlet, brackets"],
+  ['battery', 'Akü 80D26R (sağ ön köşe), tablası, kelepçesi, kutup kapağı', 'Battery 80D26R (right front corner), tray, clamp, terminal cover'],
+  ['battCables', 'Akü kabloları: artı motor arkasından soldaki marşa, eksi bloğa, şase kablosu', 'Battery cables: positive behind the engine to the starter on the left, negative to the block, earth strap'],
+  ['altWire', 'Alternatör B kablosu, harici regülatör (sağ çamurluk) ve sigorta kutusu hattı', 'Alternator B lead, external regulator (right fender) & line to the fuse box'],
+  ['glowWire', 'Kızdırma bujisi kablosu: baradan torpido üstü tesisata, kızdırma direnci', 'Glow plug lead: bus bar to the firewall harness, glow resistor'],
+  ['sensorWires', 'Motor tesisatı ve müşirler: su sıcaklığı, yağ basıncı, yakıt kesme solenoidi', 'Engine harness & senders: water temperature, oil pressure, fuel cut solenoid'],
+  ['fuseBox', 'Sigorta-röle kutusu (sağ çamurluk, akünün arkasında) ve kızdırma rölesi', 'Fuse & relay box (right fender, behind the battery) & glow relay'],
 ];
 
 /**
  * M, HOUSE: the truck's materials (new ones are added); add: the truck's mesh helper; gearGeo: the truck's toothed
  * profile; aoSkip: meshes the AO pass leaves out (the glass liners); L: the truck's layout (crankY, blockFront,
  * blockRear, railX); E: {r, rod, bore, pitch, comp}; cylZ: the four cylinder centres front to rear; deck: the block's
- * top face. Returns {root, parts, byKey, update, vacPort, fan: {x, y, z}}.
+ * top face. Returns {root, parts, byKey, update, vacPort, fan: {x, y, z}, intakeElbow, intakeMouth, exhaustFlange, manifoldTrace}.
  */
 export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, deck}) {
   const names = Object.fromEntries(ENGINE_PARTS.map(([k, tr, en]) => [k, {tr, en}]));
@@ -133,6 +143,7 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
   const hexZ = (parent, r, len) => add(parent, cylZ(r, len, r, 6), M.steelDark);
   const hexX = (parent, r, len) => add(parent, cylX(r, len, 6), M.steelDark);
   const noPick = (g) => g.traverse((m) => m.isMesh && (m.userData.noPick = true));
+  const flows = flowSet(root, M, aoSkip);
   /** a group at (x, y, z) that update() turns about z at `rate` times the crank */
   const spins = [];
   const spin = (parent, x, y, z, rate) => {
@@ -309,12 +320,6 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
       }
       pistons.push({pg: p, rod, beam, big, shell, small, bolts, nuts, z, ph: PH[i]});
     });
-    const on = part('oilNozzles', root, [0.3, -0.05, 0], [0.05, CY + 0.12, 1.32]);
-    for (const z of CZ) {
-      place(add(on, cylY(0.0035, 0.035), M.steel), 0.046, CY + 0.13, z + 0.035); // the jet up the bore's side
-      place(add(on, cylX(0.004, 0.012, 8), M.steel), 0.052, CY + 0.113, z + 0.035);
-      place(hexX(on, 0.006, 0.008), 0.058, CY + 0.113, z + 0.035); // the check valve body in the main gallery
-    }
   }
 
   // ============================================================ the front: timing case with the oil pump, crank pulleys, mounts
@@ -459,24 +464,24 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
       place(hexY(cv, 0.0065, 0.009), 0.0, COVER_Y1 + 0.0045, z); // the cap nuts
       place(add(cv, ringZ(0.004, 0.01, 0.002, 16), M.rubber), 0, COVER_Y1 + 0.001, z).rotation.x = Math.PI / 2; // their seal washers
     }
-    const fc = part('oilFiller', root, [0, 1.8, 0], [-0.04, COVER_Y1 + 0.03, 1.42]);
-    place(add(fc, cylY(0.02, 0.012), M.iron), -0.04, COVER_Y1 + 0.006, 1.42); // the neck
-    place(add(fc, cylY(0.027, 0.014, 0.025), M.rubber), -0.04, COVER_Y1 + 0.019, 1.42); // the cap
-    place(add(fc, ringZ(0.019, 0.024, 0.002, 20), M.enGasket), -0.04, COVER_Y1 + 0.012, 1.42).rotation.x = Math.PI / 2;
-    const vh = part('ventHose', root, [-0.1, 1.2, 0], [-0.08, 1.11, 1.1]);
-    place(add(vh, cylY(0.011, 0.02, 0.011, 16), M.iron), 0.04, COVER_Y1 + 0.01, 1.12); // the separator's outlet on the cover
-    tube(vh, [[0.04, COVER_Y1 + 0.02, 1.12], [0.04, 1.11, 1.1], [-0.08, 1.11, 1.07], [-0.19, 1.03, 1.08], [-0.235, 0.985, 1.1]], 0.0075, M.kHose);
-    for (const p of [[0.04, COVER_Y1 + 0.022, 1.12], [-0.233, 0.99, 1.1]]) place(add(vh, ringZ(0.0075, 0.0105, 0.006, 16), M.steelDark), ...p).rotation.x = Math.PI / 2;
-    // the dipstick: guide tube up the left side ahead of the intake runners, its support, the gauge's handle
-    const ds = part('dipstick', root, [-0.3, 0.3, 0], [-0.18, 0.97, 1.6]);
-    const gTop = 0.96;
+    const fc = part('oilFiller', root, [0, 1.8, 0], [0, COVER_Y1 + 0.03, 1.15]); // at the cover's rear end, on the centre line (owners' photographs)
+    place(add(fc, cylY(0.02, 0.012), M.iron), 0, COVER_Y1 + 0.006, 1.15); // the neck
+    place(add(fc, cylY(0.027, 0.014, 0.025), M.rubber), 0, COVER_Y1 + 0.019, 1.15); // the cap
+    place(add(fc, ringZ(0.019, 0.024, 0.002, 20), M.enGasket), 0, COVER_Y1 + 0.012, 1.15).rotation.x = Math.PI / 2;
+    const vh = part('ventHose', root, [-0.1, 1.2, 0], [-0.15, 1.12, 1.4]);
+    place(add(vh, cylY(0.011, 0.02, 0.011, 16), M.iron), -0.04, COVER_Y1 + 0.01, 1.36); // the separator's outlet on the cover
+    tube(vh, [[-0.04, COVER_Y1 + 0.02, 1.36], [-0.08, 1.11, 1.4], [-0.2, 1.11, 1.45], [-0.3, 1.095, 1.45]], 0.0075, M.kHose); // to the air hose ahead of the elbow
+    for (const p of [[-0.04, COVER_Y1 + 0.022, 1.36], [-0.29, 1.096, 1.45]]) place(add(vh, ringZ(0.0075, 0.0105, 0.006, 16), M.steelDark), ...p).rotation.x = Math.PI / 2;
+    // the dipstick: guide tube up the block's left face behind the injection pump, its support on the manifold, the handle by the firewall (owners' photographs: left rear)
+    const ds = part('dipstick', root, [-0.3, 0.3, 0], [-0.19, 0.97, 1.08]);
+    const gTop = 0.97;
     const gBot = CY + 0.1;
-    const guide = place(add(ds, cylY(0.005, gTop - gBot, 0.005, 10), M.steel), -0.17, (gTop + gBot) / 2, 1.6);
+    const guide = place(add(ds, cylY(0.005, gTop - gBot, 0.005, 10), M.steel), -0.175, (gTop + gBot) / 2, 1.08);
     guide.rotation.z = 0.1;
-    place(add(ds, new THREE.TorusGeometry(0.014, 0.003, 8, 20), M.rubber), -0.195, gTop + 0.016, 1.6);
-    box(ds, 0.014, 0.03, 0.012, M.rubber, -0.194, gTop + 0.002, 1.6);
-    box(ds, 0.03, 0.004, 0.012, M.steelDark, -0.165, 0.88, 1.6); // the support to the manifold's stud
-    place(hexY(ds, 0.005, 0.005), -0.158, 0.884, 1.6);
+    place(add(ds, new THREE.TorusGeometry(0.014, 0.003, 8, 20), M.rubber), -0.2, gTop + 0.016, 1.08);
+    box(ds, 0.014, 0.03, 0.012, M.rubber, -0.199, gTop + 0.002, 1.08);
+    box(ds, 0.03, 0.004, 0.012, M.steelDark, -0.19, 0.9, 1.08); // the support to the manifold's rear stud
+    place(hexY(ds, 0.005, 0.005), -0.2, 0.904, 1.08);
   }
 
   // ============================================================ timing belt, idlers, covers; injection pump, pulley, pipes, nozzles, glow plugs
@@ -545,7 +550,9 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     CZ.forEach((zc, i) => {
       const a = ((i - 1.5) / 4) * Math.PI * 0.6; // the outlets fan out of the head's rear
       const P0 = [INJ.x + 0.036 * Math.sin(a), INJ.y + 0.036 * Math.cos(a), 1.285];
-      tube(pp, [P0, [INJ.x + 0.045 * Math.sin(a), INJ.y + 0.03 + 0.045 * Math.cos(a), 1.27], [-0.19, 0.985, 1.27], [-0.165, 1.04, zc - 0.02], [-0.152, 1.045, zc]], 0.003, M.steel, 6);
+      const PP = [P0, [INJ.x + 0.045 * Math.sin(a), INJ.y + 0.03 + 0.045 * Math.cos(a), 1.27], [-0.19, 0.985, 1.27], [-0.165, 1.04, zc - 0.02], [-0.152, 1.045, zc]];
+      tube(pp, PP, 0.003, M.steel, 6);
+      flows.add('fuel', [[INJ.x, INJ.y, 1.3], ...PP, [-0.148, 1.0, zc], [-0.075, 0.9, zc], [-0.05, 0.885, zc]], {n: 9, r: 0.0032, speed: 0.3, phase: i * 0.25}); // pump head to the chamber
       place(hexZ(pp, 0.0055, 0.008), P0[0], P0[1], P0[2]); // the union at the head
     });
     for (const z of [1.42, 1.21]) box(pp, 0.008, 0.016, 0.012, M.rubber, -0.17, 1.03, z); // the clamps
@@ -569,7 +576,10 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     const lp = part('leakPipe', root, [-0.35, 0.85, 0], [-0.17, 1.06, 1.3]);
     tube(lp, [[-0.158, 1.05, CZ[0] + 0.01], [-0.158, 1.05, CZ[3] - 0.01]], 0.0035, M.steel, 6);
     for (const zc of CZ) place(add(lp, cylZ(0.006, 0.01, 0.006, 12), M.steelDark), -0.155, 1.05, zc); // the banjo unions
-    tube(lp, [[-0.158, 1.05, CZ[3] - 0.012], [-0.2, 1.02, 1.12], [-0.255, 0.9, 1.22], [-0.258, 0.85, 1.28]], 0.004, M.kHose, 6); // the return hose to the pump's overflow
+    const LK = [[-0.158, 1.05, CZ[3] - 0.012], [-0.2, 1.02, 1.12], [-0.255, 0.9, 1.22], [-0.258, 0.85, 1.28]];
+    tube(lp, LK, 0.004, M.kHose, 6); // the return hose to the pump's overflow
+    flows.add('ret', [[-0.158, 1.05, CZ[0] + 0.01], ...LK], {n: 10, r: 0.003, speed: 0.12});
+    flows.add('fuel', [[-0.256, 0.83, 1.3], [-0.235, 0.81, 1.36], [-0.2, 0.8, 1.42], [INJ.x, INJ.y, 1.32]], {n: 6, r: 0.0032, speed: 0.12}); // into the pump's feed side
   }
 
   // ============================================================ manifolds, water pump, fan, V-belt, alternator, vacuum pump, starter, oil cooler and filter
@@ -580,7 +590,8 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     box(im, 0.07, 0.07, 0.5, M.alu, -0.235, 0.935, 1.32); // the log, x -0.27..-0.2, y 0.9..0.97
     for (const zc of CZ) place(add(im, cylX(0.017, 0.05, 16), M.alu), -0.18, 0.92, zc); // the runners to the head
     box(im, 0.003, 0.06, 0.5, M.enGasket, -0.1565, 0.92, 1.32); // the gasket on the head's left face
-    place(add(im, cylY(0.03, 0.03, 0.03, 24), M.alu), -0.235, 0.985, 1.12); // the inlet elbow stub, up toward the air cleaner (not modelled)
+    tube(im, [[-0.235, 0.95, 1.5], [-0.235, 1.0, 1.5], [-0.25, 1.04, 1.5], [-0.28, 1.06, 1.495], [-0.3, 1.06, 1.49]], 0.03, M.alu, 16); // the inlet elbow on the front end, turning out to the air hose (owners' photographs)
+    place(add(im, ringZ(0.03, 0.034, 0.006, 24), M.alu), -0.295, 1.06, 1.49).rotation.y = Math.PI / 2; // its lip
     for (const z of [1.1, 1.54]) place(add(im, cylX(0.004, 0.02, 8), M.steel), -0.27, 0.95, z); // the studs
     const em = part('exhaustManifold', root, [0.5, 0.15, 0], [0.22, 0.95, 1.2]);
     for (const zc of CZ) place(add(em, cylX(0.02, 0.06, 16), M.iron), 0.185, 0.9, zc); // the runners
@@ -598,7 +609,9 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     box(wp, 0.13, 0.13, 0.008, M.aluDark, WP.x, WP.y, ZF + 0.016); // the flange on the case
     box(wp, 0.13, 0.13, 0.002, M.enGasket, WP.x, WP.y, ZF + 0.011); // its gasket
     place(add(wp, cylZ(0.045, 0.06, 0.04, 32), M.aluDark), WP.x, WP.y, ZF + 0.05); // the body, z 1.64..1.70
-    bar(wp, [WP.x + 0.03, WP.y - 0.02, ZF + 0.03], [0.11, 0.68, ZF + 0.03], 0.02, M.aluDark, 16); // the inlet casting down to the lower hose
+    bar(wp, [WP.x + 0.03, WP.y - 0.02, ZF + 0.03], [0.12, 0.69, ZF + 0.03], 0.02, M.aluDark, 16); // the inlet casting down to the right inside the belt case
+    bar(wp, [0.12, 0.69, ZF + 0.03], [0.2, 0.64, ZF + 0.044], 0.02, M.aluDark, 16); // and out past the lower cover's edge to the inlet housing's flange (fluids.js: y:thermostat)
+    place(add(wp, cylZ(0.038, 0.006, 0.038, 24), M.aluDark), 0.2, 0.64, ZF + 0.042); // the three-bolt flange the housing sits on
     for (const [dx, dy] of [[-0.055, 0.055], [0.055, 0.055], [-0.055, -0.055], [0.055, -0.055]]) place(hexZ(wp, 0.005, 0.006), WP.x + dx, WP.y + dy, ZF + 0.023);
     const fp = part('fanPulley', root, [0, 0, 0.75], [WP.x, WP.y + 0.08, ZV]);
     const fpG = spin(fp, WP.x, WP.y, ZV, 0.084 / 0.064);
@@ -640,7 +653,7 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     place(add(al, cylY(0.006, 0.012), M.brass), ALT.x + 0.03, ALT.y + 0.05, 1.6); // the B terminal
     box(al, 0.07, 0.03, 0.03, M.iron, 0.19, 0.6, ZF - 0.005); // the mounting bracket to the block's front corner
     bar(al, [0.22, 0.575, 1.66], [0.19, 0.615, ZF - 0.005], 0.007, M.steelDark, 8); // the pivot bolt's lug
-    bar(al, [ALT.x + 0.02, ALT.y + 0.055, 1.69], [0.11, 0.73, ZF + 0.012], 0.005, M.steelDark, 8); // the adjusting bar to the water pump
+    bar(al, [ALT.x + 0.02, ALT.y + 0.055, 1.645], [0.14, 0.72, ZF + 0.008], 0.005, M.steelDark, 8); // the adjusting bar back to a boss on the block's front, behind the inlet housing
     const vp = part('vacuumPump', root, [0.5, -0.15, -0.15], [ALT.x, ALT.y, 1.56]);
     place(add(vp, cylZ(0.034, 0.055, 0.034, 32), M.alu), ALT.x, ALT.y, 1.5625); // the vane pump body on the rotor's rear end, z 1.535..1.59
     place(add(vp, cylZ(0.038, 0.004, 0.038, 32), M.aluDark), ALT.x, ALT.y, 1.537); // the end cover
@@ -650,20 +663,20 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     vacPort = [ALT.x, ALT.y + 0.068, 1.56];
     tube(vp, [[ALT.x - 0.03, ALT.y + 0.02, 1.56], [0.2, 0.6, 1.56], [0.155, 0.64, 1.5]], 0.0045, M.kHose, 6); // the oil inlet hose from the block
     tube(vp, [[ALT.x - 0.03, ALT.y - 0.02, 1.55], [0.2, 0.47, 1.52], [0.14, 0.45, 1.46]], 0.0045, M.kHose, 6); // the oil outlet hose to the pan
-    // the starter, right and low at the bell housing, its pinion at the ring gear (its side is the model's assumption)
-    const st = part('starter', root, [0.5, -0.2, -0.3], [0.22, 0.49, 0.93]);
-    place(add(st, cylZ(0.04, 0.14, 0.04, 32), M.iron), 0.22, 0.49, 0.92); // the yoke, z 0.85..0.99
-    place(add(st, cylZ(0.042, 0.012, 0.042, 32), M.gbPlastic), 0.22, 0.49, 0.844); // the end frame cover
-    place(add(st, cylZ(0.03, 0.06, 0.02, 24), M.alu), 0.22, 0.49, 1.02); // the drive housing into the bell, z 0.99..1.05
-    place(add(st, cylZ(0.022, 0.1, 0.022, 24), M.steelDark), 0.22, 0.545, 0.93); // the magnet switch above
-    place(add(st, cylY(0.005, 0.014, 0.005, 10), M.brass), 0.22, 0.572, 0.9); // the battery terminal
-    box(st, 0.06, 0.006, 0.06, M.alu, 0.22, 0.49, 0.99).rotation.x = 0; // the flange on the housing
-    // the oil cooler and filter on the right, forward of the exhaust collector
+    // the starter, left and low at the bell housing under the intake manifold, its pinion at the ring gear (owners' photographs: the red terminal boot shows on the left)
+    const st = part('starter', root, [-0.5, -0.2, -0.3], [-0.22, 0.47, 0.93]);
+    place(add(st, cylZ(0.04, 0.14, 0.04, 32), M.iron), -0.22, 0.47, 0.92); // the yoke, z 0.85..0.99
+    place(add(st, cylZ(0.042, 0.012, 0.042, 32), M.gbPlastic), -0.22, 0.47, 0.844); // the end frame cover
+    place(add(st, cylZ(0.03, 0.06, 0.02, 24), M.alu), -0.22, 0.47, 1.02); // the drive housing into the bell, z 0.99..1.05
+    place(add(st, cylZ(0.022, 0.1, 0.022, 24), M.steelDark), -0.22, 0.525, 0.93); // the magnet switch above, under the clutch release cylinder
+    place(add(st, cylY(0.005, 0.014, 0.005, 10), M.brass), -0.235, 0.548, 0.9); // the battery terminal on the switch's outboard shoulder, under the clutch fork's boot
+    box(st, 0.06, 0.006, 0.06, M.alu, -0.22, 0.47, 0.99).rotation.x = 0; // the flange on the housing
+    // the oil cooler and filter on the right, forward of the exhaust collector (the 3L's cooler is not confirmed in the EPC: kept, low confidence)
     const oc = part('oilCooler', root, [0.4, 0, 0], [0.18, 0.7, 1.42]);
     box(oc, 0.05, 0.09, 0.15, M.alu, 0.175, CY + 0.1, 1.42); // the cooler core on the block's right face
     for (const dz of [-0.05, 0.05]) place(add(oc, ringZ(0.012, 0.03, 0.002, 24), M.enGasket), 0.151, CY + 0.1, 1.42 + dz).rotation.y = Math.PI / 2; // the two gaskets
-    tube(oc, [[0.19, CY + 0.135, 1.35], [0.2, CY + 0.2, 1.32], [0.16, CY + 0.26, 1.3]], 0.007, M.kHose); // the coolant hoses up to the jacket
-    tube(oc, [[0.19, CY + 0.135, 1.49], [0.21, CY + 0.22, 1.52], [0.16, CY + 0.3, 1.55]], 0.007, M.kHose);
+    tube(oc, [[0.185, CY + 0.135, 1.35], [0.165, CY + 0.2, 1.33], [0.16, CY + 0.26, 1.3]], 0.007, M.kHose); // the coolant hoses up to the jacket, inboard of the heater pipe
+    tube(oc, [[0.185, CY + 0.135, 1.49], [0.17, CY + 0.2, 1.53], [0.16, CY + 0.24, 1.57]], 0.007, M.kHose); // under the manifold's front runner, ahead of its stud
     const of = part('oilFilter', root, [0.6, 0, 0], [0.28, 0.7, 1.42]);
     box(of, 0.03, 0.08, 0.1, M.iron, 0.215, CY + 0.1, 1.42); // the bracket on the cooler
     place(add(of, cylX(0.038, 0.1, 24), M.steelDark), 0.28, CY + 0.1, 1.42); // the spin-on can
@@ -671,6 +684,105 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     place(add(of, cylX(0.009, 0.012, 12), M.steel), 0.236, CY + 0.1, 1.42); // the union
     for (const dy of [-0.03, 0.03]) place(add(of, cylX(0.004, 0.02, 8), M.steel), 0.205, CY + 0.1 + dy, 1.42); // the studs to the block
   }
+
+  // ============================================================ heater hoses and pipe, battery and cables, alternator lead and regulator, glow lead, harness and senders, fuse box
+  {
+    M.enRed ||= new THREE.MeshStandardMaterial({color: '#b3261e', roughness: 0.6, metalness: 0});
+    M.enBatt ||= new THREE.MeshStandardMaterial({color: '#1b1c1f', roughness: 0.55, metalness: 0.05});
+    M.enWire ||= new THREE.MeshStandardMaterial({color: '#3a3b3f', roughness: 0.85, metalness: 0});
+    const ZZ = new V3(0, 0, 1);
+    const ZW = 0.95; // the firewall's plane (pedals.js: blockRear - 0.07)
+    const clip = (parent, p, dir, r) => {
+      const m = add(parent, ringZ(r, r + 0.0025, 0.007, 16), M.steelDark);
+      m.position.set(...p);
+      m.quaternion.setFromUnitVectors(ZZ, new V3(...dir).normalize());
+      return m;
+    };
+    // the heater: supply from the head's rear end to the water valve on the firewall, return from the wall down to the steel pipe
+    // along the block's right side under the exhaust manifold to the water pump's inlet (EPC 8720: pipe 87208 to the pump inlet;
+    // LHD: the grommets on the passenger side, right)
+    const hh = part('heaterHoses', root, [0.3, 0.3, -0.25], [0.3, 0.95, 0.98]);
+    place(add(hh, cylZ(0.011, 0.035, 0.011, 16), M.aluDark), 0.07, 0.94, ZR - 0.005); // the union on the head's rear face
+    const HS = [[0.07, 0.94, ZR - 0.02], [0.12, 0.95, 0.978], [0.28, 0.99, 0.972], [0.345, 1.0, 0.962]];
+    tube(hh, HS, 0.009, M.kHose, 10);
+    box(hh, 0.045, 0.03, 0.03, M.aluDark, 0.37, 1.0, ZW + 0.016); // the water valve on the wall
+    bar(hh, [0.37, 1.015, ZW + 0.016], [0.37, 1.045, ZW + 0.03], 0.003, M.steelDark, 6); // its lever
+    bar(hh, [0.37, 1.045, ZW + 0.03], [0.5, 1.07, ZW + 0.02], 0.002, M.kHose, 6); // the control cable toward the dash
+    const HR = [[0.46, 0.93, ZW + 0.006], [0.49, 0.88, 0.985], [0.44, 0.79, 1.01], [0.3, 0.765, 1.01], [0.25, 0.77, 1.005]];
+    tube(hh, HR, 0.009, M.kHose, 10);
+    for (const [x, y] of [[0.37, 1.0], [0.46, 0.93]]) place(add(hh, ringZ(0.012, 0.022, 0.006, 20), M.rubber), x, y, ZW + 0.001); // the grommets in the firewall
+    clip(hh, [0.08, 0.94, ZR - 0.024], [0.3, 0.05, -1], 0.009);
+    clip(hh, [0.465, 0.925, ZW + 0.012], [0.3, -0.5, 0.5], 0.009);
+    clip(hh, [0.26, 0.77, 1.006], [1, 0, 0], 0.009);
+    const hp = part('heaterPipe', root, [0.3, -0.1, 0], [0.2, 0.765, 1.3]);
+    const HP = [[0.25, 0.77, 1.005], [0.21, 0.765, 1.03], [0.205, 0.765, 1.56], [0.17, 0.72, 1.625], [0.135, 0.695, 1.65]];
+    tube(hp, HP, 0.008, M.steel, 10);
+    for (const z of [1.15, 1.5]) {
+      box(hp, 0.03, 0.02, 0.012, M.kFrame, 0.18, 0.765, z); // the brackets to the block
+      place(hexY(hp, 0.004, 0.004), 0.19, 0.777, z);
+    }
+    // the battery on the right inner fender's tray at the front corner (photographs: RHD; LHD not verified), its cables
+    const BC = [0.58, 0.905, 1.83];
+    const bt = part('battery', root, [0.4, 0.3, 0.2], [BC[0], BC[1] + 0.1, BC[2]]);
+    box(bt, 0.173, 0.2, 0.26, M.enBatt, ...BC); // the case 80D26R: 173 × 225 × 260 mm
+    box(bt, 0.165, 0.004, 0.25, M.gbPlastic, BC[0], BC[1] + 0.102, BC[2]); // the lid
+    for (const dx of [-0.045, 0.045]) place(add(bt, cylY(0.009, 0.018, 0.0095, 16), M.brass), BC[0] + dx, BC[1] + 0.113, BC[2] - 0.1); // the posts, at the rear end
+    for (const z of [-0.04, 0.0, 0.04, 0.08]) for (const dx of [-0.03, 0.03]) place(add(bt, cylY(0.006, 0.006, 0.006, 8), M.gbPlastic), BC[0] + dx, BC[1] + 0.107, BC[2] + z); // the cell caps
+    box(bt, 0.2, 0.006, 0.3, M.kFrame, BC[0], BC[1] - 0.103, BC[2]); // the tray
+    for (const z of [-0.147, 0.147]) box(bt, 0.2, 0.02, 0.006, M.kFrame, BC[0], BC[1] - 0.093, BC[2] + z); // its lips
+    box(bt, 0.02, 0.012, 0.3, M.kFrame, BC[0], BC[1] + 0.108, BC[2]); // the clamp bar over the top
+    for (const z of [-0.14, 0.14]) {
+      bar(bt, [BC[0], BC[1] + 0.11, BC[2] + z], [BC[0], BC[1] - 0.1, BC[2] + z + (z > 0 ? 0.012 : -0.012)], 0.003, M.steel, 6); // the J-bolts
+      place(hexY(bt, 0.005, 0.004), BC[0], BC[1] + 0.116, BC[2] + z);
+    }
+    box(bt, 0.03, 0.022, 0.03, M.enRed, BC[0] - 0.045, BC[1] + 0.122, BC[2] - 0.1); // the positive terminal's cover
+    const bc = part('battCables', root, [0.2, 0.5, -0.1], [0.3, 0.95, 1.1]);
+    const CP = [[0.535, 1.03, 1.735], [0.5, 0.99, 1.64], [0.48, 0.93, 1.42], [0.47, 0.9, 1.1], [0.4, 0.9, 0.99], [0.0, 0.9, 0.985], [-0.2, 0.9, 0.99], [-0.27, 0.78, 0.99], [-0.32, 0.66, 0.93], [-0.3, 0.545, 0.855], [-0.262, 0.525, 0.862], [-0.237, 0.552, 0.9]];
+    tube(bc, CP, 0.0065, M.enWire, 8); // the positive cable: along the fender, across behind the engine in front of the firewall, down outboard of the clutch release cylinder and up to the starter's magnet switch from below
+    box(bc, 0.03, 0.02, 0.03, M.steelDark, 0.535, 1.025, 1.73); // the positive clamp
+    place(add(bc, cylY(0.011, 0.016, 0.011, 12), M.enRed), -0.237, 0.57, 0.9); // the boot at the starter terminal
+    tube(bc, [[0.625, 1.03, 1.735], [0.6, 0.95, 1.8], [0.45, 0.78, 1.8], [0.43, 0.72, 1.64], [0.37, 0.67, 1.5], [0.2, 0.56, 1.47]], 0.0065, M.enWire, 8); // the negative cable over the frame rail, behind the power steering hose and the vacuum hose, to the block's right face under the oil cooler
+    box(bc, 0.03, 0.02, 0.03, M.steelDark, 0.625, 1.025, 1.73); // the negative clamp
+    place(hexX(bc, 0.006, 0.006), 0.155, 0.56, 1.47); // its bolt on the block
+    bar(bc, [0.625, 1.03, 1.735], [0.68, 0.9, 1.75], 0.004, M.enWire, 6); // the earth strap to the fender
+    place(hexX(bc, 0.006, 0.006), 0.683, 0.9, 1.75);
+    // the alternator's B lead to the external regulator on the inner fender (27700A: the regulator is not on the alternator), on to the fuse box
+    const aw = part('altWire', root, [0.5, 0.1, 0], [0.5, 0.8, 1.5]);
+    tube(aw, [[0.3, 0.578, 1.6], [0.33, 0.64, 1.58], [0.42, 0.74, 1.54], [0.5, 0.8, 1.5], [0.6, 0.86, 1.44], [0.625, 0.9, 1.4]], 0.0045, M.enWire, 6); // up over the frame rail's top flange
+    box(aw, 0.05, 0.04, 0.09, M.gbPlastic, 0.63, 0.92, 1.38); // the regulator's box
+    box(aw, 0.056, 0.01, 0.096, M.steelDark, 0.63, 0.945, 1.38); // its lid
+    for (const z of [1.345, 1.415]) place(hexX(aw, 0.004, 0.004), 0.657, 0.905, z); // its screws to the fender
+    tube(aw, [[0.64, 0.945, 1.42], [0.66, 0.94, 1.5], [0.655, 0.96, 1.57], [0.63, 0.975, 1.572]], 0.0045, M.enWire, 6); // to the fuse box
+    // the glow lead: bus bar rear end → the glow resistor on the manifold (fitted on some variants) → the harness along the firewall
+    const gw = part('glowWire', root, [-0.5, 0.6, 0], [-0.22, 1.0, 1.1]);
+    tube(gw, [[-0.178, 0.962, CZ[3] - 0.04], [-0.21, 0.975, 1.13], [-0.235, 0.995, 1.168]], 0.0035, M.enWire, 6);
+    box(gw, 0.04, 0.02, 0.06, M.kFrame, -0.235, 0.985, 1.2); // the resistor's body on the intake manifold's top
+    for (const dz of [-0.02, 0, 0.02]) box(gw, 0.046, 0.003, 0.004, M.kFrame, -0.235, 0.997, 1.2 + dz); // its fins
+    tube(gw, [[-0.245, 0.998, 1.19], [-0.26, 1.03, 1.08], [-0.23, 1.065, 1.0], [-0.1, 1.095, 0.975]], 0.0035, M.enWire, 6); // on to the harness
+    // the harness along the firewall's top edge to the fuse box; the senders it serves
+    const sw = part('sensorWires', root, [0, 0.7, 0], [0.2, 1.1, 0.975]);
+    const WOY = deck + 0.042; // the water outlet's axis (fluids.js draws the outlet on the head's right front corner)
+    place(add(sw, cylX(0.009, 0.03, 10), M.brass), 0.2, WOY + 0.012, ZF + 0.025); // the water temperature sender in the outlet's right side
+    place(add(sw, cylX(0.006, 0.014, 8), M.gbPlastic), 0.222, WOY + 0.012, ZF + 0.025); // its connector
+    tube(sw, [[0.228, WOY + 0.012, ZF + 0.025], [0.27, 0.95, 1.58], [0.3, 0.97, 1.4], [0.32, 0.95, 1.2], [0.33, 0.9, 1.0], [0.4, 1.08, 0.975]], 0.003, M.enWire, 6); // its wire back along the right side with the oil pressure switch's
+    place(add(sw, cylZ(0.008, 0.03, 0.008, 10), M.brass), 0.2, 0.71, 1.485); // the oil pressure switch ahead of the filter bracket
+    tube(sw, [[0.2, 0.71, 1.5], [0.23, 0.7, 1.5], [0.27, 0.8, 1.42], [0.3, 0.86, 1.2], [0.33, 0.9, 1.0], [0.4, 1.08, 0.975]], 0.003, M.enWire, 6); // under the power steering pump's bracket
+    place(add(sw, cylY(0.012, 0.04, 0.012, 16), M.steelDark), -0.235, 0.85, 1.32); // the fuel cut solenoid on the pump's distributor head
+    place(add(sw, cylY(0.004, 0.01, 0.004, 8), M.brass), -0.235, 0.875, 1.32); // its terminal
+    tube(sw, [[-0.235, 0.88, 1.32], [-0.3, 0.9, 1.25], [-0.33, 1.0, 1.1], [-0.25, 1.05, 1.02], [-0.21, 1.07, 1.03]], 0.003, M.enWire, 6);
+    tube(sw, [[-0.21, 1.065, 1.0], [-0.1, 1.095, 0.975], [0.2, 1.095, 0.97], [0.45, 1.08, 0.975], [0.6, 1.03, 1.05], [0.66, 0.99, 1.2], [0.66, 0.98, 1.5], [0.645, 0.98, 1.58]], 0.006, M.enWire, 8); // the engine harness
+    for (const [x, y] of [[0.0, 1.1], [0.35, 1.09]]) box(sw, 0.014, 0.014, 0.006, M.kFrame, x, y - 0.004, ZW + 0.013); // its clips on the firewall
+    // the fuse and relay box on the right inner fender behind the battery, the glow relay beside it
+    const fb = part('fuseBox', root, [0.5, 0.4, 0], [0.6, 1.0, 1.615]);
+    box(fb, 0.09, 0.05, 0.09, M.gbPlastic, 0.6, 0.975, 1.615); // the relay block
+    box(fb, 0.094, 0.01, 0.094, M.enBatt, 0.6, 1.005, 1.615); // its lid
+    box(fb, 0.035, 0.03, 0.04, M.enBatt, 0.545, 0.975, 1.615); // the glow plug relay on its inboard side
+    box(fb, 0.02, 0.05, 0.03, M.kFrame, 0.655, 0.955, 1.615); // the bracket to the fender
+    // the heater's coolant trace: head → valve → (core, off the model) → return → pipe → pump inlet
+    flows.add('coolant', [[0.07, 0.94, 1.01], ...HS, [0.41, 0.97, 0.93], ...HR, ...HP.slice(1), [0.11, 0.69, 1.65]], {n: 36, r: 0.0045, speed: 0.07});
+  }
+
+  flows.add('oil', [[0, yPanB + 0.02, 1.25], [0, yPanB + 0.1, 1.25], [0, CY - 0.05, 1.5], [0.02, CY - 0.02, ZF + 0.03], [0.08, CY + 0.08, ZF - 0.02], [0.17, CY + 0.1, 1.5], [0.25, CY + 0.1, 1.42], [0.17, CY + 0.11, 1.34], [0.06, CY + 0.12, 1.2], [0.05, CY + 0.12, 1.55], [0.04, deck + 0.05, 1.5], [0.015, CAM_Y, 1.45], [0.015, CAM_Y, 1.1], [0.0, deck + 0.02, 1.08], [-0.04, CY + 0.05, 1.1], [-0.02, yPanB + 0.03, 1.15]], {n: 70, r: 0.0045, speed: 0.08, closed: true});
 
   for (const p of parts) {
     p.base.copy(p.g.position);
@@ -686,13 +798,14 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     if (d < -TAU) d += 2 * TAU;
     return d;
   };
-  /** st: {angles: {crank}, explode 0..1} */
+  /** st: {angles: {crank}, explode 0..1, flow 0..1, time s, k the traces' pace} */
   const update = (st) => {
     const k = smoother(st.explode ?? 0);
     for (const p of parts) {
       tmp.copy(p.ex);
       p.g.position.copy(p.base).addScaledVector(tmp, k);
     }
+    flows.update(st.time ?? 0, (st.flow ?? 0) * (1 - k), st.k ?? 1);
     const th = (st.angles && st.angles.crank) || 0;
     for (const s of spins) s.g.rotation.z = -th * s.rate;
     // pistons and rods from the slider-crank: the crank group turns by -th, so a pin set at phase ph stands at (r sin a, r cos a), a = th + ph
@@ -725,5 +838,5 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
       v.spring.scale.y = (SPR_LEN - lift) / SPR_LEN;
     }
   };
-  return {root, parts, byKey, update, vacPort, fan: {x: WP.x, y: WP.y, z: FAN_Z}};
+  return {root, parts, byKey, update, vacPort, fan: {x: WP.x, y: WP.y, z: FAN_Z}, intakeElbow: [-0.3, 1.06, 1.49], intakeMouth: [-0.235, 0.98, 1.5], exhaustFlange: [0.225, 0.775, 1.25], manifoldTrace: {front: [0.215, 0.9, 1.5], rear: [0.215, 0.9, 1.14], down: [0.225, 0.84, 1.25]}};
 }

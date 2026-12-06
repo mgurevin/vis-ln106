@@ -255,5 +255,7 @@ export const PARTS = {
   tyre: {tr: 'Lastik 205R16', en: 'Tyre 205R16'},
   leaf: {tr: 'Yaprak yay', en: 'Leaf spring'},
   frame: {tr: 'Şasi', en: 'Ladder frame'},
+  fluids: {tr: 'Yakıt ve soğutma', en: 'Fuel & cooling'},
+  exhaust: {tr: 'Hava girişi ve egzoz', en: 'Air intake & exhaust'},
 };
 export const RANGE_LABEL = {'2H': {tr: 'ARKA ÇEKİŞ', en: 'REAR DRIVE'}, '4H': {tr: '4×4 YÜKSEK', en: '4WD HIGH'}, '4L': {tr: '4×4 DÜŞÜK', en: '4WD LOW'}};

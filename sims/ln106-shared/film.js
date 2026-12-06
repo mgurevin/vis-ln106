@@ -18,6 +18,7 @@ import {STEERING_PARTS} from './steering.js';
 import {HANDBRAKE_PARTS} from './handbrake.js';
 import {FLUID_PARTS} from './fluids.js';
 import {ENGINE_PARTS} from './engine.js';
+import {EXHAUST_PARTS} from './exhaust.js';
 import {EXTRA_NAMES, frontOf, INFO} from './parts-info.js';
 import {ps, tx} from './i18n.js';
 
@@ -34,11 +35,12 @@ export const MODS = {
   steering: {pre: 's:', list: STEERING_PARTS, ev: 'sexplode', pose: 'stExplode'},
   handbrake: {pre: 'h:', list: HANDBRAKE_PARTS, ev: 'hexplode', pose: 'hbExplode'},
   fluids: {pre: 'y:', list: FLUID_PARTS, ev: 'yexplode', pose: 'flExplode'},
+  exhaust: {pre: 'x:', list: EXHAUST_PARTS, ev: 'xexplode', pose: 'exExplode'},
 };
 export const MOD_BY_PRE = Object.fromEntries(Object.entries(MODS).map(([view, m]) => [m.pre, {...m, view}]));
 /** is anything set apart in this pose: the truck, a wheel end or one of the modules */
 export const isExploded = (pose) => pose.explode > 0.5 || pose.wheelExplode > 0.5 || Object.values(MODS).some((m) => pose[m.pose] > 0.5);
-export const DURATION = 56.4; // the drive cycle (30 s) then the truck stands while the front axle and the wheel ends come apart
+export const DURATION = 59.4; // the drive cycle (30 s) then the truck stands while the front axle and the wheel ends come apart
 export const DEFAULTS = {duration: DURATION, fps: 60, theme: 'light', hud: {enabled: false, title: 'ln106', subtitle: ''}, director: {enabled: false}, watermark: ''};
 export const D2R = Math.PI / 180;
 export const smoother = (x) => {
@@ -52,7 +54,7 @@ export const ss = (a, b, t) => smoother((t - a) / (b - a));
 // labels: the callouts; explode: the whole truck set apart; <x>explode: one module's own set-apart (MODS); mpart: the
 // lit module part by full key (null clears); wheel / wexplode / part: the wheel ends'
 export const SCRIPT = [
-  {t: 0, view: 'hero', body: 1, labels: 1},
+  {t: 0, view: 'hero', body: 1, labels: 1, flow: 1},
   {t: 2.6, view: 'engine', glass: 1, solo: ['engine', 'clutch']},
   {t: 3.1, mpart: 'e:crankshaft'},
   {t: 3.6, eexplode: 1},
@@ -110,29 +112,34 @@ export const SCRIPT = [
   {t: 34.1, mpart: 'y:fuelFilter'},
   {t: 34.8, mpart: 'y:radiator'},
   {t: 35.5, mpart: null},
-  {t: 35.8, view: 'frontAxle', solo: ['frontAxle', 'frontProp', 'w:FL', 'w:FR']},
-  {t: 36.4, fexplode: 1},
-  {t: 36.8, mpart: 'f:ring'},
-  {t: 37.5, mpart: 'f:shaftL'},
-  {t: 38.1, fexplode: 0, mpart: null},
-  {t: 38.6, view: 'wheel', wheel: 'FL', solo: ['w:FL'], glass: 0},
-  {t: 39.6, wexplode: 1},
-  {t: 40.4, part: 'pads', brake: 1},
-  {t: 41.4, part: 'disc', brake: 0},
-  {t: 42.2, part: 'bearingIn'},
-  {t: 43, part: 'lockRing'},
-  {t: 43.8, part: 'birfield'},
-  {t: 44.8, view: 'wheel', wheel: 'RR', solo: ['w:RR'], part: null, wexplode: 0},
-  {t: 45.8, wexplode: 1},
-  {t: 46.6, part: 'shoes', brake: 1},
-  {t: 47.8, part: 'cylinder', brake: 0},
-  {t: 48.6, part: 'bearing'},
-  {t: 49.4, part: 'drum'},
-  {t: 50.2, view: 'side', solo: null, part: null, wexplode: 0, explode: 1},
-  {t: 53.4, view: 'hero', explode: 0, glass: 0},
+  {t: 35.8, view: 'exhaust', solo: ['exhaust', 'engine'], mpart: 'x:airCleaner'},
+  {t: 36.5, mpart: 'x:frontPipe'},
+  {t: 37.3, mpart: 'x:muffler'},
+  {t: 38.1, mpart: 'x:tailPipe'},
+  {t: 38.6, mpart: null},
+  {t: 38.8, view: 'frontAxle', solo: ['frontAxle', 'frontProp', 'w:FL', 'w:FR']},
+  {t: 39.4, fexplode: 1},
+  {t: 39.8, mpart: 'f:ring'},
+  {t: 40.5, mpart: 'f:shaftL'},
+  {t: 41.1, fexplode: 0, mpart: null},
+  {t: 41.6, view: 'wheel', wheel: 'FL', solo: ['w:FL'], glass: 0},
+  {t: 42.6, wexplode: 1},
+  {t: 43.4, part: 'pads', brake: 1},
+  {t: 44.4, part: 'disc', brake: 0},
+  {t: 45.2, part: 'bearingIn'},
+  {t: 46, part: 'lockRing'},
+  {t: 46.8, part: 'birfield'},
+  {t: 47.8, view: 'wheel', wheel: 'RR', solo: ['w:RR'], part: null, wexplode: 0},
+  {t: 48.8, wexplode: 1},
+  {t: 49.6, part: 'shoes', brake: 1},
+  {t: 50.8, part: 'cylinder', brake: 0},
+  {t: 51.6, part: 'bearing'},
+  {t: 52.4, part: 'drum'},
+  {t: 53.2, view: 'side', solo: null, part: null, wexplode: 0, explode: 1},
+  {t: 56.4, view: 'hero', explode: 0, glass: 0},
 ];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
@@ -207,6 +214,7 @@ export const VIEW_SOLO = {
   steering: ['steering', 'frontAxle', 'w:FL', 'w:FR'],
   handbrake: ['handbrake', 'rearAxle', 'w:RL', 'w:RR'],
   fluids: ['fluids', 'engine'],
+  exhaust: ['exhaust', 'engine'],
 };
 
 // ------------------------------------------------------------ the display state at film time t
@@ -254,7 +262,8 @@ const VIEW_FN_MODEL = {
   frontAxle: (u) => ({tx: 0.1, ty: 0.42, tz: 1.4, az: 212 + 2.5 * u, el: 21, d: 3.1, sx: 0, sy: 10}),
   steering: (u) => ({tx: -0.3, ty: 0.72, tz: 1.15, az: -52 + 2.5 * u, el: 22, d: 3.0, sx: 0, sy: 10}), // from the left front, above: wheel, column, gear, linkage and the pump side
   handbrake: (u) => ({tx: -0.25, ty: 0.58, tz: -0.4, az: -122 + 2.5 * u, el: 22, d: 3.7, sx: 0, sy: 8}), // from the left rear, above: the pull handle under the dash, the cable along the rail, the drums
-  fluids: (u) => ({tx: -0.1, ty: 0.62, tz: 0.5, az: -62 + 2 * u, el: 17, d: 5.4, sx: 0, sy: 10}), // the whole left flank: tank and lines to the filter, radiator and hoses
+  fluids: (u) => ({tx: 0.1, ty: 0.62, tz: 0.5, az: 62 - 2 * u, el: 17, d: 5.4, sx: 0, sy: 10}), // the whole right flank: tank and lines to the filter, radiator and hoses
+  exhaust: (u) => ({tx: -0.05, ty: 0.45, tz: -0.1, az: -118 + 2 * u, el: 9, d: 6.0, sx: 0, sy: 6}), // the left flank, low: air cleaner and hose above, the centre pipe, muffler and tail pipe along the left rail
   // a wheel end from ahead (front) or behind (rear), the axis running across the screen so the exploded stack reads
   wheel: (u, sel = 'FL') => {
     const sx = sel.endsWith('L') ? -1 : 1;
@@ -331,6 +340,8 @@ export const poseAt = (t) => {
     parts: modPartAt(t) ? [modPartAt(t)] : [],
     brake: eased('brake', t, 0.35),
     park: eased('park', t, 0.6),
+    flow: eased('flow', t, 0.5),
+    time: t,
     hubLock: s.hubs === 'LOCK' ? 1 : 0,
     driver: s,
   };
@@ -352,6 +363,7 @@ export const LABELS = {
   steering: ['s:wheel', 's:columnTube', 's:interShaft', 's:gearBox', 's:pitmanArm', 's:dragLink', 's:tieRod', 's:damper', 's:psPump', 's:psReservoir', 's:pressureLine', 's:speedoCable'],
   handbrake: ['h:lever', 'h:cable1', 'h:pulley', 'h:interLever', 'h:equalizer', 'h:cable2', 'h:guideLevers', 'w:RL:handbrake', 'w:RL:drum', 'rearDiff'],
   fluids: ['y:tank', 'y:fillerPipe', 'y:mainTube', 'y:returnTube', 'y:fuelFilter', 'y:filterHose', 'y:radiator', 'y:radCap', 'y:upperHose', 'y:lowerHose', 'y:waterOutlet', 'y:reserveTank', 'engine'],
+  exhaust: ['x:airInlet', 'x:airCleaner', 'x:airHose', 'e:intakeManifold', 'e:exhaustManifold', 'x:frontPipe', 'x:crossover', 'x:muffler', 'x:tailPipe', 'x:hangers', 'x:heatShields'],
 };
 /** name and purpose of a part by its full key: 'w:FL:disc', 'gear:3' or a drivetrain key */
 export const describe = (key) => {
@@ -528,7 +540,7 @@ export function makeConsoleFrame(ui, st) {
       paused: live ? live.paused : false,
       cam,
       cut: live ? live.cut : isExploded(pose) ? 'explode' : pose.glass > 0.5 ? 'glass' : 'solid',
-      overlays: live ? live.overlays : {labels: labelsOn > 0.5 ? 1 : 0, body: pose.body > 0.3 ? 1 : 0, frame: 1, isolate: pose.solo ? 1 : 0, charts: 1, brake: pose.brake > 0.5 ? 1 : 0, park: pose.park > 0.5 ? 1 : 0},
+      overlays: live ? live.overlays : {labels: labelsOn > 0.5 ? 1 : 0, body: pose.body > 0.3 ? 1 : 0, frame: 1, isolate: pose.solo ? 1 : 0, charts: 1, brake: pose.brake > 0.5 ? 1 : 0, park: pose.park > 0.5 ? 1 : 0, flow: pose.flow > 0.5 ? 1 : 0},
       lowBlocked: live ? live.lowBlocked : false,
       scale: live ? live.scale : 1,
       wheel: live ? live.wheel : pose.wheelSel,
