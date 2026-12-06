@@ -1,11 +1,14 @@
-// The LN106's parking brake, part by part (LHD: the lever on the left of the tunnel): the floor lever with its grip,
-// ratchet and release button on a base bracket; cable No.1 down through the floor, over the wire pulley under the
-// floor and rearward along the left rail to the intermediate lever hanging from the rail ahead of the rear axle;
+// The LN106's parking brake, part by part. The control is Toyota's under-dash pull handle (EPC 46104 "handle
+// sub-assy, parking brake control", not a floor lever): a T-grip on a rod that slides rearward in a guide tube
+// bracketed under the dash right of the steering column (LHD), held out by a pawl on the rod's ratchet teeth and
+// released by twisting the grip (plunger pin). Cable No.1 drops from the rod's front end through the floor, wraps
+// the wire pulley under the floor and runs rearward along the left rail to the intermediate lever hanging from the
+// rail ahead of the rear axle;
 // the equalizer on that lever, through which cable No.2 slides; cable No.2 from the left drum's guide support,
 // through the equalizer and under the pinion nose to the right drum's guide support. The levers inside the drums
 // are the wheel ends' (w:RL:handbrake, w:RR:handbrake). Frame: the truck's (+x right, +y up, +z forward,
 // ground y = 0); every part is a group tagged `h:<key>` with a base position and an explode vector; update(st)
-// pulls the lever up with st.park (the intermediate lever follows, the rear drums brake in truck.js) and sets the
+// pulls the handle out with st.park (the intermediate lever follows, the rear drums brake in truck.js) and sets the
 // parts apart with st.explode.
 import * as THREE from 'three';
 import {cylY, cylZ, helixY, ringZ, smoother} from './gearbox.js';
@@ -15,11 +18,11 @@ const Y = new V3(0, 1, 0);
 const Z = new V3(0, 0, 1);
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
-// key, Turkish name, English name; from the lever to the drums
+// key, Turkish name, English name; from the handle to the drums
 export const HANDBRAKE_PARTS = [
-  ['lever', 'El freni kolu, tutamağı ve mandal (kilit) dişlisi', 'Parking brake lever, grip & ratchet'],
-  ['releaseButton', 'Bırakma düğmesi, basma pimi, burcu ve titreşim yayı', 'Release button, plunger pin, bush & anti-rattle spring'],
-  ['leverBracket', 'Kol taban braketi, pivot pimi, cıvataları ve döşeme (bağlam)', 'Lever base bracket, pivot pin, bolts & floor (context)'],
+  ['lever', 'El freni çekme kolu (torpido altı, T tutamak), çubuğu ve kilit dişleri', 'Parking brake pull handle (under the dash, T-grip), rod & ratchet teeth'],
+  ['releaseButton', 'Çevirmeli bırakma: plancer pimi, O-ring burcu ve titreşim yayı', 'Twist release: plunger pin, O-ring bush & anti-rattle spring'],
+  ['leverBracket', 'Kol kılavuz borusu, braketi, cıvataları ve pano alt kenarı (bağlam)', 'Handle guide tube, bracket, bolts & dash lower edge (context)'],
   ['cable1', 'El freni teli No.1: koldan döşemeden geçip makara üzerinden ara kola', 'Parking brake cable No.1: lever through the floor, over the pulley, to the intermediate lever'],
   ['pulley', 'Tel makarası, braketi ve pimi (döşeme altı)', 'Wire pulley, bracket & pin (under the floor)'],
   ['interLever', 'Ara kol, şasi braketi, pimi ve geri getirme yayı', 'Intermediate lever, frame bracket, pin & return spring'],
@@ -81,8 +84,13 @@ export function buildHandbrake({M, HOUSE, add, L}) {
 
   // ============================================================ the geometry that places everything
   const yFloor = 0.58;
-  const PV = new V3(-0.31, 0.65, -0.14); // the lever's pivot, on the floor left of the tunnel
-  const PU = new V3(-0.34, 0.5, 0.08); // the wire pulley's centre, under the floor
+  const HX = -0.16; // the handle's axis: right of the steering column (x -0.45), left of the tunnel's crown
+  const HY = 0.87; // under the dash's lower edge, level with the bottom of the steering wheel rim
+  const ZG = 0.5; // the T-grip at rest (the wheel is at z 0.40); the rod runs forward to ZE
+  const ZE = 0.78; // the rod's front end, where cable No.1 hangs from
+  const PULL = 0.09; // how far the handle comes out when parked
+  const FG = new V3(-0.18, yFloor, 0.72); // the floor grommet cable No.1 drops through
+  const PU = new V3(-0.3, 0.5, 0.6); // the wire pulley's centre, under the floor, bracketed to the left rail
   const RP = 0.028; // its radius
   const T = new V3(-0.37, 0.53, -1.0); // the intermediate lever's pivot, under the left rail ahead of the rear axle
   const E = new V3(-0.357, 0.4, -1.0); // the equalizer: cable No.2 passes here
@@ -90,51 +98,62 @@ export function buildHandbrake({M, HOUSE, add, L}) {
   const GL = new V3(-(L.XR - 0.045), L.TR - 0.11, L.ZR - 0.08); // the cable guides on the backing plates, inner face, low and aft
   const GR = new V3(L.XR - 0.045, L.TR - 0.11, L.ZR - 0.08);
 
-  // ============================================================ the lever on its bracket
+  // ============================================================ the pull handle in its guide tube under the dash
   let levG;
   let btnG;
   {
-    const lb = part('leverBracket', root, [0, -0.3, 0], [PV.x, yFloor + 0.02, PV.z]);
-    place(add(lb, new THREE.BoxGeometry(0.07, 0.004, 0.13), M.kFrame), PV.x, yFloor + 0.002, PV.z + 0.01);
-    for (const sx of [-1, 1]) place(add(lb, new THREE.BoxGeometry(0.004, 0.09, 0.09), M.kFrame), PV.x + sx * 0.016, yFloor + 0.049, PV.z + 0.01);
-    for (const dz of [-0.045, 0.045]) place(add(lb, cylY(0.005, 0.006, 0.005, 6), M.steelDark), PV.x, yFloor + 0.007, PV.z + 0.01 + dz);
-    bar(lb, [PV.x - 0.025, PV.y, PV.z], [PV.x + 0.025, PV.y, PV.z], 0.007, M.steel, 12); // the pivot pin
-    place(add(lb, new THREE.BoxGeometry(0.24, 0.004, 0.56), M.kPanel, false), -0.34, yFloor, -0.04); // the floor beside the tunnel (context)
-    const lv = part('lever', root, [0, 0.35, 0], [PV.x, PV.y + 0.12, PV.z + 0.22]);
-    // the ratchet plate stands still on the bracket; the lever turns about the pivot
-    const rat = add(lv, new THREE.CylinderGeometry(0.042, 0.042, 0.005, 24, 1, false, Math.PI * 0.95, Math.PI * 0.6), M.steelDark);
-    rat.rotation.z = Math.PI / 2;
-    rat.position.set(PV.x + 0.011, PV.y, PV.z);
-    levG = new THREE.Group();
-    levG.position.copy(PV);
+    const lb = part('leverBracket', root, [0.25, 0.3, 0], [HX, 0.97, 0.73]);
+    place(add(lb, cylZ(0.013, 0.1, 0.013, 20), M.steelDark), HX, HY, 0.73); // the guide tube, z 0.68..0.78
+    for (const z of [0.68, 0.78]) place(add(lb, ringZ(0.0095, 0.016, 0.006, 20), M.steel), HX, HY, z); // its mouths
+    place(add(lb, new THREE.BoxGeometry(0.008, 0.012, 0.012), M.steelDark), HX, HY + 0.016, 0.675); // the pawl at the rear mouth
+    for (const z of [0.7, 0.77]) {
+      place(add(lb, new THREE.BoxGeometry(0.004, 0.95 - HY, 0.03), M.kFrame), HX - 0.015, (HY + 0.95) / 2, z); // the straps up to the dash reinforcement
+      place(add(lb, cylY(0.005, 0.006, 0.005, 6), M.steelDark), HX, 0.956, z); // the bolts
+    }
+    place(add(lb, new THREE.BoxGeometry(0.05, 0.004, 0.1), M.kFrame), HX - 0.005, 0.952, 0.735); // the top flange
+    // the dash's lower edge right of the column: see-through context, with an edge frame like the pedals' panels
+    const DX0 = -0.31;
+    const DX1 = -0.01;
+    const DZ0 = 0.49;
+    const DZ1 = 0.75;
+    const DY = 0.955;
+    place(add(lb, new THREE.BoxGeometry(DX1 - DX0, 0.004, DZ1 - DZ0), M.kPanel, false), (DX0 + DX1) / 2, DY, (DZ0 + DZ1) / 2);
+    bar(lb, [DX0, DY, DZ0], [DX1, DY, DZ0], 0.003, M.kFrame);
+    bar(lb, [DX0, DY, DZ1], [DX1, DY, DZ1], 0.003, M.kFrame);
+    bar(lb, [DX0, DY, DZ0], [DX0, DY, DZ1], 0.003, M.kFrame);
+    bar(lb, [DX1, DY, DZ0], [DX1, DY, DZ1], 0.003, M.kFrame);
+
+    const lv = part('lever', root, [0, 0.25, -0.3], [HX, HY + 0.05, 0.6]);
+    levG = new THREE.Group(); // slides in -z when parked
     lv.add(levG);
-    bar(levG, [0, 0, 0], [0, 0.04, 0.3], 0.011, M.steelDark, 12); // the arm forward
-    add(levG, new THREE.SphereGeometry(0.014, 16, 12), M.steelDark); // the boss at the pivot
-    bar(levG, [0, 0, 0], [0, -0.045, -0.03], 0.008, M.steelDark, 10); // the short arm the cable pulls
-    bar(levG, [0, 0.04, 0.3], [0, 0.052, 0.41], 0.016, M.rubber, 16); // the grip
-    const rb = part('releaseButton', root, [0, 0.45, 0.1], [PV.x, PV.y + 0.07, PV.z + 0.43]);
-    btnG = new THREE.Group();
-    btnG.position.copy(PV);
+    bar(levG, [HX, HY, ZG + 0.03], [HX, HY, ZE], 0.007, M.steel, 14); // the rod
+    place(add(levG, cylZ(0.012, 0.045, 0.012, 20), M.gbPlastic), HX, HY, ZG + 0.022); // the grip's neck
+    bar(levG, [HX - 0.045, HY, ZG], [HX + 0.045, HY, ZG], 0.013, M.rubber, 16); // the T-grip
+    for (const dx of [-0.045, 0.045]) place(add(levG, new THREE.SphereGeometry(0.013, 14, 10), M.rubber), HX + dx, HY, ZG);
+    for (let i = 0; i < 7; i++) place(add(levG, new THREE.BoxGeometry(0.006, 0.005, 0.006), M.steelDark), HX, HY + 0.008, 0.56 + i * 0.016); // the ratchet teeth behind the tube
+    const rb = part('releaseButton', root, [0, 0.35, -0.4], [HX, HY + 0.05, 0.46]);
+    btnG = new THREE.Group(); // moves with the rod
     rb.add(btnG);
-    place(add(btnG, new THREE.SphereGeometry(0.01, 16, 12), M.gbPlastic), 0, 0.054, 0.418); // the button
-    bar(btnG, [0, 0.046, 0.4], [0, 0.012, 0.04], 0.003, M.steel, 8); // the plunger pin inside the lever
-    place(add(btnG, cylZ(0.006, 0.012, 0.006, 12), M.brass), 0, 0.014, 0.05); // its bush
-    spring(btnG, [0, 0.03, 0.2], [0, 0.034, 0.24], 0.005, 0.0012, 6); // the anti-rattle spring
+    bar(btnG, [HX, HY, ZG - 0.004], [HX, HY, ZE + 0.03], 0.0025, M.steel, 8); // the plunger pin, through the grip and the rod, out of its front end
+    place(add(btnG, ringZ(0.0028, 0.0085, 0.004, 14), M.rubber), HX, HY, ZE + 0.004); // the O-ring bush at the rod's front end
+    spring(btnG, [HX, HY, ZE + 0.008], [HX, HY, ZE + 0.028], 0.0045, 0.0011, 6); // the anti-rattle spring on the pin
   }
 
   // ============================================================ cable No.1 over the pulley to the intermediate lever
+  let drop;
   {
-    const A1 = [PV.x, PV.y - 0.045, PV.z - 0.03];
-    const c1 = part('cable1', root, [-0.3, 0, 0], [-0.36, 0.47, -0.4]);
-    // bare wire from the lever down through the floor and round the pulley
-    const wire = [A1, [PV.x - 0.005, yFloor + 0.005, -0.1], [PV.x - 0.012, yFloor - 0.01, -0.04], [PU.x, PU.y + RP + 0.012, PU.z - 0.03], [PU.x, PU.y + RP, PU.z], [PU.x, PU.y, PU.z + RP], [PU.x, PU.y - RP, PU.z], [PU.x - 0.008, PU.y - RP - 0.004, PU.z - 0.08]];
+    const c1 = part('cable1', root, [-0.3, 0, 0], [-0.36, 0.47, -0.1]);
+    // the drop from the rod's front end to the floor grommet moves with the handle: a unit bar re-aimed in update
+    drop = bar(c1, [0, 0, 0], [0, 1, 0], 0.0025, M.steel, 6);
+    place(add(c1, ringZ(0.004, 0.012, 0.01, 16), M.rubber), FG.x, FG.y, FG.z).rotation.x = Math.PI / 2; // the floor grommet
+    // bare wire under the floor: down and outboard to the pulley's front, round its underside and rearward
+    const wire = [FG.toArray(), [FG.x - 0.02, FG.y - 0.025, FG.z - 0.02], [PU.x + 0.02, PU.y + 0.03, PU.z + RP + 0.03], [PU.x, PU.y + 0.004, PU.z + RP], [PU.x, PU.y - RP * 0.72, PU.z + RP * 0.72], [PU.x, PU.y - RP, PU.z], [PU.x - 0.005, PU.y - RP - 0.003, PU.z - 0.08]];
     tube(c1, wire, 0.0025, M.steel, 6);
-    place(add(c1, ringZ(0.004, 0.012, 0.01, 16), M.rubber), PV.x - 0.012, yFloor, -0.045).rotation.x = Math.PI / 2; // the floor grommet
     // the sheathed run rearward along the rail, the wire out of its end to the lever's threaded clevis
-    const sheath = [wire[wire.length - 1], [-0.36, 0.46, -0.3], [-0.37, 0.44, -0.6], [-0.37, 0.39, -0.85], [-0.37, 0.345, -0.94]];
+    const sheath = [wire[wire.length - 1], [-0.36, 0.465, 0.3], [-0.36, 0.46, -0.3], [-0.37, 0.44, -0.6], [-0.37, 0.39, -0.85], [-0.37, 0.345, -0.94]];
     tube(c1, sheath, 0.0055, M.kHose);
     bar(c1, [-0.37, 0.345, -0.94], [B.x, B.y, B.z + 0.03], 0.0025, M.steel, 6);
-    for (const z of [-0.3, -0.6, -0.85]) place(add(c1, new THREE.BoxGeometry(0.008, 0.016, 0.01), M.kFrame), -0.378, 0.46 - 0.07 * ((-0.3 - z) / 0.55) - 0.01, z); // clips to the rail
+    for (const [z, y] of [[0.3, 0.455], [0.0, 0.452], [-0.3, 0.45], [-0.6, 0.43], [-0.85, 0.38]]) place(add(c1, new THREE.BoxGeometry(0.008, 0.016, 0.01), M.kFrame), -0.378, y, z); // clips to the rail
     const pu = part('pulley', root, [-0.3, -0.2, 0.2], [PU.x, PU.y, PU.z]);
     const disc = add(pu, new THREE.CylinderGeometry(RP, RP, 0.012, 32), M.steel);
     disc.rotation.z = Math.PI / 2;
@@ -144,7 +163,7 @@ export function buildHandbrake({M, HOUSE, add, L}) {
     groove.position.copy(PU);
     bar(pu, [PU.x - 0.012, PU.y, PU.z], [PU.x - 0.03, PU.y, PU.z], 0.005, M.steel, 10); // the pin
     place(add(pu, new THREE.BoxGeometry(0.004, 0.07, 0.1), M.kFrame), PU.x - 0.016, PU.y + 0.015, PU.z); // the bracket plate
-    place(add(pu, new THREE.BoxGeometry(0.03, 0.02, 0.03), M.kFrame), -L.railX + 0.035 + 0.016, 0.53, PU.z); // to the rail's inner face
+    place(add(pu, new THREE.BoxGeometry(-L.railX + 0.035 - (PU.x - 0.016), 0.02, 0.03), M.kFrame), (-L.railX + 0.035 + PU.x - 0.016) / 2, 0.54, PU.z); // its arm to the rail's inner face
   }
 
   // ============================================================ the intermediate lever, the equalizer and the adjusting nuts
@@ -221,8 +240,13 @@ export function buildHandbrake({M, HOUSE, add, L}) {
       p.g.position.copy(p.base).addScaledVector(tmp, k);
     }
     const park = clamp01(st.park ?? 0);
-    levG.rotation.x = -0.66 * park; // the grip rises 38°
-    btnG.rotation.x = -0.66 * park;
+    levG.position.z = -PULL * park; // the handle comes out toward the driver
+    btnG.position.z = -PULL * park;
+    // the cable's drop follows the rod's front end down to the floor grommet
+    tmp.set(HX, HY, ZE - PULL * park).sub(FG);
+    drop.scale.y = tmp.length();
+    drop.position.copy(FG).addScaledVector(tmp, 0.5);
+    drop.quaternion.setFromUnitVectors(Y, tmp.normalize());
     ilG.rotation.x = -0.14 * park; // the intermediate lever swings its foot forward
     eqG.rotation.x = -0.14 * park;
   };

@@ -1,34 +1,36 @@
 // What every parking brake part is for, Turkish first and English after, keyed h:<key> with the keys of
 // handbrake.js HANDBRAKE_PARTS. The part numbers (pn) are the Toyota EPC listings for the LN106R (3L, 1988-99),
 // group 4601 (parking brake & cable), read on partsouq in December 2026. A pn given as {tr, en} carries a word
-// that needs translating. The lever and cable No.1 rows are the right-hand-drive ones (the catalogue model is RHD);
-// the left-hand-drive numbers were not read. The route (pulley under the floor, intermediate lever ahead of the rear
-// axle, cable No.2 under the pinion nose) is the model's reading of the catalogue, not a measured one.
+// that needs translating. The control is the under-dash pull handle (EPC 46104 "handle sub-assy, parking brake
+// control"); the handle and cable No.1 rows are the right-hand-drive ones (the catalogue model is RHD), the LHD handle
+// 46104-35030 is listed for the same generation's US pickups and not confirmed for the LN106. The route (pulley under
+// the floor, intermediate lever ahead of the rear axle, cable No.2 under the pinion nose) and the handle's exact
+// place right of the column are the model's reading of the catalogue and of owners' descriptions, not measured.
 const v = (tr, en) => ({tr, en});
 export const HB_INFO = {
   'h:lever': {
-    tr: 'El freni kolu tünelin solunda, sürücü koltuğunun yanında döşemeye cıvatalı pivot etrafında döner; yukarı çekildiğinde pivotun altındaki kısa kol tel No.1\'i ileri çeker. Mandal dişlisi koldaki pimle kilitlenir ve kol çekili kalır. PARK düğmesi (tuş N) kolu çeker: arka kampana pabuçları açılır.',
-    en: 'The parking brake lever sits left of the tunnel beside the driver\'s seat and turns about a pivot bolted to the floor; pulled up, the short arm below the pivot draws cable No.1 forward. The ratchet locks with the pin in the lever and holds it up. The PARK button (key N) pulls the lever: the rear drum shoes spread.',
-    pn: v('46110-35230 (sağdan direksiyon)', '46110-35230 (RHD)'),
+    tr: 'El freni torpido altından çekilen T tutamaklı koldur; LN106\'da döşemeye monte kol yoktur. Tutamak direksiyon kolonunun sağında, panonun alt kenarının altındadır: sürücü kolu kendine doğru çeker, çubuk kılavuz borusunda kayar ve üstündeki kilit dişlerine borudaki mandal takılır, kol çekili kalır. Çubuğun ön ucundan tel No.1 döşemeye iner. PARK düğmesi (tuş N) kolu yaklaşık 9 cm çeker: arka kampana pabuçları açılır.',
+    en: 'The parking brake is an under-dash pull handle with a T-grip; the LN106 has no floor-mounted lever. The grip sits right of the steering column under the lower edge of the dash: the driver pulls it rearward, the rod slides in its guide tube and the pawl in the tube catches the ratchet teeth on top of the rod, holding it out. Cable No.1 drops from the rod\'s front end to the floor. The PARK button (key N) pulls the handle about 9 cm: the rear drum shoes spread.',
+    pn: v('46110-35230 (sağdan direksiyon; EPC adı "handle sub-assy, parking brake control") · soldan direksiyon: aynı neslin ABD pikaplarında 46104-35030, LN106 için doğrulanmadı', '46110-35230 (RHD; EPC name "handle sub-assy, parking brake control") · LHD: 46104-35030 on the same generation\'s US pickups, not confirmed for the LN106'),
   },
   'h:releaseButton': {
-    tr: 'Tutamağın ucundaki düğme kolun içinden geçen basma pimine basar; pim mandalı dişliden kaldırır ve kol iner. Burç pimi yataklar, titreşim yayı dişlinin boşta takırdamasını önler.',
-    en: 'The button at the grip\'s end presses the plunger pin running inside the lever; the pin lifts the pawl off the ratchet and the lever comes down. The bush bears the pin, the anti-rattle spring keeps the pawl from chattering when released.',
-    pn: v('pim 46114-20010 · burç 90386-11195 · titreşim yayı 46144-30020', 'pin 46114-20010 · bush 90386-11195 · anti-rattle 46144-30020'),
+    tr: 'Bırakmak için tutamak hafifçe çekilip çevrilir: tutamağa bağlı plancer pimi çubuğun içinde döner ve mandalı dişlerden kaldırır, çubuk içeri kayar. O-ring burcu pimi çubuğun ön ucunda yataklar, titreşim yayı pimi mandala doğru bastırır ki boşta takırdamasın.',
+    en: 'To release, the grip is pulled slightly and twisted: the plunger pin fixed to the grip turns inside the rod and lifts the pawl off the teeth, and the rod slides home. The O-ring bush bears the pin at the rod\'s front end; the anti-rattle spring loads the pin toward the pawl so it does not chatter.',
+    pn: v('pim 46114-20010 · O-ring burç 90386-11195 · titreşim yayı 46144-30020', 'pin 46114-20010 · O-ring bush 90386-11195 · anti-rattle 46144-30020'),
   },
   'h:leverBracket': {
-    tr: 'Taban braketi kolun pivot pimini ve mandal dişlisini taşır, döşemeye cıvatalıdır. Yanındaki saydam döşeme parçası bağlam içindir: kabin döşemesi bu yükseklikte, tünelin solundadır.',
-    en: 'The base bracket carries the lever\'s pivot pin and the ratchet plate and bolts to the floor. The see-through floor patch beside it is context: the cab floor at this height, left of the tunnel.',
-    pn: v('kol komplesinin parçası (46110) · döşeme 5810 grubu okunmadı', 'part of the lever assy (46110) · floor group 5810 not read'),
+    tr: 'Kolun kılavuz borusu ve braketi gösterge paneli takviyesine, torpido altına cıvatalıdır; boru çubuğu taşır ve mandalı içinde tutar. Saydam plaka bağlam içindir: panonun alt kenarı, kolonun sağında. Braket kol komplesinin parçasıdır, EPC ayrı numara vermez.',
+    en: 'The handle\'s guide tube and bracket bolt to the instrument panel reinforcement under the dash; the tube carries the rod and houses the pawl. The see-through plate is context: the lower edge of the dash, right of the column. The bracket is part of the handle assembly; the EPC gives it no separate number.',
+    pn: v('kol komplesinin parçası (46104) · pano 5530 grubu okunmadı', 'part of the handle assy (46104) · dash group 5530 not read'),
   },
   'h:cable1': {
-    tr: 'Tel No.1 kolun kısa kolundan döşemedeki lastikten geçer, döşeme altındaki makaranın üzerinden dönüp sol şasi kuşağı boyunca geriye, ara kolun alt ucuna gider; orada dişli ucu ayar somunlarıyla tutulur. Kol çekilince bu tel ara kolu öne çeker.',
-    en: 'Cable No.1 leaves the lever\'s short arm through a grommet in the floor, turns over the pulley under the floor and runs rearward along the left rail to the foot of the intermediate lever, where its threaded end is held by the adjusting nuts. Pulling the lever draws the intermediate lever forward with it.',
+    tr: 'Tel No.1 çekme çubuğunun ön ucundan neredeyse dik aşağı iner, döşemedeki lastikten geçer, döşeme altındaki makaranın önünden dolanıp geriye döner ve sol şasi kuşağı boyunca ara kolun alt ucuna gider; orada dişli ucu ayar somunlarıyla tutulur. Kol çekilince bu tel ara kolu öne çeker.',
+    en: 'Cable No.1 drops almost vertically from the front end of the pull rod, passes through a grommet in the floor, wraps the front of the pulley under the floor and turns rearward along the left rail to the foot of the intermediate lever, where its threaded end is held by the adjusting nuts. Pulling the handle draws the intermediate lever forward with it.',
     pn: v('46410-35460 (sağdan direksiyon)', '46410-35460 (RHD)'),
   },
   'h:pulley': {
-    tr: 'Makara teli kolun önünden aşağı inip geriye dönerken 180° çevirir; sürtünmeyi azaltır. Braketi döşeme altına ve şasiye bağlıdır, pimi makarayı yataklar.',
-    en: 'The pulley turns the cable through 180° as it comes down ahead of the lever and heads rearward, keeping friction low. Its bracket mounts under the floor against the frame; the pin bears the pulley.',
+    tr: 'Makara teli dikeyden yataya, 90° çevirir: kolun altından inen tel makaranın önünden dolanıp kuşak boyunca geriye gider; sürtünme düşük kalır. Braketi sol kuşağın iç yüzüne bağlıdır, pimi makarayı yataklar.',
+    en: 'The pulley turns the cable from vertical to horizontal, through 90°: the wire coming down from the handle wraps the pulley\'s front and heads rearward along the rail, keeping friction low. Its bracket mounts on the left rail\'s inner face; the pin bears the pulley.',
     pn: v('makara 46471-20010 · braket 46473-35020 · pim 90240-08070', 'pulley 46471-20010 · bracket 46473-35020 · pin 90240-08070'),
   },
   'h:interLever': {

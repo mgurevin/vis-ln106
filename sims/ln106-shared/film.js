@@ -245,7 +245,7 @@ const VIEW_FN_MODEL = {
   rearAxle: (u) => ({tx: 0.0, ty: 0.4, tz: -1.3, az: 32 + 2.5 * u, el: 18, d: 2.5, sx: 0, sy: 10}),
   frontAxle: (u) => ({tx: 0.1, ty: 0.42, tz: 1.4, az: 212 + 2.5 * u, el: 21, d: 3.1, sx: 0, sy: 10}),
   steering: (u) => ({tx: -0.3, ty: 0.72, tz: 1.15, az: -52 + 2.5 * u, el: 22, d: 3.0, sx: 0, sy: 10}), // from the left front, above: wheel, column, gear, linkage and the pump side
-  handbrake: (u) => ({tx: -0.3, ty: 0.48, tz: -0.75, az: -128 + 2.5 * u, el: 24, d: 3.3, sx: 0, sy: 10}), // from the left rear, above: the lever, the cables along the rail, the drums
+  handbrake: (u) => ({tx: -0.25, ty: 0.58, tz: -0.4, az: -122 + 2.5 * u, el: 22, d: 3.7, sx: 0, sy: 8}), // from the left rear, above: the pull handle under the dash, the cable along the rail, the drums
   fluids: (u) => ({tx: -0.1, ty: 0.62, tz: 0.5, az: -62 + 2 * u, el: 17, d: 5.4, sx: 0, sy: 10}), // the whole left flank: tank and lines to the filter, radiator and hoses
   // a wheel end from ahead (front) or behind (rear), the axis running across the screen so the exploded stack reads
   wheel: (u, sel = 'FL') => {
