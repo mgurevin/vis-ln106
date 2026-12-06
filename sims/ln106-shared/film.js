@@ -10,9 +10,24 @@ import {L} from './truck.js';
 import {WHEEL_PARTS} from './wheelend.js';
 import {GEARBOX_PARTS} from './gearbox.js';
 import {TRANSFER_PARTS} from './transfer.js';
+import {CLUTCH_PARTS} from './clutch.js';
+import {PROP_PARTS} from './propshaft.js';
+import {AXLE_PARTS} from './axle.js';
 import {EXTRA_NAMES, frontOf, INFO} from './parts-info.js';
 import {ps, tx} from './i18n.js';
 
+// the part-by-part modules: key prefix, rows, the film's explode event and the pose field it drives
+export const MODS = {
+  clutch: {pre: 'c:', list: CLUTCH_PARTS, ev: 'cexplode', pose: 'clExplode'},
+  gearbox: {pre: 'g:', list: GEARBOX_PARTS, ev: 'gexplode', pose: 'gbExplode'},
+  transfer: {pre: 't:', list: TRANSFER_PARTS, ev: 'texplode', pose: 'tcExplode'},
+  props: {pre: 'p:', list: PROP_PARTS, ev: 'pexplode', pose: 'psExplode'},
+  rearAxle: {pre: 'r:', list: AXLE_PARTS.rear, ev: 'rexplode', pose: 'raExplode'},
+  frontAxle: {pre: 'f:', list: AXLE_PARTS.front, ev: 'fexplode', pose: 'faExplode'},
+};
+export const MOD_BY_PRE = Object.fromEntries(Object.entries(MODS).map(([view, m]) => [m.pre, {...m, view}]));
+/** is anything set apart in this pose: the truck, a wheel end or one of the modules */
+export const isExploded = (pose) => pose.explode > 0.5 || pose.wheelExplode > 0.5 || Object.values(MODS).some((m) => pose[m.pose] > 0.5);
 export const DURATION = 42; // the drive cycle (30 s) then the truck stands while the wheel ends come apart
 export const DEFAULTS = {duration: DURATION, fps: 60, theme: 'light', hud: {enabled: false, title: 'ln106', subtitle: ''}, director: {enabled: false}, watermark: ''};
 export const D2R = Math.PI / 180;
@@ -24,33 +39,51 @@ export const ss = (a, b, t) => smoother((t - a) / (b - a));
 
 // ------------------------------------------------------------ the operator's script
 // view: a camera; glass: housings to glass on/off; solo: a subsystem isolated (null clears); body: the ghost body;
-// labels: the callouts; flow: the power-path glow; explode: the set apart
+// labels: the callouts; explode: the whole truck set apart; <x>explode: one module's own set-apart (MODS); mpart: the
+// lit module part by full key (null clears); wheel / wexplode / part: the wheel ends'
 export const SCRIPT = [
   {t: 0, view: 'hero', body: 1, labels: 1},
   {t: 2.6, view: 'clutch', glass: 1},
-  {t: 3.4, solo: ['engine', 'clutch']},
-  {t: 6.2, view: 'gearbox', solo: ['gearbox']},
+  {t: 3.2, solo: ['engine', 'clutch']},
+  {t: 3.8, cexplode: 1},
+  {t: 4.3, mpart: 'c:facings'},
+  {t: 5.0, mpart: 'c:fork'},
+  {t: 5.6, cexplode: 0, mpart: 'c:pedal'},
+  {t: 6.2, view: 'gearbox', solo: ['gearbox'], mpart: null},
   {t: 8.0, gexplode: 1},
-  {t: 8.5, gpart: 'g:sleeve34'},
-  {t: 9.3, gpart: 'g:counter'},
-  {t: 10.1, gexplode: 0, gpart: 'g:lever'},
-  {t: 11.4, view: 'transfer', solo: ['transfer'], gpart: null},
+  {t: 8.5, mpart: 'g:sleeve34'},
+  {t: 9.3, mpart: 'g:counter'},
+  {t: 10.1, gexplode: 0, mpart: 'g:lever'},
+  {t: 11.4, view: 'transfer', solo: ['transfer'], mpart: null},
   {t: 12.0, texplode: 1},
-  {t: 12.4, tpart: 't:hlSleeve'},
-  {t: 13.1, tpart: 't:idlerGear'},
-  {t: 13.7, texplode: 0, tpart: 't:lever'},
-  {t: 14.2, view: 'rearAxle', solo: ['rearAxle', 'rearProp'], tpart: null},
-  {t: 17.6, view: 'under', solo: null},
-  {t: 20.4, view: 'frontAxle', solo: ['frontAxle', 'frontProp', 'w:FL', 'w:FR']},
-  {t: 23.0, view: 'wheel', wheel: 'FL', solo: ['w:FL'], glass: 0},
-  {t: 24.2, wexplode: 1},
-  {t: 25.2, part: 'pads', brake: 1},
-  {t: 26.4, part: 'disc', brake: 0},
-  {t: 27.2, part: 'bearingIn'},
-  {t: 28.0, part: 'lockRing'},
-  {t: 28.8, part: 'birfield'},
-  {t: 29.8, view: 'wheel', wheel: 'RR', solo: ['w:RR'], part: null, wexplode: 0},
-  {t: 31.0, wexplode: 1},
+  {t: 12.4, mpart: 't:hlSleeve'},
+  {t: 13.1, mpart: 't:idlerGear'},
+  {t: 13.7, texplode: 0, mpart: 't:lever'},
+  {t: 14.2, view: 'rearAxle', solo: ['rearAxle', 'rearProp'], mpart: null},
+  {t: 14.8, rexplode: 1},
+  {t: 15.3, mpart: 'r:pinion'},
+  {t: 16.0, mpart: 'r:spiderGears'},
+  {t: 16.5, rexplode: 0, mpart: 'r:carrier'},
+  {t: 17.0, view: 'props', solo: ['rearProp', 'frontProp'], mpart: null},
+  {t: 17.5, pexplode: 1},
+  {t: 17.9, mpart: 'p:cbBearing'},
+  {t: 18.5, mpart: 'p:sleeveYoke'},
+  {t: 19.0, pexplode: 0, mpart: null},
+  {t: 19.3, view: 'under', solo: null},
+  {t: 21.2, view: 'frontAxle', solo: ['frontAxle', 'frontProp', 'w:FL', 'w:FR']},
+  {t: 21.8, fexplode: 1},
+  {t: 22.2, mpart: 'f:ring'},
+  {t: 22.9, mpart: 'f:shaftL'},
+  {t: 23.5, fexplode: 0, mpart: null},
+  {t: 24.0, view: 'wheel', wheel: 'FL', solo: ['w:FL'], glass: 0},
+  {t: 25.0, wexplode: 1},
+  {t: 25.8, part: 'pads', brake: 1},
+  {t: 26.8, part: 'disc', brake: 0},
+  {t: 27.6, part: 'bearingIn'},
+  {t: 28.4, part: 'lockRing'},
+  {t: 29.2, part: 'birfield'},
+  {t: 30.2, view: 'wheel', wheel: 'RR', solo: ['w:RR'], part: null, wexplode: 0},
+  {t: 31.2, wexplode: 1},
   {t: 32.0, part: 'shoes', brake: 1},
   {t: 33.2, part: 'cylinder', brake: 0},
   {t: 34.0, part: 'bearing'},
@@ -59,7 +92,7 @@ export const SCRIPT = [
   {t: 39.0, view: 'hero', explode: 0, glass: 0},
 ];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'rearAxle', 'frontAxle', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
@@ -127,6 +160,7 @@ export const VIEW_SOLO = {
   clutch: ['engine', 'clutch'],
   gearbox: ['gearbox'],
   transfer: ['transfer'],
+  props: ['rearProp', 'frontProp'],
   rearAxle: ['rearAxle', 'rearProp'],
   frontAxle: ['frontAxle', 'frontProp', 'w:FL', 'w:FR'],
 };
@@ -140,8 +174,7 @@ const lastSet = (key, t, def) => {
 const lastAt = (key, t) => flips(key).filter((x) => x.t <= t).pop()?.t ?? -9;
 export const wheelAt = (t) => lastSet('wheel', t, 'FL');
 export const partAt = (t) => lastSet('part', t, null);
-export const gbPartAt = (t) => lastSet('gpart', t, null);
-export const tcPartAt = (t) => lastSet('tpart', t, null);
+export const modPartAt = (t) => lastSet('mpart', t, null); // the lit module part, full key ('g:lever')
 /** an eased 0..1 for an on/off key, from its last flip */
 export const eased = (key, t, dur = 0.8, def = 0) => {
   const on = lastSet(key, t, def);
@@ -168,9 +201,10 @@ export const VIEW_FN = {
   side: (u) => ({tx: 0, ty: 0.5, tz: -0.1, az: 90 - 1.5 * u, el: 7 + 0.4 * u, d: 7.6, sx: 0, sy: 10}),
   under: (u) => ({tx: 0, ty: 0.45, tz: -0.1, az: 60 - 3 * u, el: -21, d: 6.2, sx: 0, sy: 0}),
   engine: (u) => ({tx: 0.0, ty: 0.72, tz: 1.3, az: 62 + 2.5 * u, el: 20, d: 2.6, sx: 0, sy: 10}),
-  clutch: (u) => ({tx: 0.0, ty: 0.6, tz: 0.9, az: 74 + 2.5 * u, el: 22, d: 1.75, sx: 0, sy: 10}),
+  clutch: (u) => ({tx: -0.1, ty: 0.62, tz: 0.86, az: -112 + 2.5 * u, el: 14, d: 2.3, sx: 0, sy: 10}), // from the left and behind: the housing flank, release cylinder, line and pedal
   gearbox: (u) => ({tx: 0.0, ty: 0.76, tz: 0.4, az: 80 + 2 * u, el: 16, d: 2.55, sx: 0, sy: 12}), // the lever and knob in frame
   transfer: (u) => ({tx: 0.02, ty: 0.74, tz: -0.04, az: 118 + 2 * u, el: 18, d: 2.35, sx: 0, sy: 12}), // the lever and knob in frame
+  props: (u) => ({tx: 0.1, ty: 0.42, tz: 0.0, az: 58 + 2 * u, el: 10, d: 4.4, sx: 0, sy: 8}), // both shafts, transfer to axles
   rearAxle: (u) => ({tx: 0.0, ty: 0.4, tz: -1.3, az: 32 + 2.5 * u, el: 18, d: 2.5, sx: 0, sy: 10}),
   frontAxle: (u) => ({tx: 0.1, ty: 0.42, tz: 1.4, az: 212 + 2.5 * u, el: 21, d: 3.1, sx: 0, sy: 10}),
   // a wheel end from ahead (front) or behind (rear), the axis running across the screen so the exploded stack reads
@@ -184,7 +218,7 @@ export const VIEW_FN = {
 };
 export const soloFor = (view, sel = 'FL') => (view === 'wheel' ? [`w:${sel}`] : VIEW_SOLO[view] ?? null);
 /** close views look inside: the ghost body and the frame step back so the rails do not cross the mechanism */
-export const CLOSE = new Set(['engine', 'clutch', 'gearbox', 'transfer', 'rearAxle', 'frontAxle', 'wheel']);
+export const CLOSE = new Set(['engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel']);
 const VIEWS = SCRIPT.filter((e) => e.view).map((e) => [e.t, e.view]);
 export const blend = (a, b, k, backOff = true) => {
   const o = {};
@@ -234,11 +268,9 @@ export const poseAt = (t) => {
     wheelSel: wheelAt(t),
     wheelExplode: eased('wexplode', t, 1.0),
     wheelPart: partAt(t),
-    gbExplode: eased('gexplode', t, 1.0),
-    gbPart: gbPartAt(t),
-    tcExplode: eased('texplode', t, 1.0),
-    tcPart: tcPartAt(t),
-    parts: gbPartAt(t) ? [gbPartAt(t)] : tcPartAt(t) ? [tcPartAt(t)] : [],
+    ...Object.fromEntries(Object.values(MODS).map((m) => [m.pose, eased(m.ev, t, 1.0)])),
+    modPart: modPartAt(t),
+    parts: modPartAt(t) ? [modPartAt(t)] : [],
     brake: eased('brake', t, 0.35),
     hubLock: s.hubs === 'LOCK' ? 1 : 0,
     driver: s,
@@ -248,14 +280,15 @@ export const poseAt = (t) => {
 // ------------------------------------------------------------ labels: which parts each view names
 export const LABELS = {
   hero: ['engine', 'gearbox', 'transfer', 'rearProp', 'rearDiff', 'frontProp', 'frontDiff', 'tyre', 'leaf', 'frame'],
-  side: ['engine', 'clutch', 'gearbox', 'transfer', 'rearProp', 'centreBearing', 'rearDiff', 'frontProp', 'frontDiff', 'leaf'],
-  under: ['rearProp', 'centreBearing', 'frontProp', 'rearDiff', 'frontDiff', 'transfer', 'housing', 'fHousing', 'slip', 'ujoint'],
-  engine: ['engine', 'crank', 'piston', 'flywheel', 'gearbox'],
-  clutch: ['flywheel', 'clutch', 'pressure', 'g:input', 'crank', 'release'],
+  side: ['engine', 'clutch', 'gearbox', 'transfer', 'rearProp', 'p:cbBearing', 'rearDiff', 'frontProp', 'frontDiff', 'leaf'],
+  under: ['rearProp', 'p:cbBearing', 'frontProp', 'rearDiff', 'frontDiff', 'transfer', 'r:housing', 'f:housing', 'p:sleeveYoke', 'p:uj3'],
+  engine: ['engine', 'crank', 'piston', 'c:flywheel', 'gearbox'],
+  clutch: ['c:flywheel', 'c:facings', 'c:pressurePlate', 'c:releaseBearing', 'c:fork', 'g:input', 'c:releaseCylinder', 'c:masterCylinder', 'c:pedal'],
   gearbox: ['g:input', 'g:counter', 'g:main', 'g:sleeve34', 'g:fork34', 'g:lever', 'g:knob', 'g:case', 'g:adapter', 'transfer'],
   transfer: ['t:inputGear', 't:counterGear', 't:lowGear', 't:hlSleeve', 't:fwSleeve', 't:idlerGear', 't:frontFlange', 't:rearFlange', 't:lever', 't:knob', 'frontProp', 'rearProp'],
-  rearAxle: ['rearDiff', 'ring', 'pinion', 'spider', 'sideGear', 'axle', 'housing', 'leaf', 'ujoint', 'slip', 'centreBearing'],
-  frontAxle: ['frontDiff', 'cv', 'cvShaft', 'knuckle', 'hub', 'fHousing', 'frontProp', 'tyre'],
+  props: ['p:rFlangeYoke1', 'p:uj1', 'p:iShaft', 'p:cbBearing', 'p:cbFlange', 'p:sleeveYoke', 'p:rShaft', 'p:uj3', 'p:fSleeveYoke', 'p:fShaft', 'p:fGuard', 'transfer'],
+  rearAxle: ['rearDiff', 'r:ring', 'r:pinion', 'r:spiderGears', 'r:sideGears', 'r:carrier', 'r:housing', 'leaf', 'p:uj3', 'p:sleeveYoke', 'p:cbBearing'],
+  frontAxle: ['frontDiff', 'f:ring', 'f:pinion', 'f:shaftL', 'cv', 'knuckle', 'hub', 'f:housing', 'frontProp', 'tyre'],
 };
 /** name and purpose of a part by its full key: 'w:FL:disc', 'gear:3' or a drivetrain key */
 export const describe = (key) => {
@@ -269,18 +302,12 @@ export const describe = (key) => {
     if (!row) return null;
     nm = {tr: row[1], en: row[2]};
     info = INFO[`${kind}:${k}`] || {};
-  } else if (key.startsWith('g:')) {
+  } else if (key[1] === ':' && MOD_BY_PRE[key.slice(0, 2)]) {
     const k = key.slice(2);
-    const row = GEARBOX_PARTS.find((r) => r[0] === k);
+    const row = MOD_BY_PRE[key.slice(0, 2)].list.find((r) => r[0] === k);
     if (!row) return null;
     nm = {tr: row[1], en: row[2]};
-    info = INFO[`g:${k}`] || {};
-  } else if (key.startsWith('t:')) {
-    const k = key.slice(2);
-    const row = TRANSFER_PARTS.find((r) => r[0] === k);
-    if (!row) return null;
-    nm = {tr: row[1], en: row[2]};
-    info = INFO[`t:${k}`] || {};
+    info = INFO[key] || {};
   } else if (key.startsWith('gear:')) {
     const g = key.slice(5);
     nm = {tr: g === 'R' ? 'Geri vites dişlisi' : `${g}. vites dişlisi`, en: g === 'R' ? 'Reverse gear' : `${g}${g === '1' ? 'st' : g === '2' ? 'nd' : g === '3' ? 'rd' : 'th'} gear`};
@@ -304,16 +331,15 @@ export const describe = (key) => {
   return {key, name: n.p, sub: n.s, p: d.p, s: d.s, tr: info.tr, en: info.en, pn};
 };
 /** the full key of the film's lit wheel part, or the live page's own */
-export const fullPart = (pose, live) => (live ? live.part : pose.gbPart ? pose.gbPart : pose.tcPart ? pose.tcPart : pose.wheelPart ? `w:${pose.wheelSel}:${pose.wheelPart}` : null);
+export const fullPart = (pose, live) => (live ? live.part : pose.modPart ? pose.modPart : pose.wheelPart ? `w:${pose.wheelSel}:${pose.wheelPart}` : null);
 
 const WHEEL_LABELS = {
   front: ['tyre', 'hub', 'disc', 'caliper', 'lockBody', 'knuckle', 'birfield', 'bearingIn'],
   rear: ['tyre', 'drum', 'shoes', 'cylinder', 'axleShaft', 'bearing', 'backing', 'flange'],
 };
-const GB_NAMES = Object.fromEntries(GEARBOX_PARTS.map(([k, tr, en]) => [`g:${k}`, {tr, en}]));
-const TC_NAMES = Object.fromEntries(TRANSFER_PARTS.map(([k, tr, en]) => [`t:${k}`, {tr, en}]));
+const MOD_NAMES = Object.fromEntries(Object.values(MODS).flatMap((m) => m.list.map(([k, tr, en]) => [`${m.pre}${k}`, {tr, en}])));
 export function makeLabels(st) {
-  const ALL_NAMES = {...PARTS, ...EXTRA_NAMES, ...GB_NAMES, ...TC_NAMES};
+  const ALL_NAMES = {...PARTS, ...EXTRA_NAMES, ...MOD_NAMES};
   return (view, o, ctx = {}) => {
     if (o < 0.02) return [];
     let keys = LABELS[view] || [];
@@ -372,15 +398,10 @@ export function makeCursor(ui) {
     if (e.wheel !== undefined) out.push({t: e.t + dt, spot: ui.spots[e.wheel]}), (dt += 0.4);
     if (e.wexplode !== undefined) out.push({t: e.t + dt, spot: ui.spots.explode}), (dt += 0.4);
     if (e.brake !== undefined) out.push({t: e.t + dt, spot: ui.spots.brake}), (dt += 0.4);
-    if (e.gexplode !== undefined) out.push({t: e.t + dt, spot: ui.spots.explode}), (dt += 0.4);
-    if (e.gpart) {
-      ui.buildParts('gearbox');
-      out.push({t: e.t + dt, spot: ui.partSpot(e.gpart.slice(2))});
-    }
-    if (e.texplode !== undefined) out.push({t: e.t + dt, spot: ui.spots.explode}), (dt += 0.4);
-    if (e.tpart) {
-      ui.buildParts('transfer');
-      out.push({t: e.t + dt, spot: ui.partSpot(e.tpart.slice(2))});
+    for (const m of Object.values(MODS)) if (e[m.ev] !== undefined) out.push({t: e.t + dt, spot: ui.spots.explode}), (dt += 0.4);
+    if (e.mpart && MOD_BY_PRE[e.mpart.slice(0, 2)]) {
+      ui.buildParts(MOD_BY_PRE[e.mpart.slice(0, 2)].view);
+      out.push({t: e.t + dt, spot: ui.partSpot(e.mpart.slice(2))});
     }
     if (e.part) out.push({t: e.t + dt, spot: ui.partSpot(e.part), part: e.part, wheel: wheelAt(e.t)});
     return out;
@@ -442,13 +463,13 @@ export function makeConsoleFrame(ui, st) {
       playK: live ? live.playK : 0.33,
       paused: live ? live.paused : false,
       cam,
-      cut: live ? live.cut : pose.explode > 0.5 || pose.wheelExplode > 0.5 || pose.gbExplode > 0.5 || pose.tcExplode > 0.5 ? 'explode' : pose.glass > 0.5 ? 'glass' : 'solid',
+      cut: live ? live.cut : isExploded(pose) ? 'explode' : pose.glass > 0.5 ? 'glass' : 'solid',
       overlays: live ? live.overlays : {labels: labelsOn > 0.5 ? 1 : 0, body: pose.body > 0.3 ? 1 : 0, frame: 1, isolate: pose.solo ? 1 : 0, charts: 1, brake: pose.brake > 0.5 ? 1 : 0},
       lowBlocked: live ? live.lowBlocked : false,
       scale: live ? live.scale : 1,
       wheel: live ? live.wheel : pose.wheelSel,
-      part: live ? live.litShort : pose.gbPart ? pose.gbPart.slice(2) : pose.tcPart ? pose.tcPart.slice(2) : pose.wheelPart,
-      parts: live ? live.parts : pose.gbPart ? [pose.gbPart.slice(2)] : pose.tcPart ? [pose.tcPart.slice(2)] : pose.wheelPart ? [pose.wheelPart] : [],
+      part: live ? live.litShort : pose.modPart ? pose.modPart.slice(2) : pose.wheelPart,
+      parts: live ? live.parts : pose.modPart ? [pose.modPart.slice(2)] : pose.wheelPart ? [pose.wheelPart] : [],
       selected: live ? live.selected : fullPart(pose, null) ? [describe(fullPart(pose, null))].filter(Boolean) : [],
       live: !!live,
       info: describe(fullPart(pose, live)),

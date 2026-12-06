@@ -1,16 +1,18 @@
 // The LN106's drivetrain, built from code in metres in the look of a clean study model: the 3L four-cylinder with its
-// crank, rods and pistons in glass liners, the flywheel and clutch in a bellhousing, the G52 gearbox with every gear
-// pair on its countershaft and mainshaft and three synchroniser sleeves, the RF1A transfer case with its high/low
-// sleeve, low gear train and the 4WD sleeve feeding a gear train to the front output, a two-piece rear propshaft
-// with a centre bearing and universal joints, the banjo rear axle with ring, pinion, differential case, spider gears
-// and axle shafts, the front propshaft, the offset front differential with CV driveshafts and locking hubs, four
-// 205R16 wheels, the ladder frame, torsion bars and leaf springs, and a ghost body. update(st) poses everything from
-// the frame's angles and modes. Vehicle frame: x right (passenger side, LHD), y up, z forward; ground at y = 0.
+// crank, rods and pistons in glass liners, the clutch part by part from the flywheel to the pedal (clutch.js), the G52
+// gearbox part by part (gearbox.js), the RF1A transfer case part by part (transfer.js), the two-piece rear propshaft
+// with its centre bearing and the front propshaft part by part (propshaft.js), the rear and front 8-inch third members
+// in their banjo housings part by part with the front inner shafts (axle.js), four wheel ends part by part
+// (wheelend.js), the ladder frame, tie rod and leaf springs, and a ghost body. update(st) poses everything from the
+// frame's angles and modes. Vehicle frame: x right (passenger side, LHD), y up, z forward; ground at y = 0.
 import * as THREE from 'three';
 import {SPEC} from './kin.js';
 import {buildWheelEnd} from './wheelend.js';
 import {buildGearbox} from './gearbox.js';
 import {buildTransfer} from './transfer.js';
+import {buildClutch} from './clutch.js';
+import {buildPropshafts} from './propshaft.js';
+import {buildAxle} from './axle.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -34,15 +36,15 @@ export const L = {
   bellRear: 0.72,
   boxRear: 0.12,
   tcRear: -0.22,
-  cbZ: -0.74, // centre bearing
-  cbY: 0.52,
-  rearPinionY: 0.371 - 0.03, // hypoid offset below the ring gear centre
-  rearFlangeZ: -1.33,
+  cbZ: -0.66, // centre bearing, under the crossmember there
+  cbY: 0.485, // on the line from the transfer flange to the pinion flange: both joints at the same angle
+  rearPinionY: SPEC.tyre.r - 0.03, // hypoid offset below the ring gear centre
+  rearFlangeZ: -SPEC.wheelbase / 2 + 0.3, // the rear pinion's companion flange face
   // the front output drops on the right (passenger side, LHD), where the front axle's differential sits
   fOut: {x: 0.17, y: 0.5, z: -0.26}, // front output flange
   fDiff: {x: 0.2, y: SPEC.tyre.r, z: SPEC.wheelbase / 2}, // front differential centre, on the axle line
   fPinionY: SPEC.tyre.r - 0.03,
-  fFlangeZ: SPEC.wheelbase / 2 - 0.21,
+  fFlangeZ: SPEC.wheelbase / 2 - 0.3, // the front pinion's companion flange face (the pinion points rearward)
   tcCounter: {x: -0.06, y: 0.555},
 };
 const GB = SPEC.gearbox;
@@ -91,47 +93,6 @@ function gearGeo(teeth, rPitch, width, holeR = 0, helix = 0, bevel = 0.0012) {
   }
   g.computeVertexNormals();
   return g;
-}
-// a ring (crown) gear: a flat ring with its teeth standing out of one face, the way a bevel ring reads face on
-function ringGearGeo(teeth, rPitch, width, depth) {
-  const g = new THREE.Group();
-  return {geo: new THREE.CylinderGeometry(rPitch - 0.004, rPitch - 0.004, width, 72), teethGeo: (() => {
-    const geos = [];
-    const m = (2 * rPitch) / teeth;
-    for (let i = 0; i < teeth; i++) {
-      const a = (i / teeth) * TAU;
-      const b = new THREE.BoxGeometry(m * 0.55, depth, 0.02);
-      b.translate(0, 0, 0);
-      b.rotateX(0);
-      const mat = new THREE.Matrix4().makeRotationY(a).multiply(new THREE.Matrix4().makeTranslation(0, width / 2 + depth / 2, rPitch - 0.011));
-      b.applyMatrix4(mat);
-      geos.push(b);
-    }
-    return mergeGeos(geos);
-  })(), g};
-}
-function mergeGeos(geos) {
-  // merge non-indexed box geometries by concatenating attributes
-  let n = 0;
-  for (const g of geos) n += g.attributes.position.count;
-  const pos = new Float32Array(n * 3);
-  const nor = new Float32Array(n * 3);
-  let o = 0;
-  const idx = [];
-  for (const g of geos) {
-    const p = g.attributes.position.array;
-    const nn = g.attributes.normal.array;
-    pos.set(p, o * 3);
-    nor.set(nn, o * 3);
-    const gi = g.index.array;
-    for (let i = 0; i < gi.length; i++) idx.push(gi[i] + o);
-    o += g.attributes.position.count;
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  out.setIndex(idx);
-  return out;
 }
 const lathe = (prof, seg = 48) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg);
 // a leaf spring pack: a cambered band in the y-z plane (its eyes `camber` above the centre), `width` across x
@@ -230,7 +191,7 @@ export function buildTruck() {
       const r = add(frame, new THREE.BoxGeometry(0.07, 0.15, railLen), M.frame);
       r.position.set(sx * L.railX, L.railY, -0.2);
     }
-    for (const [z, y] of [[2.0, 0.59], [0.95, 0.5], [-0.32, 0.46], [L.cbZ, 0.53], [-1.1, 0.59], [-1.9, 0.59], [-2.42, 0.59]]) {
+    for (const [z, y] of [[2.0, 0.59], [0.95, 0.5], [-0.32, 0.46], [L.cbZ, 0.59], [-1.1, 0.59], [-1.9, 0.59], [-2.42, 0.59]]) {
       const c = add(frame, new THREE.BoxGeometry(2 * L.railX - 0.06, 0.06, 0.07), M.frame);
       c.position.set(0, y, z);
     }
@@ -349,65 +310,19 @@ export function buildTruck() {
     anchor(engine, 'piston', 0.0, deck - 0.03, cylZ[0]);
   }
 
-  // ============================================================ clutch and bellhousing
+  // ============================================================ clutch and housing (clutch.js: every part, flywheel to pedal)
   const clutch = (S.clutch = new THREE.Group());
   root.add(clutch);
-  {
-    const bell = add(clutch, new THREE.CylinderGeometry(0.12, 0.21, L.blockRear - L.bellRear, 40, 1, true), HOUSE.bell);
-    bell.rotation.x = Math.PI / 2;
-    bell.position.set(0, L.crankY, (L.blockRear + L.bellRear) / 2);
-    bell.material.side = THREE.DoubleSide;
-    const fly = new THREE.Group();
-    fly.position.set(0, L.crankY, L.blockRear - 0.025);
-    clutch.add(fly);
-    add(fly, new THREE.CylinderGeometry(0.155, 0.155, 0.03, 64), M.steelDark).rotation.x = Math.PI / 2;
-    const ringG = add(fly, gearGeo(118, 0.165, 0.014, 0.156), M.steel);
-    ringG.position.z = 0;
-    // the disc rides on the input shaft splines, the pressure plate bolts to the flywheel
-    const disc = new THREE.Group();
-    disc.position.set(0, L.crankY, L.blockRear - 0.048);
-    clutch.add(disc);
-    add(disc, new THREE.CylinderGeometry(0.1375, 0.1375, 0.009, 64), M.clutch).rotation.x = Math.PI / 2;
-    add(disc, new THREE.CylinderGeometry(0.045, 0.045, 0.03, 24), M.steelDark).rotation.x = Math.PI / 2;
-    for (let k = 0; k < 4; k++) {
-      const sp = add(disc, new THREE.CylinderGeometry(0.012, 0.012, 0.02, 12), M.steel);
-      const a = (k / 4) * TAU;
-      sp.rotation.x = Math.PI / 2;
-      sp.position.set(Math.cos(a) * 0.07, Math.sin(a) * 0.07, 0);
-    }
-    const pp = new THREE.Group();
-    pp.position.set(0, L.crankY, L.blockRear - 0.07);
-    clutch.add(pp);
-    add(pp, new THREE.CylinderGeometry(0.15, 0.15, 0.012, 64), M.iron).rotation.x = Math.PI / 2;
-    const cover = add(pp, new THREE.CylinderGeometry(0.1, 0.15, 0.03, 64, 1, true), M.iron);
-    cover.rotation.x = Math.PI / 2;
-    cover.position.z = -0.02;
-    cover.material.side = THREE.DoubleSide;
-    // the diaphragm fingers
-    for (let k = 0; k < 18; k++) {
-      const f = add(pp, new THREE.BoxGeometry(0.01, 0.07, 0.003), M.steel);
-      const a = (k / 18) * TAU;
-      f.position.set(Math.cos(a) * 0.055, Math.sin(a) * 0.055, -0.035);
-      f.rotation.z = a + Math.PI / 2;
-    }
-    const bearing = add(clutch, new THREE.CylinderGeometry(0.03, 0.03, 0.03, 24), M.steel);
-    bearing.rotation.x = Math.PI / 2;
-    bearing.position.set(0, L.crankY, L.blockRear - 0.11);
-    tag(fly, 'flywheel');
-    tag(disc, 'clutch');
-    tag(pp, 'pressure');
-    tag(bearing, 'release');
-    tag(bell, 'bell');
-    clutch.userData = {fly, disc, pp, bearing};
-    anchor(clutch, 'flywheel', 0.155, L.crankY + 0.02, L.blockRear - 0.025);
-    anchor(clutch, 'clutch', 0.1, L.crankY - 0.07, L.blockRear - 0.048);
-    anchor(clutch, 'pressure', -0.12, L.crankY + 0.08, L.blockRear - 0.085);
-  }
+  const clx = buildClutch({M, HOUSE, gearGeo, add, zFace: L.blockRear, zRear: L.bellRear});
+  clx.root.position.set(0, L.crankY, 0);
+  clutch.add(clx.root);
+  const CLX = {cl: clx};
+  anchor(clutch, 'clutch', 0.0, L.crankY + 0.24, (L.blockRear + L.bellRear) / 2);
 
   // ============================================================ gearbox (gearbox.js: every part, the shift lever included)
   const gearbox = (S.gearbox = new THREE.Group());
   root.add(gearbox);
-  const gbx = buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront: L.bellRear, zRear: L.boxRear, shaftTail: TZ.input - 0.02});
+  const gbx = buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront: L.bellRear, zRear: L.boxRear, shaftTail: TZ.input - 0.02, noseZ: L.blockRear - 0.002, quillTo: L.blockRear - 0.12});
   gbx.root.position.set(0, L.crankY, 0);
   gearbox.add(gbx.root);
   const GBX = {input: gbx.input, main: gbx.main, counter: gbx.counter, gb: gbx};
@@ -427,276 +342,34 @@ export function buildTruck() {
   const TCX = {tc: tcx, out: tcx.out};
   anchor(transfer, 'transfer', -0.21, L.crankY + 0.1, -0.05);
 
-  // ============================================================ propshafts
-  // a universal joint: two yokes with ears and the cross between them, along the shaft's local z
-  const ujoint = (parent, mat = M.steelDark) => {
-    const g = new THREE.Group();
-    parent.add(g);
-    for (const s of [-1, 1]) {
-      const y = new THREE.Group();
-      y.position.z = s * 0.028;
-      y.rotation.z = s > 0 ? Math.PI / 2 : 0;
-      g.add(y);
-      const base = add(y, new THREE.CylinderGeometry(0.04, 0.04, 0.018, 24), mat);
-      base.rotation.x = Math.PI / 2;
-      base.position.z = s * 0.012;
-      for (const e of [-1, 1]) {
-        const ear = add(y, new THREE.BoxGeometry(0.014, 0.03, 0.05), mat);
-        ear.position.set(e * 0.036, 0, 0);
-      }
-    }
-    const c1 = add(g, new THREE.CylinderGeometry(0.009, 0.009, 0.086, 12), M.steel);
-    c1.rotation.z = Math.PI / 2;
-    const c2 = add(g, new THREE.CylinderGeometry(0.009, 0.009, 0.086, 12), M.steel);
-    return g;
-  };
-  // a shaft section from a to b: the tube, a joint at each end that points along it; returns the group and the length
-  const shaftSection = (parent, a, b, r, slip = false) => {
-    const g = new THREE.Group();
-    parent.add(g);
-    g.position.copy(a);
-    const d = new V3().subVectors(b, a);
-    const len = d.length();
-    g.quaternion.setFromUnitVectors(new V3(0, 0, 1), d.clone().normalize());
-    const spin = new THREE.Group();
-    g.add(spin);
-    const tube = add(spin, new THREE.CylinderGeometry(r, r, len - 0.17, 24), M.steel);
-    tube.rotation.x = Math.PI / 2;
-    tube.position.z = len / 2;
-    if (slip) {
-      const sl = add(spin, new THREE.CylinderGeometry(r * 0.78, r * 0.78, 0.14, 24), M.steelDark);
-      sl.rotation.x = Math.PI / 2;
-      sl.position.z = 0.1;
-      const sp = add(spin, gearGeo(24, r * 0.72, 0.1, 0, 0, 0.0005), M.steelDark);
-      sp.position.z = 0.17;
-    }
-    const j0 = ujoint(spin);
-    j0.position.z = 0.03;
-    const j1 = ujoint(spin);
-    j1.position.z = len - 0.03;
-    tag(j0, 'ujoint');
-    tag(j1, 'ujoint');
-    if (slip) for (const m of spin.children) if (m !== tube && m !== j0 && m !== j1) tag(m, 'slip');
-    return {g, spin, len, j0, j1};
-  };
+  // ============================================================ propeller shafts (propshaft.js: every part, flange to flange)
+  // the rear shaft from the transfer's rear flange face over the centre bearing to the rear pinion flange face; the
+  // front shaft from the front output flange face to the front pinion flange face
   const rearProp = (S.rearProp = new THREE.Group());
-  root.add(rearProp);
-  const RP = {};
-  {
-    const a = new V3(0, L.crankY, L.tcRear - 0.04);
-    const cb = new V3(0, L.cbY, L.cbZ);
-    const b = new V3(0, L.rearPinionY, L.rearFlangeZ + 0.02);
-    RP.s1 = shaftSection(rearProp, a, cb, 0.037);
-    RP.s2 = shaftSection(rearProp, new V3(0, L.cbY, L.cbZ + 0.0), b, 0.037, true);
-    // the centre bearing: a rubber-mounted bracket hung from the crossmember
-    const br = add(rearProp, new THREE.BoxGeometry(0.16, 0.05, 0.08), M.frame);
-    br.position.set(0, L.cbY + 0.07, L.cbZ);
-    const ring = add(rearProp, new THREE.TorusGeometry(0.055, 0.02, 12, 32), M.rubber);
-    ring.position.set(0, L.cbY, L.cbZ);
-    const brg = add(rearProp, new THREE.CylinderGeometry(0.045, 0.045, 0.05, 32), M.steelDark);
-    brg.rotation.x = Math.PI / 2;
-    brg.position.set(0, L.cbY, L.cbZ);
-    tag(br, 'centreBearing');
-    tag(ring, 'centreBearing');
-    tag(brg, 'centreBearing');
-    tag(rearProp, 'rearProp');
-    anchor(rearProp, 'rearProp', 0.04, L.crankY - 0.06, -0.55);
-    anchor(rearProp, 'centreBearing', 0.06, L.cbY + 0.03, L.cbZ);
-    anchor(rearProp, 'ujoint', 0.04, L.rearPinionY + 0.04, L.rearFlangeZ + 0.07);
-    anchor(rearProp, 'slip', 0.04, L.cbY - 0.02, L.cbZ - 0.17);
-  }
   const frontProp = (S.frontProp = new THREE.Group());
-  root.add(frontProp);
-  const FP = {};
-  {
-    const a = new V3(L.fOut.x, L.fOut.y, L.fOut.z - 0.02);
-    const b = new V3(L.fDiff.x, L.fPinionY, L.fFlangeZ - 0.02);
-    FP.s = shaftSection(frontProp, a, b, 0.032, true);
-    tag(frontProp, 'frontProp');
-    anchor(frontProp, 'frontProp', L.fOut.x + 0.04, L.fOut.y - 0.04, 0.5);
-  }
+  root.add(rearProp, frontProp);
+  const psx = buildPropshafts({
+    M,
+    gearGeo,
+    add,
+    rear: {a: [0, L.crankY, L.tcRear - 0.053], cb: [0, L.cbY, L.cbZ], b: [0, L.rearPinionY, L.rearFlangeZ], crossY: 0.56},
+    front: {a: [L.fOut.x, L.fOut.y, L.fOut.z + 0.022], b: [L.fDiff.x, L.fPinionY, L.fFlangeZ]},
+  });
+  rearProp.add(psx.rear);
+  frontProp.add(psx.front);
+  const PSX = {ps: psx};
+  anchor(rearProp, 'rearProp', 0.05, L.crankY - 0.12, -0.5);
+  anchor(frontProp, 'frontProp', L.fOut.x + 0.05, 0.42, 0.5);
 
-
-  // ------------------------------------------------------------ the small parts of a differential, tagged so each can be named
-  // host: the axle group; (y, z): the axle line; s: +1 when the pinion nose points forward (rear axle), -1 when aft
-  // (front); rx: the ring gear's x; cx: the case's x; pin / ring: the turning groups; pre: '' for the rear, 'f' for
-  // the front; px/py: the pinion axis (x, y)
-  const diffDetail = ({host, y, z, s, rx, cx, pin, ring, pre, px, py}) => {
-    const K = (k) => pre + (pre ? k[0].toUpperCase() + k.slice(1) : k);
-    // pinion: inner and outer tapered bearings, the collapsible spacer between them, the nut on the flange
-    const pb = new THREE.Group();
-    pin.add(pb);
-    for (const [zz, ri, ro] of [[s * 0.025, 0.021, 0.036], [s * 0.115, 0.019, 0.032]]) {
-      add(pb, new THREE.CylinderGeometry(ro, ro, 0.018, 24), M.steel).rotation.x = Math.PI / 2;
-      pb.children[pb.children.length - 1].position.z = zz;
-      const inner = add(pb, new THREE.CylinderGeometry(ri, ri, 0.02, 20), M.steelDark);
-      inner.rotation.x = Math.PI / 2;
-      inner.position.z = zz;
-    }
-    tag(pb, K('pinBearings'));
-    const cs = add(pin, new THREE.CylinderGeometry(0.023, 0.025, 0.06, 20), M.steelDark);
-    cs.rotation.x = Math.PI / 2;
-    cs.position.z = s * 0.07;
-    tag(cs, K('crushSleeve'));
-    const nut = add(pin, new THREE.CylinderGeometry(0.018, 0.018, 0.014, 6), M.steel);
-    nut.rotation.x = Math.PI / 2;
-    nut.position.z = s * 0.177;
-    tag(nut, K('pinFlange'));
-    // carrier (side) bearings on the case trunnions, their caps and bolts on the carrier, the adjusting shims
-    const sbx = [cx - s * 0.075, cx + s * 0.095];
-    for (const x of sbx) {
-      const g = new THREE.Group();
-      ring.add(g);
-      const outer = add(g, new THREE.CylinderGeometry(0.046, 0.046, 0.02, 28), M.steel);
-      outer.rotation.z = Math.PI / 2;
-      outer.position.x = x;
-      const inner = add(g, new THREE.CylinderGeometry(0.03, 0.03, 0.024, 20), M.steelDark);
-      inner.rotation.z = Math.PI / 2;
-      inner.position.x = x;
-      tag(g, K('sideBearings'));
-      const cap = add(host, new THREE.BoxGeometry(0.03, 0.03, 0.1), M.iron);
-      cap.position.set(x, y + 0.055, z);
-      tag(cap, K('bearingCaps'));
-      for (const dz of [-0.035, 0.035]) {
-        const b = add(host, new THREE.CylinderGeometry(0.006, 0.006, 0.012, 6), M.steel);
-        b.position.set(x, y + 0.076, z + dz);
-        tag(b, K('bearingCaps'));
-      }
-      const shim = add(host, new THREE.CylinderGeometry(0.047, 0.047, 0.004, 28), M.brass);
-      shim.rotation.z = Math.PI / 2;
-      shim.position.set(x + (x < cx ? -0.013 : 0.013), y, z);
-      tag(shim, K('sideShims'));
-    }
-    // ring gear bolts on the back of the ring, the cross pin's lock pin, thrust washers behind side gears and spiders
-    for (let k = 0; k < 10; k++) {
-      const a = (k / 10) * TAU;
-      const b = add(ring, new THREE.CylinderGeometry(0.0065, 0.0065, 0.009, 6), M.steel);
-      b.rotation.z = Math.PI / 2;
-      b.position.set(rx - s * 0.02, Math.cos(a) * 0.082, Math.sin(a) * 0.082);
-      tag(b, K('ringBolts'));
-    }
-    const lock = add(ring, new THREE.CylinderGeometry(0.003, 0.003, 0.03, 8), M.steel);
-    lock.rotation.z = Math.PI / 2;
-    lock.position.set(cx - s * 0.06, 0, 0.04);
-    tag(lock, K('crossPin'));
-    for (const sx of [-1, 1]) {
-      const tw = add(ring, new THREE.CylinderGeometry(0.03, 0.03, 0.002, 20), M.brass);
-      tw.rotation.z = Math.PI / 2;
-      tw.position.set(cx + sx * 0.042, 0, 0);
-      tag(tw, K('thrustWashers'));
-      const tw2 = add(ring, new THREE.CylinderGeometry(0.02, 0.02, 0.002, 16), M.brass);
-      tw2.rotation.x = Math.PI / 2;
-      tw2.position.set(cx, 0, sx * 0.063);
-      tag(tw2, K('thrustWashers'));
-    }
-    // the carrier's gasket and ten nuts where the third member meets the banjo, the plugs and breather
-    const gk = add(host, new THREE.TorusGeometry(0.152, 0.0025, 6, 48), M.rubber);
-    gk.rotation.x = Math.PI / 2;
-    gk.position.set(px, y, z + s * 0.022);
-    tag(gk, K('carrierGasket'));
-    for (let k = 0; k < 10; k++) {
-      const a = (k / 10) * TAU + 0.3;
-      const n = add(host, new THREE.CylinderGeometry(0.006, 0.006, 0.01, 6), M.steel);
-      n.rotation.x = Math.PI / 2;
-      n.position.set(px + Math.cos(a) * 0.158, y + Math.sin(a) * 0.158, z + s * 0.03);
-      tag(n, K('carrierGasket'));
-    }
-    const fill = add(host, new THREE.CylinderGeometry(0.011, 0.011, 0.012, 6), M.steel);
-    fill.rotation.x = Math.PI / 2;
-    fill.position.set(px + 0.11, y + 0.02, z + s * 0.12);
-    tag(fill, K('plugs'));
-    const drain = add(host, new THREE.CylinderGeometry(0.011, 0.011, 0.012, 6), M.steel);
-    drain.position.set(px, y - 0.165, z);
-    tag(drain, K('plugs'));
-    const vent = add(host, new THREE.CylinderGeometry(0.006, 0.006, 0.03, 8), M.steelDark);
-    vent.position.set(px + 0.3, y + 0.05, z);
-    tag(vent, K('plugs'));
-    void py;
-  };
-
-  // ============================================================ rear axle
+  // ============================================================ rear axle (axle.js: the third member part by part, the banjo); the leaf springs
   const rearAxle = (S.rearAxle = new THREE.Group());
   root.add(rearAxle);
-  const RA = {};
+  const rax = buildAxle({front: false, M, HOUSE, SPEC, gearGeo, add, pinionDrop: L.TR - L.rearPinionY, tubes: {left: -0.42, right: 0.42}});
+  rax.root.position.set(0, L.TR, L.ZR);
+  rearAxle.add(rax.root);
+  const RAX = {ax: rax};
   {
-    const y = L.TR;
     const z = L.ZR;
-    // the banjo: tubes, the centre bulge, the carrier dome in front with the pinion nose
-    // the tubes reach the wheel ends' housing flanges; the shafts, bearings, brakes and drums are the wheel ends'
-    for (const s of [-1, 1]) {
-      const t = add(rearAxle, new THREE.CylinderGeometry(0.04, 0.04, 0.32, 24), HOUSE.axle);
-      t.rotation.z = Math.PI / 2;
-      t.position.set(s * 0.27, y, z);
-    }
-    const banjo = add(rearAxle, new THREE.SphereGeometry(0.17, 40, 24), HOUSE.axle);
-    banjo.scale.set(0.6, 1, 1);
-    banjo.position.set(0, y, z);
-    const dome = add(rearAxle, new THREE.SphereGeometry(0.15, 40, 24, 0, TAU, 0, Math.PI / 2), HOUSE.axle);
-    dome.rotation.x = Math.PI / 2;
-    dome.position.set(0, y, z + 0.02);
-    const nose = add(rearAxle, new THREE.CylinderGeometry(0.05, 0.07, 0.2, 24), HOUSE.axle);
-    nose.rotation.x = Math.PI / 2;
-    nose.position.set(0, L.rearPinionY, z + 0.14);
-    // inside: the pinion along z, the ring gear in a plane across x, the case, spiders, side gears, axle shafts
-    const pin = new THREE.Group();
-    pin.position.set(0, L.rearPinionY, z + 0.07);
-    rearAxle.add(pin);
-    const pinShaft = add(pin, new THREE.CylinderGeometry(0.02, 0.02, 0.22, 16), M.steel);
-    pinShaft.rotation.x = Math.PI / 2;
-    pinShaft.position.z = 0.06;
-    const pinG = add(pin, new THREE.CylinderGeometry(0.03, 0.04, 0.045, 10), M.gear);
-    pinG.rotation.x = Math.PI / 2;
-    pinG.position.z = -0.045;
-    for (let k = 0; k < SPEC.final.pinion; k++) {
-      const t = add(pin, new THREE.BoxGeometry(0.012, 0.014, 0.045), M.gear);
-      const a = (k / SPEC.final.pinion) * TAU;
-      t.position.set(Math.cos(a) * 0.04, Math.sin(a) * 0.04, -0.045);
-      t.rotation.z = a;
-    }
-    const fl = add(pin, new THREE.CylinderGeometry(0.045, 0.045, 0.02, 32), M.steelDark);
-    fl.rotation.x = Math.PI / 2;
-    fl.position.z = 0.16;
-    const pseal = add(rearAxle, new THREE.TorusGeometry(0.036, 0.004, 8, 32), M.rubber);
-    pseal.position.set(0, L.rearPinionY, z + 0.215);
-    tag(pseal, 'pinionSeal');
-    const rRing = 0.1015; // 8 inch
-    const ring = new THREE.Group();
-    ring.position.set(0, y, z);
-    rearAxle.add(ring);
-    const ringBody = add(ring, new THREE.CylinderGeometry(rRing - 0.003, rRing - 0.003, 0.03, 72), M.gear);
-    ringBody.rotation.z = Math.PI / 2;
-    ringBody.position.x = 0.04;
-    const rg = ringGearGeo(SPEC.final.ring, rRing, 0.03, 0.016);
-    const teeth = add(ring, rg.teethGeo, M.gear);
-    teeth.rotation.z = -Math.PI / 2;
-    teeth.position.x = 0.04;
-    // the case to the left of the ring, a drum with windows; the cross pin along z with two spiders, side gears on the shafts
-    const caseG = add(ring, new THREE.CylinderGeometry(0.075, 0.075, 0.1, 32, 1, true), M.iron);
-    caseG.rotation.z = Math.PI / 2;
-    caseG.position.x = -0.03;
-    caseG.material.side = THREE.DoubleSide;
-    const cross = add(ring, new THREE.CylinderGeometry(0.008, 0.008, 0.12, 12), M.steel);
-    cross.rotation.x = Math.PI / 2;
-    cross.position.x = -0.03;
-    const spiders = [];
-    for (const s of [-1, 1]) {
-      const sp = new THREE.Group();
-      sp.position.set(-0.03, 0, s * 0.05);
-      sp.rotation.x = s > 0 ? Math.PI : 0;
-      ring.add(sp);
-      add(sp, new THREE.CylinderGeometry(0.03, 0.02, 0.022, 10), M.gear).rotation.x = Math.PI / 2;
-      spiders.push(sp);
-    }
-    const sides = [];
-    for (const s of [-1, 1]) {
-      const sg = new THREE.Group();
-      sg.position.set(-0.03 + s * 0.028, 0, 0);
-      ring.add(sg);
-      const g = add(sg, new THREE.CylinderGeometry(0.036, 0.026, 0.022, 10), M.gear);
-      g.rotation.z = s > 0 ? Math.PI / 2 : -Math.PI / 2;
-      sides.push(sg);
-    }
-    const axles = [];
     // leaf springs under the tubes (spring under axle), the pack clamped by a U-bolt plate
     const leaf = leafGeo(1.25, 0.07, 0.032, 0.06);
     for (const s of [-1, 1]) {
@@ -711,121 +384,36 @@ export function buildTruck() {
         ub2.position.set(s * 0.5 - 0.035, 0.345, z + dz);
       }
     }
-    tag(fl, 'pinFlange');
-    tag(cross, 'crossPin');
-    diffDetail({host: rearAxle, y, z, s: 1, rx: 0.04, cx: -0.03, pin, ring, pre: '', px: 0, py: L.rearPinionY});
-    tag(pin, 'pinion');
-    tag(ringBody, 'ring');
-    tag(teeth, 'ring');
-    for (const sp of spiders) tag(sp, 'spider');
-    for (const sg of sides) tag(sg, 'sideGear');
-    tag(ring, 'diffCase');
-    tag(rearAxle, 'housing');
-    Object.assign(RA, {pin, ring, spiders, sides, axles});
-    anchor(rearAxle, 'rearDiff', 0.17, y + 0.1, z + 0.08);
-    anchor(rearAxle, 'ring', 0.06, y + 0.1, z - 0.02);
-    anchor(rearAxle, 'pinion', 0.0, L.rearPinionY - 0.05, z + 0.08);
-    anchor(rearAxle, 'spider', -0.03, y + 0.02, z + 0.06);
-    anchor(rearAxle, 'sideGear', -0.06, y - 0.03, z);
-    anchor(rearAxle, 'axle', 0.4, y + 0.045, z);
-    anchor(rearAxle, 'housing', -0.4, y + 0.05, z);
+    anchor(rearAxle, 'rearDiff', 0.17, L.TR + 0.1, z + 0.08);
     anchor(rearAxle, 'leaf', 0.5, 0.26, z + 0.4);
   }
 
-  // ============================================================ front axle: a live axle on leaf springs, the differential
-  // offset to the right, Birfield (CV) joints inside the steering knuckles, locking hubs at the wheels
+  // ============================================================ front axle (axle.js: the same third member turned round in the offset housing,
+  // the inner shafts to the swivel balls); the tie rod and the leaf springs. Balls, Birfields, knuckles and hubs are the wheel ends'
   const frontAxle = (S.frontAxle = new THREE.Group());
   root.add(frontAxle);
-  const FA = {};
+  const KX = L.XF - 0.13; // the swivel ball centres
+  const fax = buildAxle({
+    front: true,
+    M,
+    HOUSE,
+    SPEC,
+    gearGeo,
+    add,
+    pinionDrop: L.TR - L.fPinionY,
+    tubes: {left: -(KX - 0.08) - L.fDiff.x, right: KX - 0.08 - L.fDiff.x},
+    swivel: {left: -(KX - 0.17) - L.fDiff.x, right: KX - 0.17 - L.fDiff.x},
+  });
+  fax.root.position.set(L.fDiff.x, L.fDiff.y, L.fDiff.z);
+  frontAxle.add(fax.root);
+  const FAX = {ax: fax};
   {
-    const {x: dx, y, z} = L.fDiff;
-    const KX = L.XF - 0.13; // knuckle ball centres
-    // tubes: a long one to the left knuckle, a short one to the right; the banjo and carrier dome face the rear
-    const tL = add(frontAxle, new THREE.CylinderGeometry(0.04, 0.04, KX + dx - 0.12 - 0.08, 24), HOUSE.fdiff);
-    tL.rotation.z = Math.PI / 2;
-    tL.position.set((dx - 0.12 + -KX + 0.08) / 2, y, z);
-    const tR = add(frontAxle, new THREE.CylinderGeometry(0.04, 0.04, KX - dx - 0.12 - 0.08, 24), HOUSE.fdiff);
-    tR.rotation.z = Math.PI / 2;
-    tR.position.set((dx + 0.12 + KX - 0.08) / 2, y, z);
-    const banjo = add(frontAxle, new THREE.SphereGeometry(0.17, 40, 24), HOUSE.fdiff);
-    banjo.scale.set(0.6, 1, 1);
-    banjo.position.set(dx, y, z);
-    const dome = add(frontAxle, new THREE.SphereGeometry(0.15, 40, 24, 0, TAU, 0, Math.PI / 2), HOUSE.fdiff);
-    dome.rotation.x = -Math.PI / 2;
-    dome.position.set(dx, y, z - 0.02);
-    const nose = add(frontAxle, new THREE.CylinderGeometry(0.07, 0.05, 0.2, 24), HOUSE.fdiff);
-    nose.rotation.x = Math.PI / 2;
-    nose.position.set(dx, L.fPinionY, z - 0.14);
-    // inside: the pinion from the rear, the ring gear across x, the case, spiders, side gears
-    const pin = new THREE.Group();
-    pin.position.set(dx, L.fPinionY, z - 0.07);
-    frontAxle.add(pin);
-    const ps = add(pin, new THREE.CylinderGeometry(0.02, 0.02, 0.22, 16), M.steel);
-    ps.rotation.x = Math.PI / 2;
-    ps.position.z = -0.06;
-    const pg = add(pin, new THREE.CylinderGeometry(0.04, 0.03, 0.045, 10), M.gear);
-    pg.rotation.x = Math.PI / 2;
-    pg.position.z = 0.045;
-    for (let k = 0; k < SPEC.final.pinion; k++) {
-      const t = add(pin, new THREE.BoxGeometry(0.012, 0.014, 0.045), M.gear);
-      const a = (k / SPEC.final.pinion) * TAU;
-      t.position.set(Math.cos(a) * 0.04, Math.sin(a) * 0.04, 0.045);
-      t.rotation.z = a;
-    }
-    const fl = add(pin, new THREE.CylinderGeometry(0.045, 0.045, 0.02, 32), M.steelDark);
-    fl.rotation.x = Math.PI / 2;
-    fl.position.z = -0.16;
-    const pseal = add(frontAxle, new THREE.TorusGeometry(0.036, 0.004, 8, 32), M.rubber);
-    pseal.position.set(dx, L.fPinionY, z - 0.21);
-    tag(pseal, 'fPinionSeal');
-    const rRing = 0.1015; // 8 inch, the same gear set as the rear
-    const ring = new THREE.Group();
-    ring.position.set(dx, y, z);
-    frontAxle.add(ring);
-    const rb = add(ring, new THREE.CylinderGeometry(rRing - 0.003, rRing - 0.003, 0.03, 72), M.gear);
-    rb.rotation.z = Math.PI / 2;
-    rb.position.x = -0.04;
-    const rg = ringGearGeo(SPEC.final.ring, rRing, 0.03, 0.016);
-    const teeth = add(ring, rg.teethGeo, M.gear);
-    teeth.rotation.z = Math.PI / 2;
-    teeth.position.x = -0.04;
-    const caseG = add(ring, new THREE.CylinderGeometry(0.075, 0.075, 0.1, 32, 1, true), M.iron);
-    caseG.rotation.z = Math.PI / 2;
-    caseG.position.x = 0.03;
-    caseG.material.side = THREE.DoubleSide;
-    const cross = add(ring, new THREE.CylinderGeometry(0.008, 0.008, 0.12, 12), M.steel);
-    cross.rotation.x = Math.PI / 2;
-    cross.position.x = 0.03;
-    for (const sg of [-1, 1]) {
-      const sp = new THREE.Group();
-      sp.position.set(0.03, 0, sg * 0.05);
-      sp.rotation.x = sg > 0 ? Math.PI : 0;
-      ring.add(sp);
-      add(sp, new THREE.CylinderGeometry(0.03, 0.02, 0.022, 10), M.gear).rotation.x = Math.PI / 2;
-      tag(sp, 'fSpider');
-    }
-    for (const sg of [-1, 1]) {
-      const g = add(ring, new THREE.CylinderGeometry(0.036, 0.026, 0.022, 10), M.gear);
-      g.rotation.z = sg > 0 ? Math.PI / 2 : -Math.PI / 2;
-      g.position.set(0.03 + sg * 0.028, 0, 0);
-      tag(g, 'fSideGear');
-    }
-    // the knuckles: a swivel ball each side with the Birfield joint inside, the outer stub to the hub, the locking hub
-    // the inner axle shafts run from the differential to the swivel balls; the balls, Birfields, knuckles and
-    // everything outboard belong to the wheel ends
-    const axles = [-1, 1].map((sx) => {
-      const g = new THREE.Group();
-      frontAxle.add(g);
-      const x0 = sx < 0 ? dx - 0.1 : dx + 0.1;
-      const inner = add(g, new THREE.CylinderGeometry(0.016, 0.016, Math.abs(sx * (KX - 0.1) - x0), 16), M.steel);
-      inner.rotation.z = Math.PI / 2;
-      inner.position.set((x0 + sx * (KX - 0.1)) / 2, y, z);
-      return g;
-    });
-    // the tie rod behind the axle, the leaf springs over the tubes, U-bolt pads
+    const {y, z} = L.fDiff;
+    // the tie rod behind and below the axle, clear of the pinion nose
     const tie = add(frontAxle, new THREE.CylinderGeometry(0.014, 0.014, 2 * KX - 0.1, 12), M.steelDark);
     tie.rotation.z = Math.PI / 2;
-    tie.position.set(0, y - 0.03, z - 0.17);
+    tie.position.set(0, y - 0.12, z - 0.17);
+    tag(tie, 'tieRod');
     // leaf springs over the tubes (spring over axle), clamped by U-bolts
     const leafF = leafGeo(1.2, 0.065, 0.032, 0.06);
     for (const sx of [-1, 1]) {
@@ -840,25 +428,9 @@ export function buildTruck() {
         }
       }
     }
-    tag(fl, 'fPinFlange');
-    tag(cross, 'fCrossPin');
-    diffDetail({host: frontAxle, y, z, s: -1, rx: -0.04, cx: 0.03, pin, ring, pre: 'f', px: dx, py: L.fPinionY});
-    tag(pin, 'fPinion');
-    tag(rb, 'fRing');
-    tag(teeth, 'fRing');
-    tag(ring, 'fDiffCase');
-    for (const ax of axles) tag(ax, 'cvShaft');
-    tag(tie, 'tieRod');
-    tag(tL, 'fHousing');
-    tag(tR, 'fHousing');
-    tag(banjo, 'fHousing');
-    tag(frontAxle, 'frontDiff');
-    Object.assign(FA, {pin, ring, axles});
-    anchor(frontAxle, 'frontDiff', dx + 0.14, y + 0.12, z - 0.04);
+    anchor(frontAxle, 'frontDiff', L.fDiff.x + 0.14, y + 0.12, z - 0.04);
     anchor(frontAxle, 'cv', KX - 0.02, y - 0.09, z);
-    anchor(frontAxle, 'cvShaft', dx - 0.45, y + 0.045, z);
     anchor(frontAxle, 'knuckle', -KX, y + 0.1, z + 0.02);
-    anchor(frontAxle, 'fHousing', -0.1, y - 0.05, z + 0.02);
   }
 
   // ============================================================ wheel ends: wheel, hub, bearings, brake, lock, axle end
@@ -966,7 +538,8 @@ export function buildTruck() {
   /**
    * st: {angles: {crank, input, counter, main, free: {1,2,3,5,R}, tCounter, out, tLow, front, fIdler, frontProp, rearProp, wheel, wheelF},
    *      gear, range, hubs, clutch (0..1 engaged), glass (0..1 housings to glass), body (0..1 ghost), frame (0..1),
-   *      solo (subsystem name or null), fade (0..1 how far the rest has gone), flow (0..1), explode (0..1), hubLock (0..1)}
+   *      solo (subsystem name or null), fade (0..1 how far the rest has gone), flow (0..1), explode (0..1), hubLock (0..1),
+   *      gbExplode, tcExplode, clExplode, psExplode, raExplode, faExplode (0..1 each module's own set-apart)}
    */
   const update = (st) => {
     for (const m of ghosted) m.material = m.userData.mat0;
@@ -1012,16 +585,8 @@ export function buildTruck() {
     // the fixed webs turn with the crank group already; pins too
     eu.fanG.rotation.z = -th * 1.0;
 
-    // ---- clutch: flywheel and pressure plate with the crank, the disc with the input shaft; released, the plate
-    // backs off and the disc floats clear (the gap exaggerated so it reads)
-    const cu = S.clutch.userData;
-    cu.fly.rotation.z = -A.crank;
-    cu.pp.rotation.z = -A.crank;
-    cu.disc.rotation.z = -A.input;
-    const rel = 1 - (st.clutch ?? 1);
-    cu.disc.position.z = L.blockRear - 0.048 - 0.012 * rel;
-    cu.pp.position.z = L.blockRear - 0.07 - 0.024 * rel;
-    cu.bearing.position.z = L.blockRear - 0.11 + 0.02 * rel;
+    // ---- clutch: flywheel and cover with the crank, the disc with the input shaft; the release train from the pedal
+    CLX.cl.update({angles: A, clutch: st.clutch, explode: st.clExplode ?? 0});
 
     // ---- gearbox: shafts and gears from the cascade; sleeves, forks, shafts and the lever from the gear and the shift
     GBX.gb.update({angles: A, gear: st.gear, shift: st.driver ? st.driver.shift : null, explode: st.gbExplode ?? 0});
@@ -1029,23 +594,15 @@ export function buildTruck() {
     // ---- transfer: shafts and gears from the cascade; the lever, crank, fork shafts and sleeves from the range
     TCX.tc.update({angles: A, range: st.range, explode: st.tcExplode ?? 0});
 
-    // ---- propshafts
-    RP.s1.spin.rotation.z = A.rearProp;
-    RP.s2.spin.rotation.z = A.rearProp;
-    FP.s.spin.rotation.z = A.frontProp;
+    // ---- propshafts: the rear sections turn with the rear shaft, the front with the front shaft
+    PSX.ps.update({angles: A, explode: st.psExplode ?? 0});
 
-    // ---- rear axle: the pinion with the shaft, the ring with the wheels, the shafts with the wheels
-    RA.pin.rotation.z = A.rearProp;
-    RA.ring.rotation.x = A.wheel;
-    for (const ax of RA.axles) ax.rotation.x = A.wheel;
-    // spiders only turn on their pins with a speed difference; straight ahead they ride with the case
-    for (const sp of RA.spiders) sp.rotation.z = A.spider ?? 0;
+    // ---- rear axle: the pinion with the shaft, ring, case and side gears with the wheels
+    RAX.ax.update({angles: {pinion: A.rearProp, axle: A.wheel}, explode: st.raExplode ?? 0});
 
-    // ---- front axle: the pinion with the front shaft; ring, case and axle shafts with the hubs only while the
-    // hubs are locked (axleF, integrated from the cascade), the wheels always
-    FA.pin.rotation.z = A.frontProp;
-    FA.ring.rotation.x = A.axleF ?? 0;
-    for (const ax of FA.axles) ax.children.forEach((m) => (m.rotation.x = A.axleF ?? 0));
+    // ---- front axle: the pinion with the front shaft; ring, case and inner shafts with the hubs only while the
+    // hubs are locked (axleF, integrated from the cascade)
+    FAX.ax.update({angles: {pinion: A.frontProp, axle: A.axleF ?? 0}, explode: st.faExplode ?? 0});
 
     // ---- wheel ends: spin with the wheels (the axle parts with the front axle shafts), the picked one explodes,
     // brakes, locks and lights the part asked for
@@ -1190,5 +747,5 @@ export function buildTruck() {
     o.getWorldPosition(tmp);
     return [tmp.x, tmp.y, tmp.z];
   };
-  return {root, update, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, GBX, TCX, RA, FA, RP, FP, E, cylZ, deck, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
+  return {root, update, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, GBX, TCX, CLX, PSX, RAX, FAX, E, cylZ, deck, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
 }

@@ -10,9 +10,12 @@ import {GEARS, gearRatio, kmhPer1000, powerAt, RANGES, RPM_MAX, SPEC, speedOf, t
 import {WHEEL_PARTS} from './wheelend.js';
 import {GEARBOX_PARTS} from './gearbox.js';
 import {TRANSFER_PARTS} from './transfer.js';
+import {CLUTCH_PARTS} from './clutch.js';
+import {PROP_PARTS} from './propshaft.js';
+import {AXLE_PARTS} from './axle.js';
 
 export const C = {ink: '#16181b', mute: '#8b8f95', faint: '#c9ccd0', line: '#e1e3e6', panel: 'rgba(248,248,249,.94)', red: '#d6182b', blue: '#3d8fe0', grey: '#9ba0a6', green: '#2fa36b'};
-export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'rearAxle', 'frontAxle'];
+export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle'];
 const CAM_TXT = {
   hero: ['GENEL', 'HERO'],
   side: ['YAN', 'SIDE'],
@@ -21,9 +24,14 @@ const CAM_TXT = {
   clutch: ['DEBRİYAJ', 'CLUTCH'],
   gearbox: ['ŞANZIMAN', 'GEARBOX'],
   transfer: ['TRANSFER', 'TRANSFER'],
+  props: ['ŞAFTLAR', 'PROP SHAFTS'],
   rearAxle: ['ARKA AKS', 'REAR AXLE'],
   frontAxle: ['ÖN AKS', 'FRONT AXLE'],
 };
+// the views whose parts list replaces the charts: the module's rows, the order hint and the sub-title
+export const LISTS = {clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front};
+const LIST_HINT = {clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING']};
+const LIST_SUB = {clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9']};
 export const CUTS = ['solid', 'glass', 'explode'];
 const CUT_TXT = {solid: ['KATI', 'SOLID'], glass: ['CAM', 'GLASS'], explode: ['PATLATILMIŞ', 'EXPLODED']};
 export const OVERLAYS = ['labels', 'body', 'isolate', 'charts', 'brake'];
@@ -227,13 +235,13 @@ export function createConsole(app) {
   const partsBox = add(`<div class="plist" data-g="parts"></div>`);
   let partsFor = null;
   const partRows = {};
-  // id: a wheel name (FL, FR, RL, RR), 'gearbox' or 'transfer'
+  // id: a wheel name (FL, FR, RL, RR) or a module view (clutch, gearbox, transfer, props, rearAxle, frontAxle)
   const buildParts = (id) => {
-    const kind = id === 'gearbox' || id === 'transfer' ? id : id && id.startsWith('F') ? 'front' : 'rear';
+    const kind = LISTS[id] ? id : id && id.startsWith('F') ? 'front' : 'rear';
     if (partsFor === kind) return;
     partsFor = kind;
-    const list = kind === 'gearbox' ? GEARBOX_PARTS : kind === 'transfer' ? TRANSFER_PARTS : WHEEL_PARTS[kind];
-    partsHint.textContent = kind === 'gearbox' || kind === 'transfer' ? tx('ÖNDEN ARKAYA · TIKLA: SEÇ · KAYDIR', 'FRONT TO BACK · CLICK TO SELECT · SCROLL') : tx('İÇTEN DIŞA · TIKLA: SEÇ · KAYDIR', 'INSIDE OUT · CLICK TO SELECT · SCROLL');
+    const list = LISTS[kind] || WHEEL_PARTS[kind];
+    partsHint.textContent = LISTS[kind] ? tx(`${LIST_HINT[kind][0]} · TIKLA: SEÇ · KAYDIR`, `${LIST_HINT[kind][1]} · CLICK TO SELECT · SCROLL`) : tx('İÇTEN DIŞA · TIKLA: SEÇ · KAYDIR', 'INSIDE OUT · CLICK TO SELECT · SCROLL');
     for (const k in partRows) delete partRows[k];
     partsBox.innerHTML = list.map(([k, a, b], i) => `<div class="prow" data-k="${k}"><i>${String(i + 1).padStart(2, '0')}</i>${tx(a, b)}</div>`).join('');
     for (const n of partsBox.querySelectorAll('.prow')) partRows[n.dataset.k] = n;
@@ -486,17 +494,17 @@ export function createConsole(app) {
       }
       // toggles
       const wheelView = s.cam === 'wheel';
-      const listId = wheelView ? s.wheel : s.cam === 'gearbox' || s.cam === 'transfer' ? s.cam : null;
+      const listId = wheelView ? s.wheel : LISTS[s.cam] ? s.cam : null;
       for (const k of CAMS) onBtn(k, s.cam === k);
       for (const k of WHEELS) onBtn(k, wheelView && s.wheel === k, C.red);
       for (const k of CUTS) onBtn(k, s.cut === k);
       for (const k of OVERLAYS) onBtn(k, !!s.overlays[k], C.red);
-      // the charts give way to the parts list in a wheel, gearbox or transfer view
+      // the charts give way to the parts list in a wheel or module view
       for (const n of ui.querySelectorAll('[data-g="charts"]')) n.style.visibility = s.overlays.charts && !listId ? '' : 'hidden';
       for (const n of ui.querySelectorAll('[data-g="parts"]')) n.style.visibility = listId ? '' : 'hidden';
       if (listId) {
         buildParts(listId);
-        partsSub.textContent = listId === 'gearbox' ? 'G52' : listId === 'transfer' ? 'RF1A' : tx(...(WHEEL_NAME[s.wheel] || ['', '']));
+        partsSub.textContent = LISTS[listId] ? tx(...LIST_SUB[listId]) : tx(...(WHEEL_NAME[s.wheel] || ['', '']));
         const parts = s.parts || [];
         for (const k in partRows) {
           partRows[k].classList.toggle('sel', parts.includes(k));

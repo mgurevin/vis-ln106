@@ -1,35 +1,18 @@
 // What every part is for, Turkish first and English after, shown on the card when a part is clicked. Drivetrain
 // parts are keyed as in kin.js PARTS (plus a few more named here); wheel-end parts as front:<key> / rear:<key>
-// with the keys of wheelend.js WHEEL_PARTS.
+// with the keys of wheelend.js WHEEL_PARTS; the module parts (c:, g:, t:, p:, r:, f:) come from their own info files.
 import {GB_INFO} from './gearbox-info.js';
 import {TC_INFO} from './transfer-info.js';
+import {CL_INFO} from './clutch-info.js';
+import {PS_INFO} from './propshaft-info.js';
+import {AX_INFO} from './axle-info.js';
 
 export const EXTRA_NAMES = {
   idler: {tr: 'Geri vites ara dişlisi', en: 'Reverse idler gear'},
   tieRod: {tr: 'Rot mili', en: 'Tie rod'},
   fan: {tr: 'Fan ve kasnak', en: 'Fan & pulley'},
   body: {tr: 'Karoser (çift kabin)', en: 'Body (double cab)'},
-  release: {tr: 'Baskı rulmanı', en: 'Release bearing'},
-  diffCase: {tr: 'Diferansiyel kafesi', en: 'Differential case'},
-  fRing: {tr: 'Ön ayna dişli', en: 'Front ring gear'},
-  fPinion: {tr: 'Ön mahruti', en: 'Front pinion'},
-  bell: {tr: 'Debriyaj muhafazası', en: 'Bellhousing'},
   gear: {tr: 'Vites dişlisi', en: 'Speed gear'},
-  pinionSeal: {tr: 'Mahruti keçesi', en: 'Pinion oil seal'},
-  pinFlange: {tr: 'Mahruti flanşı ve somunu', en: 'Pinion companion flange & nut'},
-  pinBearings: {tr: 'Mahruti konik rulmanları, iç / dış', en: 'Pinion tapered bearings, inner / outer'},
-  crushSleeve: {tr: 'Ezilen mesafe burcu (crush sleeve)', en: 'Collapsible spacer (crush sleeve)'},
-  sideBearings: {tr: 'Kafes (taşıyıcı) konik rulmanları', en: 'Carrier side bearings'},
-  bearingCaps: {tr: 'Rulman kepleri ve cıvataları', en: 'Bearing caps & bolts'},
-  sideShims: {tr: 'Ayna boşluğu ayar şimleri', en: 'Backlash adjusting shims'},
-  ringBolts: {tr: 'Ayna dişli cıvataları, 10×', en: 'Ring gear bolts, 10×'},
-  crossPin: {tr: 'İstavroz pimi ve kilit pimi', en: 'Spider cross pin & lock pin'},
-  thrustWashers: {tr: 'Aks dişlisi ve istavroz basınç pulları', en: 'Side gear & spider thrust washers'},
-  carrierGasket: {tr: 'Taşıyıcı contası ve 10 somun', en: 'Carrier gasket & 10 nuts'},
-  plugs: {tr: 'Dolum / boşaltma tapaları, havalık', en: 'Fill / drain plugs, breather'},
-  fDiffCase: {tr: 'Ön diferansiyel kafesi', en: 'Front differential case'},
-  fSpider: {tr: 'Ön istavroz dişlileri', en: 'Front spider gears'},
-  fSideGear: {tr: 'Ön aks dişlileri', en: 'Front side gears'},
 };
 /** a front-axle key ('fPinBearings') reads the rear one's text with the side in its name */
 export const frontOf = (key) => (key.length > 1 && key[0] === 'f' && key[1] === key[1].toUpperCase() ? key[1].toLowerCase() + key.slice(2) : null);
@@ -53,26 +36,10 @@ export const INFO = {
     tr: 'Fan ve kasnak krankla birlikte döner; radyatörden hava çekerek motoru soğutur.',
     en: 'The fan and pulley turn with the crank, drawing air through the radiator to cool the engine.',
   },
-  flywheel: {
-    tr: 'Volan krankın darbeli dönüşünü düzeltir, debriyaj diskinin sürtünme yüzeyini ve marş dişlisini taşır.',
-    en: 'The flywheel smooths the crank\'s pulses and carries the clutch disc\'s friction face and the starter ring gear.',
-  },
   clutch: {
-    tr: 'Debriyaj diski (Ø236) volan ile baskı balatası arasında sıkışır ve göbeği giriş miline frezelidir. Pedala basılınca serbest kalır: motor döner, şanzıman ayrılır. Vites değiştirmek bunun için mümkündür.',
-    en: 'The clutch disc (Ø236) is pinched between flywheel and pressure plate, its hub splined to the input shaft. Pressing the pedal frees it: the engine turns, the gearbox is separated. That is what makes a gear change possible.',
-  },
-  pressure: {
-    tr: 'Baskı balatası diyafram yayıyla diski volana bastırır. Baskı rulmanı yayın parmaklarına basınca baskı kalkar ve disk serbest kalır.',
-    en: 'The pressure plate clamps the disc against the flywheel with its diaphragm spring. When the release bearing pushes the spring\'s fingers, the clamp lifts and the disc runs free.',
-  },
-  release: {
-    tr: 'Baskı rulmanı debriyaj çatalıyla ileri itilir ve dönen diyafram parmaklarına basar; dönen ile dönmeyen arasındaki yataktır.',
-    en: 'The release bearing is pushed forward by the clutch fork and presses on the spinning diaphragm fingers; it is the bearing between what turns and what does not.',
-  },
-  bell: {
-    tr: 'Debriyaj muhafazası volanı ve debriyajı sarar, motoru şanzımana bağlar; içinde debriyaj çatalı ve baskı rulmanı çalışır.',
-    en: 'The bellhousing wraps the flywheel and clutch and bolts the engine to the gearbox; the clutch fork and release bearing work inside it.',
-    pn: '31111-35031 → 31111-35032',
+    tr: 'Debriyaj motoru şanzımandan ayırıp bağlar: Ø236 disk volan ile baskı plakası arasında sıkışır, göbeği giriş miline frezelidir. Pedal, üst merkez, hidrolik hat, alt merkez, çatal, baskı rulmanı, diyafram parmakları: baskı kalkar, disk serbest kalır. DEBRİYAJ görünümünde 31 parçası tek tek listelenir.',
+    en: 'The clutch couples and uncouples engine and gearbox: the Ø236 disc is pinched between flywheel and pressure plate, its hub splined to the input shaft. Pedal, master cylinder, hydraulic line, release cylinder, fork, release bearing, diaphragm fingers: the clamp lifts and the disc runs free. The CLUTCH view lists its 31 parts one by one.',
+    pn: v2('disk 31250-35220 → 35222 · baskı 31210-35100 → 35101 · rulman 31230-35060 → 35061', 'disc 31250-35220 → 35222 · cover 31210-35100 → 35101 · bearing 31230-35060 → 35061'),
   },
   gear: {
     tr: 'Ana mildeki vites dişlileri boşta döner ve ara milden sürekli tahrik alır. Seçilen vitesin dişlisi senkromeç bileziğiyle mile kilitlenir; oran, ara mil çifti ile bu çiftin diş sayılarının çarpımıdır.',
@@ -111,78 +78,25 @@ export const INFO = {
   },
   // ------------------------------------------------------------ shafts
   rearProp: {
-    tr: 'Arka şaft transfer çıkışını arka diferansiyel mahrutisine taşır. Çift kabinde iki parçalıdır: ortası askı yatağıyla şasiye asılır, üç kardan mafsalı ve bir kayar mafsalı vardır.',
-    en: 'The rear propeller shaft carries the transfer output to the rear pinion. On the double cab it is two pieces: hung from the frame on a centre bearing, with three universal joints and one slip yoke.',
-  },
-  centreBearing: {
-    pn: '37230-35100',
-    tr: 'Askı yatağı iki parçalı şaftın ortasını lastik takozlu bir rulmanla şasi traversine bağlar; şaftın sarkmasını ve titreşimini önler.',
-    en: 'The centre support bearing holds the middle of the two-piece shaft to a frame crossmember in a rubber-mounted bearing; it stops the shaft sagging and vibrating.',
-  },
-  ujoint: {
-    tr: 'Kardan mafsalı iki mil arasında açı varken de dönmeyi iletir: aks yaylandıkça açı değişir, mafsal buna uyar. İstavroz ve dört iğneli rulmandan oluşur.',
-    en: 'The universal joint transmits rotation between two shafts that meet at an angle; as the axle moves on its springs the angle changes and the joint follows. A cross with four needle bearings.',
-  },
-  slip: {
-    tr: 'Kayar mafsal frezeli bir manşondur. Aks yukarı aşağı hareket edince şaftın gerekli uzunluğu değişir; manşon frezede kayarak bunu karşılar.',
-    en: 'The slip yoke is a splined sleeve. As the axle rises and falls the shaft\'s required length changes; the sleeve slides on its splines to take it up.',
+    tr: 'Arka şaft transfer çıkışını arka diferansiyel mahrutisine taşır. Çift kabinde iki parçalıdır: ara şaft askı yatağıyla şasi traversine asılır, arka parça kayar mafsalla uzar kısalır; üç kardan mafsalı. ŞAFTLAR görünümünde iki şaftın 27 parçası listelenir.',
+    en: 'The rear propeller shaft carries the transfer output to the rear pinion. On the double cab it is two pieces: the intermediate shaft hangs from a frame crossmember on the centre bearing, the rear piece lengthens and shortens on its slip joint; three universal joints. The PROP SHAFTS view lists the two shafts\' 27 parts.',
+    pn: '37100-35510 → 37100-35500',
   },
   frontProp: {
-    tr: 'Ön şaft transfer kutusunun sağ alt çıkışından ön diferansiyele gider. 2H\'de ve poyralar serbestken durur; poyralar kilitliyse tekerlekler onu geri döndürür.',
-    en: 'The front propeller shaft runs from the transfer\'s lower-right output to the front differential. In 2H with free hubs it stands still; with the hubs locked the wheels back-drive it.',
+    tr: "Ön şaft transfer kutusunun sağ alt çıkışından ön diferansiyele gider; kayar mafsalı transfer tarafındadır. 2H'de ve poyralar serbestken durur; poyralar kilitliyse tekerlekler onu geri döndürür.",
+    en: "The front propeller shaft runs from the transfer's lower-right output to the front differential; its slip joint is at the transfer end. In 2H with free hubs it stands still; with the hubs locked the wheels back-drive it.",
+    pn: '37140-35060',
   },
   // ------------------------------------------------------------ axles
   rearDiff: {
-    tr: 'Arka diferansiyel mahruti ve ayna dişliyle son küçültmeyi yapar: 43:10 = 4.300. Virajda dış teker daha hızlı dönmelidir; istavroz dişlileri bu farka izin verir.',
-    en: 'The rear differential makes the final reduction through pinion and ring gear: 43:10 = 4.300. In a bend the outer wheel must turn faster; the spider gears allow the difference.',
-  },
-  pinion: {
-    tr: 'Mahruti (pinyon) şafttan gelen dönmeyi 90° çevirip ayna dişliye verir. 10 dişlidir; hipoid dişli olduğu için ayna dişlinin merkezinin altında çalışır, bu şaftı alçaltır.',
-    en: 'The pinion turns the shaft\'s rotation through 90° into the ring gear. 10 teeth; as a hypoid it runs below the ring\'s centre, which lets the shaft sit lower.',
-  },
-  ring: {
-    tr: 'Ayna dişli (tacı) 43 dişlidir, 8 inçtir ve diferansiyel kafesine cıvatalıdır. Mahrutinin her turunda 10/43 tur döner.',
-    en: 'The 43-tooth, 8-inch ring gear (crown wheel) is bolted to the differential case. It turns 10/43 of a turn for every turn of the pinion.',
-  },
-  diffCase: {
-    tr: 'Diferansiyel kafesi ayna dişliyle döner ve istavroz pimini taşır; aks dişlileri ve istavrozlar içindedir.',
-    en: 'The differential case turns with the ring gear and carries the spider pin; the side gears and spiders sit inside it.',
-  },
-  spider: {
-    tr: 'İstavroz dişlileri kafes içinde iki aks dişlisini birbirine bağlar. Düz yolda kafesle birlikte döner, kendi eksenlerinde dönmez; virajda dönerek bir tekere fazla, diğerine az tur verir.',
-    en: 'The spider gears link the two side gears inside the case. Straight ahead they ride round with the case without spinning; in a bend they spin, giving one wheel more turns and the other fewer.',
-  },
-  sideGear: {
-    tr: 'Aks dişlileri aks millerine frezelidir ve istavrozlardan aldıkları torku tekerleklere taşır; tork iki tarafa eşit bölünür.',
-    en: 'The side gears are splined to the axle shafts and carry the torque from the spiders to the wheels; the torque splits equally to both sides.',
-  },
-  axle: {
-    tr: 'Arka aks milleri diferansiyelden tekerleklere torku taşır. Yarı yüzer tiptir: mil tekerin yükünü de taşır ve ucundaki rulmanla kovana oturur.',
-    en: 'The rear axle shafts carry torque from the differential to the wheels. Semi-floating: the shaft also carries the wheel\'s load and sits in the housing on a bearing at its end.',
-  },
-  housing: {
-    tr: 'Arka aks kovanı (banjo) diferansiyeli ve aks millerini barındırır, yaprak yaylarla şasiye bağlıdır; aks milleriyle birlikte rijit aksı oluşturur.',
-    en: 'The rear axle housing (banjo) holds the differential and shafts and sits on the leaf springs; with the shafts it forms the live axle.',
-  },
-  fHousing: {
-    tr: 'Ön aks kovanı da rijittir: diferansiyel sağa kaymış, uçlarında kingpin yataklarında dönen aks başları vardır. Yaprak yaylarla şasiye bağlıdır.',
-    en: 'The front axle housing is a live axle too: the differential sits offset to the right, with steering knuckles turning on kingpin bearings at its ends. It hangs on leaf springs.',
+    tr: 'Arka diferansiyel mahruti ve ayna dişliyle son küçültmeyi yapar: 41:9 = 4.556 (EPC; bu araç için 4.300 listelenmez). Virajda dış teker daha hızlı dönmelidir; istavroz dişlileri bu farka izin verir. Taşıyıcı (üçüncü parça) banjonun ön ağzına on somunla oturur. ARKA AKS görünümünde 30 parçası listelenir.',
+    en: "The rear differential makes the final reduction through pinion and ring gear: 41:9 = 4.556 (EPC; no 4.300 is listed for this vehicle). In a bend the outer wheel must turn faster; the spider gears allow the difference. The carrier (third member) sits in the banjo's front mouth on ten nuts. The REAR AXLE view lists its 30 parts.",
+    pn: v2('taşıyıcı komple 41110-35222 → 3D260 · kovan 42110-35410', 'carrier assy 41110-35222 → 3D260 · housing 42110-35410'),
   },
   frontDiff: {
-    tr: 'Ön diferansiyel arkadakiyle aynı 8 inç 43:10 dişli takımını kullanır; mahruti arkadan girer. Sağa kaymış olduğu için sol aks mili uzundur.',
-    en: 'The front differential uses the same 8-inch 43:10 gear set as the rear; its pinion enters from behind. Offset to the right, so the left axle shaft is the long one.',
-  },
-  fRing: {
-    tr: 'Ön ayna dişli, arkadaki gibi 43 dişlidir ve diferansiyel kafesini döndürür.',
-    en: 'The front ring gear has 43 teeth like the rear and turns the differential case.',
-  },
-  fPinion: {
-    tr: 'Ön mahruti ön şafttan döner ve ayna dişliyi sürer; 10 dişlidir.',
-    en: 'The front pinion turns from the front propeller shaft and drives the ring gear; 10 teeth.',
-  },
-  cvShaft: {
-    tr: 'Ön aks milleri diferansiyelden aks başlarına uzanır. Uçlarındaki Birfield mafsalı direksiyon açısında tork iletir; poyralar serbestken miller dönmez.',
-    en: 'The front axle shafts run from the differential to the knuckles. The Birfield joint at each end carries torque through the steering angle; with the hubs free the shafts stand still.',
+    tr: 'Ön diferansiyel arkadakiyle aynı 8 inç 41:9 taşıyıcıyı ters çevrilmiş kullanır: mahruti arkadan girer, ayna dişli solda kalır. Sağa kaymış olduğu için sol iç aks mili uzundur. ÖN AKS görünümünde 33 parçası listelenir.',
+    en: 'The front differential uses the same 8-inch 41:9 carrier as the rear, turned round: the pinion enters from behind and the ring gear sits on the left. Offset to the right, so the left inner axle shaft is the long one. The FRONT AXLE view lists its 33 parts.',
+    pn: v2('taşıyıcı komple 41110-35222 → 3D260 · kovan 43110-35050 (sağdan direksiyon)', 'carrier assy 41110-35222 → 3D260 · housing 43110-35050 (RHD)'),
   },
   tieRod: {
     tr: 'Rot mili iki aks başını birbirine bağlar: direksiyon kutusu birini çevirince ikisi birlikte döner.',
@@ -403,66 +317,6 @@ export const INFO = {
     tr: 'İki lastik (kap) pistonların arkasında hidrolik basıncı tutar, iki körük toz ve suyu dışarıda bırakır; hava alma vidası üsttedir. Lastik eskiyince fren hidroliği pabuçlara sızar ve pedal yumuşar.',
     en: 'Two rubber cups hold the hydraulic pressure behind the pistons, two boots keep dust and water out; the bleeder screw is on top. A tired cup leaks fluid onto the shoes and the pedal goes soft.',
   },
-  pinionSeal: {
-    pn: 'mahruti keçesi · pinion seal: EPC (ön = arka · front = rear)',
-    tr: 'Mahruti keçesi flanşın arkasında diferansiyel yağını kovanda tutar; en sık akan keçedir, flanş sökülüp değiştirilir ve sıkma ön yükü yeniden ayarlanır.',
-    en: 'The pinion seal behind the flange keeps the differential oil in; the most common leak, replaced with the flange off and the preload reset.',
-  },
-  pinFlange: {
-    pn: 'flanş · flange, somun · nut, toz kapağı · dust deflector: EPC',
-    tr: 'Mahruti flanşı şaftın kardan mafsalını mahrutiye bağlar; büyük somun mahrutiyi rulmanlarına çeker ve ezilen burç üzerinden rulman ön yükünü belirler. Somun söküldüğünde ön yük yeniden ayarlanmalıdır.',
-    en: 'The companion flange couples the propeller shaft\'s U-joint to the pinion; the big nut pulls the pinion into its bearings and, through the crush sleeve, sets their preload. Once the nut is off, the preload must be set again.',
-  },
-  pinBearings: {
-    pn: 'iç · inner + dış · outer konik rulman · tapered bearings: EPC (Koyo / NSK)',
-    tr: 'İki konik makaralı rulman mahrutiyi taşır: büyük iç rulman dişlinin hemen arkasında, küçük dış rulman flanşın arkasında. Ayna ile dişin doğru temas izi bu rulmanların ön yükü ve mahruti derinliği ile ayarlanır.',
-    en: 'Two tapered-roller bearings carry the pinion: the big inner one just behind the gear, the small outer one behind the flange. The correct tooth contact with the ring depends on their preload and the pinion depth.',
-  },
-  crushSleeve: {
-    pn: 'EPC (her sökümde yeni · new at every strip)',
-    tr: 'Ezilen burç iki mahruti rulmanının arasındadır: flanş somunu sıkılırken belirli bir yükte kalıcı olarak kısalır ve rulman ön yükünü verir. Bir kez ezildiği için somun her açıldığında yenisi takılır.',
-    en: 'The collapsible spacer sits between the two pinion bearings: as the flange nut is tightened it yields at a set load and gives the bearing preload. Crushed once, it is replaced whenever the nut comes off.',
-  },
-  sideBearings: {
-    pn: 'konik rulman ×2 · tapered bearings ×2: EPC',
-    tr: 'Kafes rulmanları diferansiyel kafesini iki yanından taşır ve ayna dişlinin mahrutiye göre konumunu sabit tutar. Yanlarındaki şimler ayna boşluğunu ve ön yükü ayarlar.',
-    en: 'The carrier bearings support the differential case at both ends and hold the ring gear\'s position against the pinion. The shims beside them set backlash and preload.',
-  },
-  bearingCaps: {
-    pn: 'kep cıvatası ×4 · cap bolts ×4: EPC',
-    tr: 'Rulman kepleri kafes rulmanlarının dış bileziklerini taşıyıcıya kenetler; işaretlidir ve söküldüğü yere aynı yönde takılır. Cıvataları 80 N·m civarı sıkılır.',
-    en: 'The bearing caps clamp the carrier bearings\' outer races to the carrier; they are marked and go back where they came from, the same way round. Their bolts are torqued to about 80 N·m.',
-  },
-  sideShims: {
-    pn: 'şim takımı · shim set (0.05-0.5 mm): EPC',
-    tr: 'Kafesin iki yanındaki şimler ayna dişliyi mahrutiye doğru ya da ondan uzağa kaydırır: ayna boşluğu 0.13-0.18 mm olacak şekilde ve rulmanlara hafif ön yük verecek kalınlıkta seçilir.',
-    en: 'The shims either side of the case move the ring gear toward or away from the pinion: chosen for 0.13-0.18 mm of backlash and a light preload on the bearings.',
-  },
-  ringBolts: {
-    pn: 'ayna cıvatası ×10 · ring gear bolts ×10 (sol diş · left-hand thread): EPC',
-    tr: 'On cıvata ayna dişliyi kafesin flanşına çeker; sol dişlidir ve yıldız sırayla yaklaşık 95 N·m sıkılır. Ayna ile mahruti daima takım olarak değişir.',
-    en: 'Ten bolts hold the ring gear to the case flange; left-hand thread, torqued in a star pattern to about 95 N·m. Ring and pinion are always replaced as a matched set.',
-  },
-  crossPin: {
-    pn: 'pim · pin + kilit pimi · lock pin: EPC',
-    tr: 'İstavroz pimi kafesin içinden geçer ve iki istavroz dişlisini taşır; küçük bir kilit pimi onun dönmesini ve kaymasını önler. Aks milini çıkarmak için önce bu kilit pimi sökülür.',
-    en: 'The cross pin passes through the case and carries the two spider gears; a small lock pin keeps it from turning or sliding. The lock pin comes out first when an axle shaft has to be withdrawn.',
-  },
-  thrustWashers: {
-    pn: 'basınç pulu takımı · thrust washer set: EPC',
-    tr: 'Aks dişlilerinin arkasındaki ve istavrozların altındaki pullar dişlileri kafese karşı yataklar ve aralarındaki boşluğu ayarlar; aşınınca diferansiyel tıkırdar.',
-    en: 'The washers behind the side gears and under the spiders bear the gears against the case and set their clearance; worn, the differential clunks.',
-  },
-  carrierGasket: {
-    pn: 'conta · gasket + somun ×10 · nuts ×10: EPC',
-    tr: 'Taşıyıcı (üçüncü parça) banjonun ön ağzına on saplama ve somunla oturur; aradaki conta yağı tutar. Diferansiyel bir bütün olarak buradan sökülür.',
-    en: 'The carrier (third member) sits on the banjo\'s front mouth on ten studs and nuts; the gasket between keeps the oil in. The whole differential comes out here as one unit.',
-  },
-  plugs: {
-    pn: 'tapa ×2 · plugs ×2 (conta pullu · with crush washers), havalık · breather: EPC',
-    tr: 'Dolum tapası yanda, boşaltma tapası altta, havalık kovanın üstündedir. Yağ seviyesi dolum deliğinin alt kenarıdır; havalık tıkanırsa basınç keçeleri dışarı iter.',
-    en: 'The fill plug is on the side, the drain plug underneath, the breather on top of the tube. The oil level is the bottom of the fill hole; a blocked breather pushes oil past the seals.',
-  },
   // ------------------------------------------------------------ rear wheel end
   'rear:axleShaft': {
     tr: 'Yarı yüzer aks mili diferansiyel aks dişlisinden tekere kadar uzanır: hem torku taşır hem de ucundaki rulmanla tekerin yükünü. Kırılırsa teker gövdeyle birlikte çıkabilir; bu yüzden ağır kamyonlarda tam yüzer aks kullanılır.',
@@ -539,4 +393,4 @@ export const INFO = {
     en: 'The 205R16 tyre: 2.31 m rolling circumference. The rear tyres are the only driven ones in 2H; in 4H/4L all four pull.',
   },
 };
-Object.assign(INFO, GB_INFO, TC_INFO);
+Object.assign(INFO, GB_INFO, TC_INFO, CL_INFO, PS_INFO, AX_INFO);

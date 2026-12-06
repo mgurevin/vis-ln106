@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import {warmComposer} from 'teardown-kit/warm.js';
 import {CAMS, createConsole, CUTS, OVERLAYS, WHEELS} from './console.js';
 import {createDetail, DETAIL_CSS} from './detail.js';
-import {anglesAt, camAt, CLOSE, D2R, describe, DURATION, gbPartAt, makeConsoleFrame, tcPartAt, makeCursor, newAngles, partAt, poseAt, soloFor, ss, stepAngles, VIEW_FN, viewAt, wheelAt, withFree} from './film.js';
+import {anglesAt, camAt, CLOSE, D2R, describe, DURATION, isExploded, makeConsoleFrame, makeCursor, modPartAt, MODS, newAngles, partAt, poseAt, soloFor, ss, stepAngles, VIEW_FN, viewAt, wheelAt, withFree} from './film.js';
 import {I18N, langFromBrowser, rememberLang, setLang, tx} from './i18n.js';
 import {cascade, cycleAt, GEARS, PLAY, RANGES, rpmOf, RPM_MAX, SHIFT, SPEC, speedOf} from './kin.js';
 import {createTruckStage} from './stage.js';
@@ -99,7 +99,7 @@ export function runLive() {
   const off = {az: 0, el: 0, k: 1};
   const cam = {...VIEW_FN.hero(0)};
   let cut = 'solid';
-  const look = {glass: 0, explode: 0, body: 1, fade: 0, wide: 1, wexplode: 0, gexplode: 0, texplode: 0, brake: 0};
+  const look = {glass: 0, explode: 0, body: 1, fade: 0, wide: 1, wexplode: 0, brake: 0, mod: Object.fromEntries(Object.keys(MODS).map((k) => [k, 0]))};
   const ov = {labels: 1, body: 1, frame: 1, isolate: 0, charts: 1, brake: 0};
   let wheel = 'FL'; // the picked wheel end
   let selected = []; // the picked parts, full keys, in the order picked
@@ -139,8 +139,8 @@ export function runLive() {
     lit = selected[0] || null;
     if (detail && detail.open) detail.refresh(selected);
   };
-  // the parts list on the right shows one wheel end's, the gearbox's or the transfer's parts by short key
-  const listPrefix = () => (view === 'wheel' ? `w:${wheel}:` : view === 'gearbox' ? 'g:' : view === 'transfer' ? 't:' : null);
+  // the parts list on the right shows one wheel end's or one module's parts by short key
+  const listPrefix = () => (view === 'wheel' ? `w:${wheel}:` : MODS[view] ? MODS[view].pre : null);
   const shortParts = () => {
     const pre = listPrefix();
     return pre ? selected.filter((k) => k.startsWith(pre)).map((k) => k.slice(pre.length)) : [];
@@ -177,7 +177,7 @@ export function runLive() {
     viewAt0 = T - (cyc - t0);
     tau = cyc;
     wheel = wheelAt(cyc);
-    const fp = gbPartAt(cyc) || tcPartAt(cyc) || (partAt(cyc) ? `w:${wheel}:${partAt(cyc)}` : null);
+    const fp = modPartAt(cyc) || (partAt(cyc) ? `w:${wheel}:${partAt(cyc)}` : null);
     selected = fp ? [fp] : [];
     lit = fp;
   };
@@ -475,7 +475,7 @@ export function runLive() {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (detail.open && e.key !== 'Escape') return;
     const key = e.key.toLowerCase();
-    const vi = /^[1-9]$/.test(key) ? Number(key) - 1 : -1;
+    const vi = /^[0-9]$/.test(key) ? (key === '0' ? 9 : Number(key) - 1) : -1;
     if (vi >= 0 && CAMS[vi]) {
       takeOver();
       setView(CAMS[vi]);
@@ -617,13 +617,14 @@ export function runLive() {
       pose.angles = anglesAt(cyc, playScale());
       pose.dist = pose.angles.dist;
       look.wide = CLOSE.has(view) ? 0 : 1;
-      cut = pose.explode > 0.5 || pose.wheelExplode > 0.5 || pose.gbExplode > 0.5 || pose.tcExplode > 0.5 ? 'explode' : pose.glass > 0.5 ? 'glass' : 'solid';
-      Object.assign(look, {glass: pose.glass, explode: pose.explode, body: pose.body / 0.85, fade: pose.fade, wexplode: pose.wheelExplode, gexplode: pose.gbExplode, texplode: pose.tcExplode, brake: pose.brake});
+      cut = isExploded(pose) ? 'explode' : pose.glass > 0.5 ? 'glass' : 'solid';
+      Object.assign(look, {glass: pose.glass, explode: pose.explode, body: pose.body / 0.85, fade: pose.fade, wexplode: pose.wheelExplode, brake: pose.brake});
+      for (const k in MODS) look.mod[k] = pose[MODS[k].pose];
       ov.isolate = pose.solo ? 1 : 0;
       ov.body = pose.body > 0.3 ? 1 : 0;
       ov.brake = pose.brake > 0.5 ? 1 : 0;
       wheel = pose.wheelSel;
-      const fp = pose.gbPart || pose.tcPart || (pose.wheelPart ? `w:${pose.wheelSel}:${pose.wheelPart}` : null);
+      const fp = pose.modPart || (pose.wheelPart ? `w:${pose.wheelSel}:${pose.wheelPart}` : null);
       selected = fp ? [fp] : [];
       lit = fp;
       hover = null;
@@ -653,13 +654,11 @@ export function runLive() {
       }
       const k = 1 - Math.exp(-dt / 0.3);
       const wv = view === 'wheel';
-      const gv = view === 'gearbox';
-      const tv = view === 'transfer';
       look.glass += ((cut === 'glass' ? 1 : 0) - look.glass) * k;
-      look.explode += ((cut === 'explode' && !wv && !gv && !tv ? 1 : 0) - look.explode) * (1 - Math.exp(-dt / 0.5));
+      // the set-apart goes to the wheel end, the module or the whole truck, whichever the view is
+      look.explode += ((cut === 'explode' && !wv && !MODS[view] ? 1 : 0) - look.explode) * (1 - Math.exp(-dt / 0.5));
       look.wexplode += ((cut === 'explode' && wv ? 1 : 0) - look.wexplode) * (1 - Math.exp(-dt / 0.5));
-      look.gexplode += ((cut === 'explode' && gv ? 1 : 0) - look.gexplode) * (1 - Math.exp(-dt / 0.5));
-      look.texplode += ((cut === 'explode' && tv ? 1 : 0) - look.texplode) * (1 - Math.exp(-dt / 0.5));
+      for (const m in MODS) look.mod[m] += ((cut === 'explode' && view === m ? 1 : 0) - look.mod[m]) * (1 - Math.exp(-dt / 0.5));
       look.brake += ((ov.brake ? 1 : 0) - look.brake) * (1 - Math.exp(-dt / 0.15));
       look.body += ((ov.body ? 1 : 0) - look.body) * k;
       look.fade += ((ov.isolate ? 1 : 0) - look.fade) * k;
@@ -680,8 +679,7 @@ export function runLive() {
         explode: look.explode,
         wheelSel: wheel,
         wheelExplode: look.wexplode,
-        gbExplode: look.gexplode,
-        tcExplode: look.texplode,
+        ...Object.fromEntries(Object.entries(MODS).map(([m, d]) => [d.pose, look.mod[m]])),
         wheelPart: lit && lit.startsWith(`w:${wheel}:`) ? lit.split(':')[2] : null,
         wheelParts: wheelPartsMap(),
         parts: selected.filter((x) => !x.startsWith('w:')),

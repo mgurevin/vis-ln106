@@ -160,9 +160,10 @@ export const shiftPose = (gear, shift) => {
  * M, HOUSE: the truck's materials (new ones are added to M so the truck's ghost and highlight twins cover them);
  * GB: SPEC.gearbox; GZ: the z of every station; gearGeo, radii, add: the truck's helpers; zFront: the clutch
  * housing's rear face (the case's front); zRear: the adapter's rear face (the transfer's front); shaftTail: the
- * mainshaft's rearmost z (it carries the transfer input gear).
+ * mainshaft's rearmost z (it carries the transfer input gear); noseZ: where the input shaft's nose ends (in the pilot
+ * bearing); quillTo: where the retainer's quill, which the release bearing hub slides on, ends.
  */
-export function buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront, zRear, shaftTail}) {
+export function buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront, zRear, shaftTail, noseZ = zFront + 0.21, quillTo = zFront + 0.035}) {
   const C = GB.C;
   M.gbGasket ||= new THREE.MeshStandardMaterial({color: '#b9a57c', roughness: 0.95, metalness: 0});
   M.gbSeal ||= new THREE.MeshStandardMaterial({color: '#4b3331', roughness: 0.85, metalness: 0.05});
@@ -228,6 +229,7 @@ export function buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront, zRe
     }
     const rt = part('retainer', root, [0, 0, 0.3], [0.09, 0.0, 0.73]);
     place(add(rt, cylZ(0.06, 0.035), M.alu), 0, 0, zFront + 0.0175);
+    if (quillTo > zFront + 0.04) place(add(rt, cylZ(0.023, quillTo - zFront - 0.035), M.alu), 0, 0, (zFront + 0.035 + quillTo) / 2); // the quill the release hub rides on
     place(add(rt, cylZ(0.088, 0.01), M.alu), 0, 0, zFront + 0.005);
     place(add(part('retainerGasket', root, [0, 0, 0.26], [0.09, 0.03, zFront]), ringZ(0.045, 0.088, 0.002), M.gbGasket), 0, 0, zFront - 0.001);
     place(add(part('frontSeal', root, [0, 0, 0.34], [0.03, 0.03, zFront + 0.032]), ringZ(0.0165, 0.03, 0.008), M.gbSeal), 0, 0, zFront + 0.032);
@@ -259,7 +261,8 @@ export function buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront, zRe
   const [rIn, rCin] = radii(C, GB.input[0], GB.input[1]);
   {
     const inp = part('input', input, [0, 0, 0.22], [0.0, 0.03, 0.8]);
-    place(add(inp, cylZ(0.016, zFront + 0.21 - (GZ.input - 0.02)), M.steel), 0, 0, (zFront + 0.21 + GZ.input - 0.02) / 2);
+    place(add(inp, cylZ(0.016, noseZ - 0.03 - (GZ.input - 0.02)), M.steel), 0, 0, (noseZ - 0.03 + GZ.input - 0.02) / 2);
+    place(add(inp, cylZ(0.0118, 0.032), M.steel), 0, 0, noseZ - 0.016); // the nose, in the crank's pilot bearing
     place(add(inp, cylZ(0.009, 0.05), M.steel), 0, 0, GZ.input - 0.045);
     place(add(inp, gearGeo(GB.input[0], rIn, 0.026, 0.012, 0.3), M.gear), 0, 0, GZ.input);
     place(add(inp, gearGeo(24, 0.035, 0.012, 0.02, 0, 0.0006), M.steel), 0, 0, GZ.input - 0.019);
