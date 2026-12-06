@@ -13,9 +13,10 @@ import {TRANSFER_PARTS} from './transfer.js';
 import {CLUTCH_PARTS} from './clutch.js';
 import {PROP_PARTS} from './propshaft.js';
 import {AXLE_PARTS} from './axle.js';
+import {PEDAL_PARTS} from './pedals.js';
 
 export const C = {ink: '#16181b', mute: '#8b8f95', faint: '#c9ccd0', line: '#e1e3e6', panel: 'rgba(248,248,249,.94)', red: '#d6182b', blue: '#3d8fe0', grey: '#9ba0a6', green: '#2fa36b'};
-export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle'];
+export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'pedals'];
 const CAM_TXT = {
   hero: ['GENEL', 'HERO'],
   side: ['YAN', 'SIDE'],
@@ -27,11 +28,12 @@ const CAM_TXT = {
   props: ['ŞAFTLAR', 'PROP SHAFTS'],
   rearAxle: ['ARKA AKS', 'REAR AXLE'],
   frontAxle: ['ÖN AKS', 'FRONT AXLE'],
+  pedals: ['PEDALLAR', 'PEDALS'],
 };
 // the views whose parts list replaces the charts: the module's rows, the order hint and the sub-title
-export const LISTS = {clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front};
-const LIST_HINT = {clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING']};
-const LIST_SUB = {clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9']};
+export const LISTS = {clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front, pedals: PEDAL_PARTS};
+const LIST_HINT = {clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], pedals: ['DUVARDAN AKSA', 'FIREWALL TO AXLE']};
+const LIST_SUB = {clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9'], pedals: ['FREN · GAZ · DEBRİYAJ', 'BRAKE · THROTTLE · CLUTCH']};
 export const CUTS = ['solid', 'glass', 'explode'];
 const CUT_TXT = {solid: ['KATI', 'SOLID'], glass: ['CAM', 'GLASS'], explode: ['PATLATILMIŞ', 'EXPLODED']};
 export const OVERLAYS = ['labels', 'body', 'isolate', 'charts', 'brake'];

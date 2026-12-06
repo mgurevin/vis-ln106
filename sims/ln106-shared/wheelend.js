@@ -459,7 +459,7 @@ export function buildWheelEnd({front, M, HOUSE}) {
     add(hs, cylX(0.04, 0.24, 24), HOUSE.axle).position.x = -0.18;
     add(hs, ringX(0.04, 0.078, 0.012), HOUSE.axle).position.x = -0.062;
     const shaft = part('axleShaft', [0.3, 0, 0], [-0.3, 0.03, 0.0], 'wheel');
-    add(shaft, cylX(0.017, 0.7, 16), M.steel).position.x = -0.38;
+    add(shaft, cylX(0.017, 0.655, 16), M.steel).position.x = -0.3575; // to the side gear, 20 mm short of the axle centre
     const fl = part('flange', [0.3, 0, 0], [-0.005, 0.085, -0.02], 'wheel');
     add(fl, latheX([[0.017, -0.03], [0.03, -0.03], [0.03, -0.014], [0.076, -0.014], [0.076, 0.0], [0.045, 0.0], [0.045, 0.006], [0.017, 0.006], [0.017, -0.03]], 40), M.steel);
     for (let k = 0; k < 6; k++) {

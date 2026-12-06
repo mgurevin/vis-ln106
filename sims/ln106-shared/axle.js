@@ -348,8 +348,8 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
         shafts.push(g);
         return g;
       };
-      mk('shaftL', xSideL - 0.03, swivel.left, [-0.3, 0, 0]);
-      mk('shaftR', xSideR + 0.03, swivel.right, [0.3, 0, 0]);
+      mk('shaftL', xSideL + 0.01, swivel.left, [-0.3, 0, 0]); // into the side gear's hub
+      mk('shaftR', xSideR - 0.01, swivel.right, [0.3, 0, 0]);
       const seL = part('innerSeals', root, [-0.42, 0, 0], [xl, 0.04, 0]);
       const seR = part('innerSeals', root, [0.42, 0, 0], [xr, 0.04, 0]);
       place(add(seL, ringX(0.017, 0.031, 0.008), M.gbSeal), xl + 0.012, 0, 0);

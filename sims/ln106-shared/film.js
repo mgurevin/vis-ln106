@@ -13,12 +13,14 @@ import {TRANSFER_PARTS} from './transfer.js';
 import {CLUTCH_PARTS} from './clutch.js';
 import {PROP_PARTS} from './propshaft.js';
 import {AXLE_PARTS} from './axle.js';
+import {PEDAL_PARTS} from './pedals.js';
 import {EXTRA_NAMES, frontOf, INFO} from './parts-info.js';
 import {ps, tx} from './i18n.js';
 
 // the part-by-part modules: key prefix, rows, the film's explode event and the pose field it drives
 export const MODS = {
   clutch: {pre: 'c:', list: CLUTCH_PARTS, ev: 'cexplode', pose: 'clExplode'},
+  pedals: {pre: 'k:', list: PEDAL_PARTS, ev: 'kexplode', pose: 'pdExplode'},
   gearbox: {pre: 'g:', list: GEARBOX_PARTS, ev: 'gexplode', pose: 'gbExplode'},
   transfer: {pre: 't:', list: TRANSFER_PARTS, ev: 'texplode', pose: 'tcExplode'},
   props: {pre: 'p:', list: PROP_PARTS, ev: 'pexplode', pose: 'psExplode'},
@@ -28,7 +30,7 @@ export const MODS = {
 export const MOD_BY_PRE = Object.fromEntries(Object.entries(MODS).map(([view, m]) => [m.pre, {...m, view}]));
 /** is anything set apart in this pose: the truck, a wheel end or one of the modules */
 export const isExploded = (pose) => pose.explode > 0.5 || pose.wheelExplode > 0.5 || Object.values(MODS).some((m) => pose[m.pose] > 0.5);
-export const DURATION = 42; // the drive cycle (30 s) then the truck stands while the wheel ends come apart
+export const DURATION = 44.2; // the drive cycle (30 s) then the truck stands while the wheel ends come apart
 export const DEFAULTS = {duration: DURATION, fps: 60, theme: 'light', hud: {enabled: false, title: 'ln106', subtitle: ''}, director: {enabled: false}, watermark: ''};
 export const D2R = Math.PI / 180;
 export const smoother = (x) => {
@@ -47,52 +49,57 @@ export const SCRIPT = [
   {t: 3.2, solo: ['engine', 'clutch']},
   {t: 3.8, cexplode: 1},
   {t: 4.3, mpart: 'c:facings'},
-  {t: 5.0, mpart: 'c:fork'},
+  {t: 5, mpart: 'c:fork'},
   {t: 5.6, cexplode: 0, mpart: 'c:pedal'},
-  {t: 6.2, view: 'gearbox', solo: ['gearbox'], mpart: null},
-  {t: 8.0, gexplode: 1},
-  {t: 8.5, mpart: 'g:sleeve34'},
-  {t: 9.3, mpart: 'g:counter'},
-  {t: 10.1, gexplode: 0, mpart: 'g:lever'},
-  {t: 11.4, view: 'transfer', solo: ['transfer'], mpart: null},
-  {t: 12.0, texplode: 1},
-  {t: 12.4, mpart: 't:hlSleeve'},
-  {t: 13.1, mpart: 't:idlerGear'},
-  {t: 13.7, texplode: 0, mpart: 't:lever'},
-  {t: 14.2, view: 'rearAxle', solo: ['rearAxle', 'rearProp'], mpart: null},
-  {t: 14.8, rexplode: 1},
-  {t: 15.3, mpart: 'r:pinion'},
-  {t: 16.0, mpart: 'r:spiderGears'},
-  {t: 16.5, rexplode: 0, mpart: 'r:carrier'},
-  {t: 17.0, view: 'props', solo: ['rearProp', 'frontProp'], mpart: null},
-  {t: 17.5, pexplode: 1},
-  {t: 17.9, mpart: 'p:cbBearing'},
-  {t: 18.5, mpart: 'p:sleeveYoke'},
-  {t: 19.0, pexplode: 0, mpart: null},
-  {t: 19.3, view: 'under', solo: null},
-  {t: 21.2, view: 'frontAxle', solo: ['frontAxle', 'frontProp', 'w:FL', 'w:FR']},
-  {t: 21.8, fexplode: 1},
-  {t: 22.2, mpart: 'f:ring'},
-  {t: 22.9, mpart: 'f:shaftL'},
-  {t: 23.5, fexplode: 0, mpart: null},
-  {t: 24.0, view: 'wheel', wheel: 'FL', solo: ['w:FL'], glass: 0},
-  {t: 25.0, wexplode: 1},
-  {t: 25.8, part: 'pads', brake: 1},
-  {t: 26.8, part: 'disc', brake: 0},
-  {t: 27.6, part: 'bearingIn'},
-  {t: 28.4, part: 'lockRing'},
-  {t: 29.2, part: 'birfield'},
-  {t: 30.2, view: 'wheel', wheel: 'RR', solo: ['w:RR'], part: null, wexplode: 0},
-  {t: 31.2, wexplode: 1},
-  {t: 32.0, part: 'shoes', brake: 1},
-  {t: 33.2, part: 'cylinder', brake: 0},
-  {t: 34.0, part: 'bearing'},
-  {t: 34.8, part: 'drum'},
-  {t: 35.8, view: 'side', solo: null, part: null, wexplode: 0, explode: 1},
-  {t: 39.0, view: 'hero', explode: 0, glass: 0},
+  {t: 6.2, view: 'pedals', solo: ['pedals', 'clutch', 'engine'], mpart: null},
+  {t: 6.7, kexplode: 1},
+  {t: 7.1, mpart: 'k:brakePedal', brake: 1},
+  {t: 7.7, mpart: 'k:booster', brake: 0},
+  {t: 8.1, kexplode: 0, mpart: 'k:accelCable'},
+  {t: 8.4, view: 'gearbox', solo: ['gearbox'], mpart: null},
+  {t: 10.2, gexplode: 1},
+  {t: 10.7, mpart: 'g:sleeve34'},
+  {t: 11.5, mpart: 'g:counter'},
+  {t: 12.3, gexplode: 0, mpart: 'g:lever'},
+  {t: 13.6, view: 'transfer', solo: ['transfer'], mpart: null},
+  {t: 14.2, texplode: 1},
+  {t: 14.6, mpart: 't:hlSleeve'},
+  {t: 15.3, mpart: 't:idlerGear'},
+  {t: 15.9, texplode: 0, mpart: 't:lever'},
+  {t: 16.4, view: 'rearAxle', solo: ['rearAxle', 'rearProp'], mpart: null},
+  {t: 17, rexplode: 1},
+  {t: 17.5, mpart: 'r:pinion'},
+  {t: 18.2, mpart: 'r:spiderGears'},
+  {t: 18.7, rexplode: 0, mpart: 'r:carrier'},
+  {t: 19.2, view: 'props', solo: ['rearProp', 'frontProp'], mpart: null},
+  {t: 19.7, pexplode: 1},
+  {t: 20.1, mpart: 'p:cbBearing'},
+  {t: 20.7, mpart: 'p:sleeveYoke'},
+  {t: 21.2, pexplode: 0, mpart: null},
+  {t: 21.5, view: 'under', solo: null},
+  {t: 23.4, view: 'frontAxle', solo: ['frontAxle', 'frontProp', 'w:FL', 'w:FR']},
+  {t: 24, fexplode: 1},
+  {t: 24.4, mpart: 'f:ring'},
+  {t: 25.1, mpart: 'f:shaftL'},
+  {t: 25.7, fexplode: 0, mpart: null},
+  {t: 26.2, view: 'wheel', wheel: 'FL', solo: ['w:FL'], glass: 0},
+  {t: 27.2, wexplode: 1},
+  {t: 28, part: 'pads', brake: 1},
+  {t: 29, part: 'disc', brake: 0},
+  {t: 29.8, part: 'bearingIn'},
+  {t: 30.6, part: 'lockRing'},
+  {t: 31.4, part: 'birfield'},
+  {t: 32.4, view: 'wheel', wheel: 'RR', solo: ['w:RR'], part: null, wexplode: 0},
+  {t: 33.4, wexplode: 1},
+  {t: 34.2, part: 'shoes', brake: 1},
+  {t: 35.4, part: 'cylinder', brake: 0},
+  {t: 36.2, part: 'bearing'},
+  {t: 37, part: 'drum'},
+  {t: 38, view: 'side', solo: null, part: null, wexplode: 0, explode: 1},
+  {t: 41.2, view: 'hero', explode: 0, glass: 0},
 ];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'clutch', 'pedals', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
@@ -157,7 +164,8 @@ export const VIEW_SOLO = {
   side: null,
   under: null,
   engine: ['engine', 'clutch'],
-  clutch: ['engine', 'clutch'],
+  clutch: ['engine', 'clutch', 'pedals'],
+  pedals: ['pedals', 'clutch', 'engine'],
   gearbox: ['gearbox'],
   transfer: ['transfer'],
   props: ['rearProp', 'frontProp'],
@@ -196,12 +204,13 @@ export const viewAt = (t) => {
 };
 
 // ------------------------------------------------------------ views: target (metres), azimuth from +z toward +x, elevation, distance; u = seconds on
-export const VIEW_FN = {
+const VIEW_FN_MODEL = {
   hero: (u) => ({tx: 0.1, ty: 0.5, tz: -0.1, az: 38 + 2.2 * u, el: 17, d: 6.6, sx: 20, sy: 20}),
   side: (u) => ({tx: 0, ty: 0.5, tz: -0.1, az: 90 - 1.5 * u, el: 7 + 0.4 * u, d: 7.6, sx: 0, sy: 10}),
   under: (u) => ({tx: 0, ty: 0.45, tz: -0.1, az: 60 - 3 * u, el: -21, d: 6.2, sx: 0, sy: 0}),
   engine: (u) => ({tx: 0.0, ty: 0.72, tz: 1.3, az: 62 + 2.5 * u, el: 20, d: 2.6, sx: 0, sy: 10}),
-  clutch: (u) => ({tx: -0.1, ty: 0.62, tz: 0.86, az: -112 + 2.5 * u, el: 14, d: 2.3, sx: 0, sy: 10}), // from the left and behind: the housing flank, release cylinder, line and pedal
+  clutch: (u) => ({tx: -0.16, ty: 0.68, tz: 0.88, az: -112 + 2.5 * u, el: 14, d: 2.4, sx: 0, sy: 10}), // from the left and behind: the housing flank, release cylinder, line and pedal
+  pedals: (u) => ({tx: -0.38, ty: 0.88, tz: 0.92, az: -138 + 2 * u, el: 14, d: 1.7, sx: 0, sy: 10}), // from the driver's door: the pedals on their bracket, the booster and masters through the wall
   gearbox: (u) => ({tx: 0.0, ty: 0.76, tz: 0.4, az: 80 + 2 * u, el: 16, d: 2.55, sx: 0, sy: 12}), // the lever and knob in frame
   transfer: (u) => ({tx: 0.02, ty: 0.74, tz: -0.04, az: 118 + 2 * u, el: 18, d: 2.35, sx: 0, sy: 12}), // the lever and knob in frame
   props: (u) => ({tx: 0.1, ty: 0.42, tz: 0.0, az: 58 + 2 * u, el: 10, d: 4.4, sx: 0, sy: 8}), // both shafts, transfer to axles
@@ -216,9 +225,19 @@ export const VIEW_FN = {
     return {tx: x, ty: 0.37, tz: front ? L.ZF : L.ZR, az, el: 14, d: 2.7, sx: 0, sy: 0};
   },
 };
+/** the views in three.js's world: truck.js mirrors the vehicle frame in x (its +x, the truck's right, renders at −x), so the targets, azimuths and screen shifts mirror too */
+export const VIEW_FN = Object.fromEntries(
+  Object.entries(VIEW_FN_MODEL).map(([k, f]) => [
+    k,
+    (...a) => {
+      const c = f(...a);
+      return {...c, tx: -c.tx, az: -c.az, sx: -(c.sx ?? 0)};
+    },
+  ]),
+);
 export const soloFor = (view, sel = 'FL') => (view === 'wheel' ? [`w:${sel}`] : VIEW_SOLO[view] ?? null);
 /** close views look inside: the ghost body and the frame step back so the rails do not cross the mechanism */
-export const CLOSE = new Set(['engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel']);
+export const CLOSE = new Set(['engine', 'clutch', 'pedals', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel']);
 const VIEWS = SCRIPT.filter((e) => e.view).map((e) => [e.t, e.view]);
 export const blend = (a, b, k, backOff = true) => {
   const o = {};
@@ -283,7 +302,8 @@ export const LABELS = {
   side: ['engine', 'clutch', 'gearbox', 'transfer', 'rearProp', 'p:cbBearing', 'rearDiff', 'frontProp', 'frontDiff', 'leaf'],
   under: ['rearProp', 'p:cbBearing', 'frontProp', 'rearDiff', 'frontDiff', 'transfer', 'r:housing', 'f:housing', 'p:sleeveYoke', 'p:uj3'],
   engine: ['engine', 'crank', 'piston', 'c:flywheel', 'gearbox'],
-  clutch: ['c:flywheel', 'c:facings', 'c:pressurePlate', 'c:releaseBearing', 'c:fork', 'g:input', 'c:releaseCylinder', 'c:masterCylinder', 'c:pedal'],
+  clutch: ['c:flywheel', 'c:facings', 'c:pressurePlate', 'c:releaseBearing', 'c:fork', 'g:input', 'c:releaseCylinder', 'c:hose', 'c:masterCylinder', 'c:pedal'],
+  pedals: ['c:pedal', 'k:brakePedal', 'k:accelPedal', 'k:pedalBracket', 'k:booster', 'k:brakeMaster', 'c:masterCylinder', 'k:accelLink', 'k:accelCable', 'k:vacuumHose', 'k:frontTubes', 'k:rearTube'],
   gearbox: ['g:input', 'g:counter', 'g:main', 'g:sleeve34', 'g:fork34', 'g:lever', 'g:knob', 'g:case', 'g:adapter', 'transfer'],
   transfer: ['t:inputGear', 't:counterGear', 't:lowGear', 't:hlSleeve', 't:fwSleeve', 't:idlerGear', 't:frontFlange', 't:rearFlange', 't:lever', 't:knob', 'frontProp', 'rearProp'],
   props: ['p:rFlangeYoke1', 'p:uj1', 'p:iShaft', 'p:cbBearing', 'p:cbFlange', 'p:sleeveYoke', 'p:rShaft', 'p:uj3', 'p:fSleeveYoke', 'p:fShaft', 'p:fGuard', 'transfer'],

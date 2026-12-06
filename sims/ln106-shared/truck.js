@@ -4,7 +4,10 @@
 // with its centre bearing and the front propshaft part by part (propshaft.js), the rear and front 8-inch third members
 // in their banjo housings part by part with the front inner shafts (axle.js), four wheel ends part by part
 // (wheelend.js), the ladder frame, tie rod and leaf springs, and a ghost body. update(st) poses everything from the
-// frame's angles and modes. Vehicle frame: x right (passenger side, LHD), y up, z forward; ground at y = 0.
+// frame's angles and modes. Vehicle frame: x right (passenger side, LHD), y up, z forward; ground at y = 0. three.js
+// renders a right-handed world where, with +z forward and +y up, +x is the truck's LEFT, so the root is mirrored in x
+// (scale.x = −1) and update() negates the angles of the members that turn about z, keeping the crank clockwise from
+// the front; film.js mirrors the cameras the same way. Everything in the code stays in the vehicle frame.
 import * as THREE from 'three';
 import {SPEC} from './kin.js';
 import {buildWheelEnd} from './wheelend.js';
@@ -13,6 +16,7 @@ import {buildTransfer} from './transfer.js';
 import {buildClutch} from './clutch.js';
 import {buildPropshafts} from './propshaft.js';
 import {buildAxle} from './axle.js';
+import {buildPedals} from './pedals.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -20,6 +24,8 @@ const smoother = (x) => {
   const u = Math.min(1, Math.max(0, x));
   return u * u * u * (u * (u * 6 - 15) + 10);
 };
+// the angle members that turn about z (the wheels, axle shafts and hubs turn about x and keep their sign)
+const Z_MEMBERS = ['crank', 'input', 'counter', 'f1', 'f2', 'f3', 'f5', 'fR', 'main', 'tCounter', 'tLow', 'out', 'front', 'fIdler', 'rearProp', 'frontProp'];
 
 // ------------------------------------------------------------ layout (metres)
 export const L = {
@@ -129,6 +135,7 @@ function tubeBetween(a, b, r, mat, seg = 24, r2 = r) {
 
 export function buildTruck() {
   const root = new THREE.Group();
+  root.scale.x = -1; // the vehicle frame (x right) into three.js's world (see the header)
   const M = {
     iron: new THREE.MeshStandardMaterial({color: '#3b3e44', roughness: 0.62, metalness: 0.35}),
     alu: new THREE.MeshStandardMaterial({color: '#c6c9ce', roughness: 0.48, metalness: 0.7, envMapIntensity: 0.6}),
@@ -277,6 +284,10 @@ export function buildTruck() {
       j.rotation.x = Math.PI / 2;
       j.position.z = z;
     }
+    // the rear flange the flywheel bolts to, inside the block's rear end
+    const flange = add(crank, new THREE.CylinderGeometry(0.052, 0.052, 0.022, 32), M.steel);
+    flange.rotation.x = Math.PI / 2;
+    flange.position.z = L.blockRear + 0.011;
     const nose = add(crank, new THREE.CylinderGeometry(0.02, 0.02, 0.16, 16), M.steel);
     nose.rotation.x = Math.PI / 2;
     nose.position.z = L.blockFront + 0.06;
@@ -318,6 +329,14 @@ export function buildTruck() {
   clutch.add(clx.root);
   const CLX = {cl: clx};
   anchor(clutch, 'clutch', 0.0, L.crankY + 0.24, (L.blockRear + L.bellRear) / 2);
+
+  // ============================================================ pedals (pedals.js: firewall, bracket, brake and accelerator pedals, booster, brake lines, LSPV, throttle cable)
+  const pedals = (S.pedals = new THREE.Group());
+  root.add(pedals);
+  const pdx = buildPedals({M, HOUSE, add, L, pump: {x: -0.2, y: L.crankY + 0.2, z: 1.42}, xClutch: -0.53, yPivot: L.crankY + 0.5, zPivot: L.blockRear - 0.145, zWall: L.blockRear - 0.07});
+  pedals.add(pdx.root);
+  const PDX = {pd: pdx};
+  anchor(pedals, 'pedals', -0.4, L.crankY + 0.5, L.blockRear - 0.1);
 
   // ============================================================ gearbox (gearbox.js: every part, the shift lever included)
   const gearbox = (S.gearbox = new THREE.Group());
@@ -508,7 +527,7 @@ export function buildTruck() {
   );
   root.traverse((m) => m.isMesh && (m.userData.mat0 = m.material));
   const ghosted = new Set();
-  const SUBS = ['engine', 'clutch', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
+  const SUBS = ['engine', 'clutch', 'pedals', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
   // the power-flow glow: an emissive tint on every turning member of the active path (set per frame)
   const flowMats = [M.gear, M.steel, M.steelDark, M.brass];
   const base = new Map(flowMats.map((m) => [m, m.emissive.clone()]));
@@ -539,19 +558,24 @@ export function buildTruck() {
    * st: {angles: {crank, input, counter, main, free: {1,2,3,5,R}, tCounter, out, tLow, front, fIdler, frontProp, rearProp, wheel, wheelF},
    *      gear, range, hubs, clutch (0..1 engaged), glass (0..1 housings to glass), body (0..1 ghost), frame (0..1),
    *      solo (subsystem name or null), fade (0..1 how far the rest has gone), flow (0..1), explode (0..1), hubLock (0..1),
-   *      gbExplode, tcExplode, clExplode, psExplode, raExplode, faExplode (0..1 each module's own set-apart)}
+   *      gbExplode, tcExplode, clExplode, pdExplode, psExplode, raExplode, faExplode (0..1 each module's own set-apart)}
    */
   const update = (st) => {
     for (const m of ghosted) m.material = m.userData.mat0;
     ghosted.clear();
     for (const m of litParts) m.material = m.userData.mat0;
     litParts.clear();
-    const A = st.angles;
+    // the members that turn about z get their angles negated: the mirror in x reverses a z-rotation's sense
+    const A0 = st.angles;
+    const A = {...A0, free: {...(A0.free || {})}};
+    for (const k of Z_MEMBERS) if (A[k] != null) A[k] = -A[k];
+    for (const g in A.free) A.free[g] = -A.free[g];
     const ex = st.explode ?? 0;
     const lay = (a) => smoother((ex - a) / 0.5);
     // explode: each subsystem leaves along its own axis, the farthest first
     S.engine.position.set(0, 0, 0.55 * lay(0.1));
     S.clutch.position.set(0, 0, 0.3 * lay(0.2));
+    S.pedals.position.set(0, 0, 0.3 * lay(0.2)); // the pedal box keeps the clutch pedal on its shaft
     S.gearbox.position.set(0, 0, 0);
     S.transfer.position.set(0, 0, -0.32 * lay(0.2));
     S.rearProp.position.set(0, -0.22 * lay(0.25), -0.5 * lay(0.1));
@@ -587,6 +611,11 @@ export function buildTruck() {
 
     // ---- clutch: flywheel and cover with the crank, the disc with the input shaft; the release train from the pedal
     CLX.cl.update({angles: A, clutch: st.clutch, explode: st.clExplode ?? 0});
+
+    // ---- pedals: the brake pedal and booster rod with the brake, the accelerator, link, cable and pump lever with the throttle
+    const rpm = st.driver && st.driver.rpm != null ? st.driver.rpm : SPEC.engine.idle;
+    const throttle = Math.min(1, Math.max(0, (rpm - SPEC.engine.idle) / (SPEC.engine.max - SPEC.engine.idle)));
+    PDX.pd.update({brake: st.brake ?? 0, throttle, explode: st.pdExplode ?? 0});
 
     // ---- gearbox: shafts and gears from the cascade; sleeves, forks, shafts and the lever from the gear and the shift
     GBX.gb.update({angles: A, gear: st.gear, shift: st.driver ? st.driver.shift : null, explode: st.gbExplode ?? 0});
@@ -747,5 +776,5 @@ export function buildTruck() {
     o.getWorldPosition(tmp);
     return [tmp.x, tmp.y, tmp.z];
   };
-  return {root, update, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, GBX, TCX, CLX, PSX, RAX, FAX, E, cylZ, deck, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
+  return {root, update, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, GBX, TCX, CLX, PDX, PSX, RAX, FAX, E, cylZ, deck, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
 }

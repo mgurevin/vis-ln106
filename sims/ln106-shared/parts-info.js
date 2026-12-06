@@ -1,11 +1,12 @@
 // What every part is for, Turkish first and English after, shown on the card when a part is clicked. Drivetrain
 // parts are keyed as in kin.js PARTS (plus a few more named here); wheel-end parts as front:<key> / rear:<key>
-// with the keys of wheelend.js WHEEL_PARTS; the module parts (c:, g:, t:, p:, r:, f:) come from their own info files.
+// with the keys of wheelend.js WHEEL_PARTS; the module parts (c:, k:, g:, t:, p:, r:, f:) come from their own info files.
 import {GB_INFO} from './gearbox-info.js';
 import {TC_INFO} from './transfer-info.js';
 import {CL_INFO} from './clutch-info.js';
 import {PS_INFO} from './propshaft-info.js';
 import {AX_INFO} from './axle-info.js';
+import {PD_INFO} from './pedals-info.js';
 
 export const EXTRA_NAMES = {
   idler: {tr: 'Geri vites ara dişlisi', en: 'Reverse idler gear'},
@@ -393,4 +394,4 @@ export const INFO = {
     en: 'The 205R16 tyre: 2.31 m rolling circumference. The rear tyres are the only driven ones in 2H; in 4H/4L all four pull.',
   },
 };
-Object.assign(INFO, GB_INFO, TC_INFO, CL_INFO, PS_INFO, AX_INFO);
+Object.assign(INFO, GB_INFO, TC_INFO, CL_INFO, PD_INFO, PS_INFO, AX_INFO);
