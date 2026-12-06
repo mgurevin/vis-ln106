@@ -508,14 +508,16 @@ export function buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront, zRe
     add(leverG, new THREE.SphereGeometry(0.017, 24, 16), M.steel);
     place(add(leverG, cylY(0.007, tipLen), M.steel), 0, -tipLen / 2, 0);
     place(add(leverG, new THREE.SphereGeometry(0.0085, 16, 12), M.steel), 0, -tipLen, 0);
-    const curve = new THREE.CatmullRomCurve3([new V3(0, 0, 0), new V3(0, 0.13, 0), new V3(-0.01, 0.25, -0.02), new V3(-0.034, 0.37, -0.058), new V3(-0.055, 0.46, -0.085)]);
+    // nearly upright, a slight lean back and toward the driver (the 1990 pickup photo); the transfer lever's knob sits
+    // lower, to the passenger side and a little behind this one
+    const curve = new THREE.CatmullRomCurve3([new V3(0, 0, 0), new V3(0, 0.13, 0), new V3(-0.01, 0.25, -0.012), new V3(-0.034, 0.37, -0.034), new V3(-0.055, 0.46, -0.05)]);
     add(leverG, new THREE.TubeGeometry(curve, 24, 0.0085, 12, false), M.steelDark);
     const bi = part('bootInner', leverG, [0, 0.12, 0], [0.035, 0.08, 0]);
     place(add(bi, cylY(0.034, 0.05, 0.012, 32), M.gbBoot), 0, 0.075, 0);
     const bo = part('bootOuter', leverG, [0, 0.2, 0], [0.06, 0.19, 0]);
     place(add(bo, cylY(0.046, 0.065, 0.013, 32), M.gbBoot), 0, 0.1825, -0.004);
     place(add(bo, new THREE.BoxGeometry(0.11, 0.004, 0.11), M.gbPlastic), 0, 0.15, -0.004);
-    const kn = part('knob', leverG, [0, 0.28, 0], [-0.03, 0.5, -0.09]);
+    const kn = part('knob', leverG, [0, 0.28, 0], [-0.03, 0.5, -0.055]);
     const end = curve.getPoint(1);
     const tan = curve.getTangent(1).normalize();
     const kc = end.clone().addScaledVector(tan, 0.028);

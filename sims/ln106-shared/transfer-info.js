@@ -299,13 +299,13 @@ export const TC_INFO = {
     pn: '33555-20060 → 33555-35200',
   },
   't:lever': {
-    tr: 'Transfer kolu vites kolunun yanında kabin döşemesinden çıkar; küresi yuvada, ucu iç manivelada. Öne 2H, sonra 4H, N ve geride 4L: tek kol hem H/L hem 4WD bileziğini sürer. Listelenen numara sağdan direksiyon içindir, soldan direksiyon EPC\'den şasi numarasıyla.',
-    en: 'The transfer lever comes up through the cab floor beside the gear lever; its ball in the retainer, its tip in the inner lever. Forward 2H, then 4H, N and back 4L: one lever works both the H/L and the 4WD sleeve. The number listed is the RHD one; LHD from the EPC by chassis number.',
+    tr: 'Transfer kolu küresi transfer gövdesinin üstündeki yuvada, ucu iç manivelada; döşemenin altında öne kıvrılır ve vites kolunun körüğünün hemen arkasındaki körükten çıkar (1990 model soldan direksiyon pikap kabin fotoğrafı: iki körük bitişik, transfer kolu öne eğik, topuzu vites topuzundan alçakta, yolcu tarafında ve biraz geride). Öne 2H, sonra 4H, N ve geride 4L: tek kol hem H/L hem 4WD bileziğini sürer; 4L\'de kol geriye yatar. Listelenen numara sağdan direksiyon içindir, soldan direksiyon EPC\'den şasi numarasıyla.',
+    en: 'The transfer lever\'s ball sits in the retainer on top of the transfer case, its tip in the inner lever; under the floor it cranks forward and comes up through the boot right behind the gear lever\'s (a 1990 LHD pickup cab photo: the two boots touch, the transfer lever leans forward, its knob lower than the gear knob, on the passenger side and a little behind it). Forward 2H, then 4H, N and back 4L: one lever works both the H/L and the 4WD sleeve; in 4L it leans back. The number listed is the RHD one; LHD from the EPC by chassis number.',
     pn: '36360-35110 → 36360-35111',
   },
   't:bootOuter': {
-    tr: 'Konsol körüğü kolun döşemeden çıktığı yeri kapatır ve kabini gürültüden korur; iç döşeme grubundadır, transfer grubunda numarası yoktur.',
-    en: 'The console boot covers where the lever comes through the floor and keeps the cab quiet; it belongs to the interior trim group, not the transfer group.',
+    tr: 'Konsol körüğü kolun döşemeden çıktığı yeri kapatır ve kabini gürültüden korur; tünelin üstünde, vites kolu körüğünün hemen arkasında durur ve kol kademe değiştirip yattıkça körük kolun geçtiği yere kayar. İç döşeme grubundadır, transfer grubunda numarası yoktur.',
+    en: 'The console boot covers where the lever comes through the floor and keeps the cab quiet; it stands on the tunnel right behind the gear lever\'s boot and slides to wherever the lever passes as it leans from range to range. It belongs to the interior trim group, not the transfer group.',
     pn: v('iç döşeme grubunda (EPC)', 'interior trim group (EPC)'),
   },
   't:knob': {

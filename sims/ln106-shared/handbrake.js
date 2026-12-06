@@ -85,7 +85,7 @@ export function buildHandbrake({M, HOUSE, add, L}) {
   // ============================================================ the geometry that places everything
   const yFloor = 0.58;
   const HX = -0.16; // the handle's axis: right of the steering column (x -0.45), left of the tunnel's crown
-  const HY = 0.87; // under the dash's lower edge, level with the bottom of the steering wheel rim
+  const HY = 0.94; // just under the dash's lower edge, about level with the gear lever boots' tops (the 1990 pickup cab photo shows the grip up at the dash edge, left-front of the levers)
   const ZG = 0.5; // the T-grip at rest (the wheel is at z 0.40); the rod runs forward to ZE
   const ZE = 0.78; // the rod's front end, where cable No.1 hangs from
   const PULL = 0.09; // how far the handle comes out when parked
@@ -107,7 +107,7 @@ export function buildHandbrake({M, HOUSE, add, L}) {
     for (const z of [0.68, 0.78]) place(add(lb, ringZ(0.0095, 0.016, 0.006, 20), M.steel), HX, HY, z); // its mouths
     place(add(lb, new THREE.BoxGeometry(0.008, 0.012, 0.012), M.steelDark), HX, HY + 0.016, 0.675); // the pawl at the rear mouth
     for (const z of [0.7, 0.77]) {
-      place(add(lb, new THREE.BoxGeometry(0.004, 0.95 - HY, 0.03), M.kFrame), HX - 0.015, (HY + 0.95) / 2, z); // the straps up to the dash reinforcement
+      place(add(lb, new THREE.BoxGeometry(0.004, 1.0 - HY, 0.03), M.kFrame), HX - 0.015, (HY + 1.0) / 2, z); // the straps up to the dash reinforcement
       place(add(lb, cylY(0.005, 0.006, 0.005, 6), M.steelDark), HX, 0.956, z); // the bolts
     }
     place(add(lb, new THREE.BoxGeometry(0.05, 0.004, 0.1), M.kFrame), HX - 0.005, 0.952, 0.735); // the top flange
@@ -116,7 +116,7 @@ export function buildHandbrake({M, HOUSE, add, L}) {
     const DX1 = -0.01;
     const DZ0 = 0.49;
     const DZ1 = 0.75;
-    const DY = 0.955;
+    const DY = 1.0;
     place(add(lb, new THREE.BoxGeometry(DX1 - DX0, 0.004, DZ1 - DZ0), M.kPanel, false), (DX0 + DX1) / 2, DY, (DZ0 + DZ1) / 2);
     bar(lb, [DX0, DY, DZ0], [DX1, DY, DZ0], 0.003, M.kFrame);
     bar(lb, [DX0, DY, DZ1], [DX1, DY, DZ1], 0.003, M.kFrame);

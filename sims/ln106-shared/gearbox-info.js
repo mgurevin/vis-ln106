@@ -310,8 +310,8 @@ export const GB_INFO = {
     pn: '33555-60030',
   },
   'g:lever': {
-    tr: 'Vites kolu küresinin etrafında eğilen bir manivelâdır: topuzu sola götürünce alt ucu sağa gider ve 1-2 milinin başlığını bulur; öne itince alt uç geriye gider ve mili kaydırır. Uzun kol küçük kuvvetle bilezik ve halkaları kaydırır.',
-    en: 'The gear lever is a lever about its ball: move the knob left and its lower tip goes right into the 1-2 shaft\'s head; push forward and the tip goes back, sliding the shaft. The long lever moves sleeve and rings with little effort.',
+    tr: 'Vites kolu küresinin etrafında eğilen bir manivelâdır: topuzu sola götürünce alt ucu sağa gider ve 1-2 milinin başlığını bulur; öne itince alt uç geriye gider ve mili kaydırır. Uzun kol küçük kuvvetle bilezik ve halkaları kaydırır. Kabinde neredeyse dik durur, hafifçe geriye ve sürücüye yatar; transfer kolu körüğünün hemen arkasından çıkar (1990 model pikap kabin fotoğrafı).',
+    en: 'The gear lever is a lever about its ball: move the knob left and its lower tip goes right into the 1-2 shaft\'s head; push forward and the tip goes back, sliding the shaft. The long lever moves sleeve and rings with little effort. In the cab it stands nearly upright with a slight lean back and toward the driver; the transfer lever comes up right behind its boot (a 1990 pickup cab photo).',
     pn: v('33530-35180 (sağdan direksiyon; soldan için EPC)', '33530-35180 (RHD; LHD: EPC)'),
   },
   'g:bootOuter': {

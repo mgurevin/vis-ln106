@@ -405,6 +405,10 @@ export function buildTransfer({M, HOUSE, TC, gearGeo, radii, add, zIn, zFront, z
   // ============================================================ the lever: retainer, seat, cap, boots, lever, knob
   const yPivot = 0.185;
   let leverG;
+  let leverPts; // the lever's centreline, sampled, for the console boot to follow
+  let bootP; // the console boot's part record
+  const yBootPlate = yPivot + 0.14; // the tunnel's top, where the console boot's plate sits
+  const yCollar = 0.195; // the boot collar's height over the ball
   {
     const lr = part('leverRetainer', root, [0, 0.3, 0], [xLever + 0.05, 0.17, zLever]);
     place(add(lr, cylY(0.04, 0.045, 0.034, 32), M.aluDark), xLever, 0.1725, zLever);
@@ -426,14 +430,21 @@ export function buildTransfer({M, HOUSE, TC, gearGeo, radii, add, zIn, zFront, z
     add(leverG, new THREE.SphereGeometry(0.014, 24, 16), M.steel);
     place(add(leverG, cylY(0.006, TIP_LEN), M.steel), 0, -TIP_LEN / 2, 0);
     place(add(leverG, new THREE.SphereGeometry(0.007, 16, 12), M.steel), 0, -TIP_LEN, 0);
-    const curve = new THREE.CatmullRomCurve3([new V3(0, 0, 0), new V3(0, 0.12, 0), new V3(-0.005, 0.24, -0.015), new V3(-0.015, 0.34, -0.045), new V3(-0.025, 0.4, -0.065)]);
-    add(leverG, new THREE.TubeGeometry(curve, 20, 0.007, 10, false), M.steelDark);
+    // the lever rises from the ball, cranks forward under the floor so its console boot sits right behind the gearbox's
+    // boot (the 1990 pickup photo: the two boots touch, the transfer lever leans forward, its knob lower and to the
+    // passenger side of the gear knob, a little behind it in 2H), then runs up with a slight lean; in 4L it swings back
+    const curve = new THREE.CatmullRomCurve3([new V3(0, 0, 0), new V3(0, 0.05, 0), new V3(-0.012, 0.11, 0.025), new V3(-0.03, 0.19, 0.058), new V3(-0.024, 0.275, 0.045), new V3(-0.015, 0.36, 0.025)]);
+    add(leverG, new THREE.TubeGeometry(curve, 28, 0.007, 10, false), M.steelDark);
+    leverPts = Array.from({length: 49}, (_, i) => curve.getPoint(i / 48));
     const bi = part('bootInner', leverG, [0, 0.12, 0], [0.03, 0.07, 0]);
     place(add(bi, cylY(0.03, 0.045, 0.011, 32), M.gbBoot), 0, 0.062, 0);
-    const bo = part('bootOuter', leverG, [0, 0.2, 0], [0.05, 0.17, 0]);
-    place(add(bo, cylY(0.038, 0.055, 0.011, 32), M.gbBoot), 0, 0.165, -0.004);
-    place(add(bo, new THREE.BoxGeometry(0.09, 0.004, 0.09), M.gbPlastic), 0, 0.138, -0.004);
-    const kn = part('knob', leverG, [0, 0.28, 0], [-0.02, 0.44, -0.07]);
+    // the console boot stands on the tunnel, not on the lever: update() slides it to where the lever passes through
+    const bo = part('bootOuter', root, [0, 0.2, 0], [xLever + 0.02, yBootPlate + 0.03, zLever + 0.11]);
+    bo.position.set(xLever - 0.03, yBootPlate, zLever + 0.11);
+    place(add(bo, cylY(0.038, 0.055, 0.011, 32), M.gbBoot), 0, 0.0295, 0);
+    place(add(bo, new THREE.BoxGeometry(0.09, 0.004, 0.09), M.gbPlastic), 0, 0, 0);
+    bootP = parts[parts.length - 1];
+    const kn = part('knob', leverG, [0, 0.28, 0], [-0.015, 0.4, 0.03]);
     const end = curve.getPoint(1);
     const tan = curve.getTangent(1).normalize();
     const ball = add(kn, new THREE.SphereGeometry(0.02, 24, 16), M.gbPlastic);
@@ -486,6 +497,27 @@ export function buildTransfer({M, HOUSE, TC, gearGeo, radii, add, zIn, zFront, z
     const target = PHI[st.range] ?? PHI['4H'];
     phi += (target - phi) * (st.snap ? 1 : 0.12);
     leverG.rotation.x = phi;
+    // the console boot follows the lever along the tunnel: where the leaning centreline crosses the collar's height
+    {
+      const c = Math.cos(phi);
+      const s = Math.sin(phi);
+      let ay = leverPts[0].y;
+      let az = leverPts[0].z;
+      for (let i = 1; i < leverPts.length; i++) {
+        const b = leverPts[i];
+        const by = b.y * c - b.z * s;
+        const bz = b.y * s + b.z * c;
+        if ((ay - yCollar) * (by - yCollar) <= 0 && by !== ay) {
+          const t = (yCollar - ay) / (by - ay);
+          const a = leverPts[i - 1];
+          bootP.g.position.set(xLever + a.x + (b.x - a.x) * t, yBootPlate, zLever + az + (bz - az) * t);
+          break;
+        }
+        ay = by;
+        az = bz;
+      }
+      bootP.g.position.addScaledVector(tmp.copy(bootP.ex), explodeK(bootP, ex));
+    }
     const zTip = -TIP_LEN * Math.sin(phi);
     const psi = Math.asin(clamp1(-zTip / aCrank));
     crankG.rotation.y = psi;
