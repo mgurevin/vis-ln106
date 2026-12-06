@@ -23,6 +23,7 @@ import {buildHandbrake} from './handbrake.js';
 import {buildFluids} from './fluids.js';
 import {buildEngine} from './engine.js';
 import {buildExhaust} from './exhaust.js';
+import {buildDash} from './dash.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -387,6 +388,14 @@ export function buildTruck() {
   const EXX = {ex: exx};
   anchor(exhaust, 'exhaust', -0.18, 0.5, -0.87);
 
+  // ============================================================ dash and ignition (dash.js: key, switch, starter circuit, glow timer, meter, senders' and switches' wires)
+  const dash = (S.dash = new THREE.Group());
+  root.add(dash);
+  const dsx = buildDash({M, add, aoSkip, L, deck});
+  dash.add(dsx.root);
+  const DSX = {ds: dsx};
+  anchor(dash, 'dash', -0.45, 1.17, 0.6);
+
   // ============================================================ wheel ends: wheel, hub, bearings, brake, lock, axle end
   const wheels = (S.wheels = new THREE.Group());
   root.add(wheels);
@@ -462,7 +471,7 @@ export function buildTruck() {
   );
   root.traverse((m) => m.isMesh && (m.userData.mat0 = m.material));
   const ghosted = new Set();
-  const SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
+  const SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
   // the power-flow glow: an emissive tint on every turning member of the active path (set per frame)
   const flowMats = [M.gear, M.steel, M.steelDark, M.brass];
   const base = new Map(flowMats.map((m) => [m, m.emissive.clone()]));
@@ -522,6 +531,7 @@ export function buildTruck() {
     S.frame.position.set(0, 0.55 * lay(0), 0);
     S.body.position.set(0, 0.9 * lay(0), 0);
     S.steering.position.set(0, 0.45 * lay(0.15), 0.2 * lay(0.15)); // the steering rises with the body, a little forward
+    S.dash.position.set(0, 0.45 * lay(0.15), 0.2 * lay(0.15)); // the dash with it
     S.handbrake.position.set(0, -0.3 * lay(0.2), 0); // the parking brake drops below the frame
     S.fluids.position.set(0.3 * lay(0.15), 0.3 * lay(0.15), 0); // the tank and radiator leave up and to the right
     S.exhaust.position.set(0, -0.4 * lay(0.12), 0); // the air cleaner and the exhaust drop below the frame
@@ -548,6 +558,8 @@ export function buildTruck() {
     HBX.hb.update({park: st.park ?? 0, explode: st.hbExplode ?? 0});
     FLX.fl.update({explode: st.flExplode ?? 0, ...FL});
     EXX.ex.update({explode: st.exExplode ?? 0, ...FL});
+    // ---- dash: the key, lamps and needles from the driver's ignition state; the live wires' traces
+    DSX.ds.update({driver: st.driver, gear: st.gear, range: st.range, park: st.park ?? 0, brake: st.brake ?? 0, explode: st.dsExplode ?? 0, ...FL});
 
     // ---- gearbox: shafts and gears from the cascade; sleeves, forks, shafts and the lever from the gear and the shift
     GBX.gb.update({angles: A, gear: st.gear, shift: st.driver ? st.driver.shift : null, explode: st.gbExplode ?? 0});
@@ -708,5 +720,5 @@ export function buildTruck() {
     o.getWorldPosition(tmp);
     return [tmp.x, tmp.y, tmp.z];
   };
-  return {root, update, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, PSX, RAX, FAX, E, cylZ, deck, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
+  return {root, update, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, DSX, PSX, RAX, FAX, E, cylZ, deck, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
 }

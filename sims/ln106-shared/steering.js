@@ -45,7 +45,6 @@ export const STEERING_PARTS = [
   ['pressureLine', 'Basınç hattı: pompadan kutuya, hortum + boru, rakorları', 'Pressure line: pump to gear, hose + tube, unions'],
   ['returnLine', 'Dönüş hattı: kutudan depoya, boru + hortumlar, kelepçeleri', 'Return line: gear to reservoir, tube + hoses, clamps'],
   ['speedoCable', 'Kilometre saati teli: transfer kovanından göstergeye', 'Speedometer cable: transfer sleeve to the meter'],
-  ['cluster', 'Gösterge grubu ve kilometre saati (bağlam)', 'Combination meter & speedometer (context)'],
 ];
 
 /**
@@ -321,24 +320,16 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     clamp(rt, [RC.x + 0.02, RC.y - 0.015, RC.z + 0.056], [0, 0, 1], 0.009);
   }
 
-  // ============================================================ the speedometer cable and the meter
+  // ============================================================ the speedometer cable to the meter (dash.js)
   {
-    const MC = new V3(-0.45, 1.17, 0.6); // the combination meter, behind the wheel
+    const MC = new V3(-0.45, 1.17, 0.6); // the combination meter's centre, behind the wheel
     const sc = part('speedoCable', root, [0.3, 0.3, 0], [-0.1, 1.0, 0.9]);
     const S = [speedo.x, speedo.y, speedo.z];
     const SC = [S, [S[0] + 0.02, S[1] + 0.05, S[2] + 0.06], [0.2, 0.74, 0.1], [0.14, 0.84, 0.55], [-0.08, 0.92, 0.88], [-0.14, 0.96, 0.95], [-0.2, 1.02, 0.92], [-0.32, 1.1, 0.8], [-0.44, 1.16, 0.68], [MC.x, MC.y, MC.z + 0.04]];
     tube(sc, SC, 0.0045, M.kHose);
     place(add(sc, cylY(0.0085, 0.016, 0.0085, 12), M.steel), S[0], S[1] + 0.008, S[2]); // the knurled nut on the sleeve
     place(add(sc, ringZ(0.006, 0.02, 0.01, 20), M.rubber), -0.14, 0.96, 0.95); // the firewall grommet
-    place(add(sc, cylZ(0.0085, 0.016, 0.0085, 12), M.steel), MC.x, MC.y, MC.z + 0.038); // the nut at the meter
-    const cl = part('cluster', root, [0, 0.45, -0.2], [MC.x, MC.y + 0.06, MC.z]);
-    place(add(cl, new THREE.BoxGeometry(0.24, 0.1, 0.06), M.gbPlastic), MC.x, MC.y, MC.z);
-    const face = add(cl, new THREE.CylinderGeometry(0.038, 0.038, 0.004, 32), M.stPlastic);
-    face.rotation.x = Math.PI / 2;
-    face.position.set(MC.x - 0.05, MC.y, MC.z - 0.032); // the speedometer dial, facing the driver
-    const face2 = add(cl, new THREE.CylinderGeometry(0.03, 0.03, 0.004, 32), M.stPlastic);
-    face2.rotation.x = Math.PI / 2;
-    face2.position.set(MC.x + 0.055, MC.y, MC.z - 0.032);
+    place(add(sc, cylZ(0.0085, 0.016, 0.0085, 12), M.steel), MC.x, MC.y, MC.z + 0.038); // the nut at the meter (dash.js draws the meter)
   }
 
   // remember the base positions (all parts are built in place, so the groups rest at the origin)

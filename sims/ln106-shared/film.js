@@ -4,7 +4,7 @@
 // Every shaft angle is integrated once at load from the cascade, so the film is a pure function of t.
 import {runSim} from 'teardown-kit/runtime.js';
 import {createConsole} from './console.js';
-import {cascade, CYCLE, CYCLE_DUR, cycleAt, PARTS, phaseAt, PLAY} from './kin.js';
+import {cascade, CYCLE_DUR, cycleAt, PARTS, phaseAt, PLAY, START, TICKS} from './kin.js';
 import {createTruckStage} from './stage.js';
 import {L} from './truck.js';
 import {WHEEL_PARTS} from './wheelend.js';
@@ -19,6 +19,7 @@ import {HANDBRAKE_PARTS} from './handbrake.js';
 import {FLUID_PARTS} from './fluids.js';
 import {ENGINE_PARTS} from './engine.js';
 import {EXHAUST_PARTS} from './exhaust.js';
+import {DASH_PARTS} from './dash.js';
 import {EXTRA_NAMES, frontOf, INFO} from './parts-info.js';
 import {ps, tx} from './i18n.js';
 
@@ -36,11 +37,12 @@ export const MODS = {
   handbrake: {pre: 'h:', list: HANDBRAKE_PARTS, ev: 'hexplode', pose: 'hbExplode'},
   fluids: {pre: 'y:', list: FLUID_PARTS, ev: 'yexplode', pose: 'flExplode'},
   exhaust: {pre: 'x:', list: EXHAUST_PARTS, ev: 'xexplode', pose: 'exExplode'},
+  dash: {pre: 'd:', list: DASH_PARTS, ev: 'dexplode', pose: 'dsExplode'},
 };
 export const MOD_BY_PRE = Object.fromEntries(Object.entries(MODS).map(([view, m]) => [m.pre, {...m, view}]));
 /** is anything set apart in this pose: the truck, a wheel end or one of the modules */
 export const isExploded = (pose) => pose.explode > 0.5 || pose.wheelExplode > 0.5 || Object.values(MODS).some((m) => pose[m.pose] > 0.5);
-export const DURATION = 59.4; // the drive cycle (30 s) then the truck stands while the front axle and the wheel ends come apart
+export const DURATION = START.dur + 59.4; // the start (6.4 s) and the drive cycle (30 s), then the truck stands while the front axle and the wheel ends come apart
 export const DEFAULTS = {duration: DURATION, fps: 60, theme: 'light', hud: {enabled: false, title: 'ln106', subtitle: ''}, director: {enabled: false}, watermark: ''};
 export const D2R = Math.PI / 180;
 export const smoother = (x) => {
@@ -53,8 +55,18 @@ export const ss = (a, b, t) => smoother((t - a) / (b - a));
 // view: a camera; glass: housings to glass on/off; solo: a subsystem isolated (null clears); body: the ghost body;
 // labels: the callouts; explode: the whole truck set apart; <x>explode: one module's own set-apart (MODS); mpart: the
 // lit module part by full key (null clears); wheel / wexplode / part: the wheel ends'
-export const SCRIPT = [
-  {t: 0, view: 'hero', body: 1, labels: 1, flow: 1},
+// the start, seen from the driver's seat: the key, the lamps, the glow, the cranking, the needles waking
+const START_SCRIPT = [
+  {t: 0, view: 'dash', body: 1, labels: 1, flow: 1, glass: 0, solo: ['dash', 'steering', 'pedals', 'handbrake', 'engine'], mpart: 'd:key'},
+  {t: 1.0, mpart: 'd:warnLamps'},
+  {t: 1.9, mpart: 'd:glowTimer'},
+  {t: 2.6, mpart: 'd:stWire'},
+  {t: 3.8, mpart: 'd:tacho'},
+  {t: 4.9, mpart: 'd:tempGauge'},
+];
+// the drive and the teardown, timed from the launch (START.dur later in the film)
+const DRIVE_SCRIPT = [
+  {t: 0, view: 'hero', body: 1, labels: 1, flow: 1, solo: null, mpart: null},
   {t: 2.6, view: 'engine', glass: 1, solo: ['engine', 'clutch']},
   {t: 3.1, mpart: 'e:crankshaft'},
   {t: 3.6, eexplode: 1},
@@ -138,8 +150,9 @@ export const SCRIPT = [
   {t: 53.2, view: 'side', solo: null, part: null, wexplode: 0, explode: 1},
   {t: 56.4, view: 'hero', explode: 0, glass: 0},
 ];
+export const SCRIPT = [...START_SCRIPT, ...DRIVE_SCRIPT.map((e) => ({...e, t: Math.round((e.t + START.dur) * 100) / 100}))];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
@@ -215,6 +228,7 @@ export const VIEW_SOLO = {
   handbrake: ['handbrake', 'rearAxle', 'w:RL', 'w:RR'],
   fluids: ['fluids', 'engine'],
   exhaust: ['exhaust', 'engine'],
+  dash: ['dash', 'steering', 'pedals', 'handbrake', 'engine'],
 };
 
 // ------------------------------------------------------------ the display state at film time t
@@ -264,6 +278,7 @@ const VIEW_FN_MODEL = {
   handbrake: (u) => ({tx: -0.25, ty: 0.58, tz: -0.4, az: -122 + 2.5 * u, el: 22, d: 3.7, sx: 0, sy: 8}), // from the left rear, above: the pull handle under the dash, the cable along the rail, the drums
   fluids: (u) => ({tx: 0.1, ty: 0.62, tz: 0.5, az: 62 - 2 * u, el: 17, d: 5.4, sx: 0, sy: 10}), // the whole right flank: tank and lines to the filter, radiator and hoses
   exhaust: (u) => ({tx: -0.05, ty: 0.45, tz: -0.1, az: -118 + 2 * u, el: 9, d: 6.0, sx: 0, sy: 6}), // the left flank, low: air cleaner and hose above, the centre pipe, muffler and tail pipe along the left rail
+  dash: (u) => ({tx: -0.45, ty: 1.12, tz: 0.62, az: -165 + 1.5 * u, el: 13, d: 1.2, sx: 0, sy: 0}), // from the driver's seat: the meter through the wheel, the key on the column's right, the handle at the dash edge
   // a wheel end from ahead (front) or behind (rear), the axis running across the screen so the exploded stack reads
   wheel: (u, sel = 'FL') => {
     const sx = sel.endsWith('L') ? -1 : 1;
@@ -285,7 +300,7 @@ export const VIEW_FN = Object.fromEntries(
 );
 export const soloFor = (view, sel = 'FL') => (view === 'wheel' ? [`w:${sel}`] : VIEW_SOLO[view] ?? null);
 /** close views look inside: the ghost body and the frame step back so the rails do not cross the mechanism */
-export const CLOSE = new Set(['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel']);
+export const CLOSE = new Set(['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'dash', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel']);
 const VIEWS = SCRIPT.filter((e) => e.view).map((e) => [e.t, e.view]);
 export const blend = (a, b, k, backOff = true) => {
   const o = {};
@@ -364,6 +379,7 @@ export const LABELS = {
   handbrake: ['h:lever', 'h:cable1', 'h:pulley', 'h:interLever', 'h:equalizer', 'h:cable2', 'h:guideLevers', 'w:RL:handbrake', 'w:RL:drum', 'rearDiff'],
   fluids: ['y:tank', 'y:fillerPipe', 'y:mainTube', 'y:returnTube', 'y:fuelFilter', 'y:filterHose', 'y:radiator', 'y:radCap', 'y:upperHose', 'y:lowerHose', 'y:waterOutlet', 'y:reserveTank', 'engine'],
   exhaust: ['x:airInlet', 'x:airCleaner', 'x:airHose', 'e:intakeManifold', 'e:exhaustManifold', 'x:frontPipe', 'x:crossover', 'x:muffler', 'x:tailPipe', 'x:hangers', 'x:heatShields'],
+  dash: ['d:key', 'd:ignSwitch', 'd:speedo', 'd:tacho', 'd:fuelGauge', 'd:tempGauge', 'd:warnLamps', 'd:glowTimer', 'd:ipHarness', 'd:parkSwitch', 's:wheel', 'h:lever'],
 };
 /** name and purpose of a part by its full key: 'w:FL:disc', 'gear:3' or a drivetrain key */
 export const describe = (key) => {
@@ -514,7 +530,7 @@ export function makeCursor(ui) {
 // ------------------------------------------------------------ the overlay's data for a frame
 export function makeConsoleFrame(ui, st) {
   const labels = makeLabels(st);
-  ui.setTicks(CYCLE.map((e) => e.t), CYCLE_DUR);
+  ui.setTicks(TICKS, CYCLE_DUR);
   // pose: the truck's pose (poseAt or the live page's own); cam: the view name; live: the page's own state when driven
   return (t, {pose, cam, cursor, since, live}) => {
     const d = pose.driver;
@@ -529,6 +545,10 @@ export function makeConsoleFrame(ui, st) {
       hubs: d.hubs,
       clutch: d.clutch,
       shift: d.shift,
+      ign: d.ign ?? 'ON',
+      engineOn: d.engineOn ?? true,
+      glow: d.glow ?? 0,
+      crank: !!d.crank,
       casc,
       auto: live ? live.auto : true,
       tau: live ? live.tau : t,

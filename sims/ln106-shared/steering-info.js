@@ -133,9 +133,4 @@ export const ST_INFO = {
     en: 'The speedometer cable leaves the driven-gear sleeve on top of the transfer case, runs beside the tunnel through a grommet in the firewall and screws to the back of the combination meter with a knurled nut. The flexible shaft inside carries the output shaft\'s rotation (at 6/19) to the meter, which makes speed and distance from it.',
     pn: v('83710-89174 (LN106, sağdan direksiyon) · takometreli: 83710-89199', '83710-89174 (LN106, RHD) · with tachometer: 83710-89199'),
   },
-  's:cluster': {
-    tr: 'Gösterge grubu simidin arkasında gösterge panelindedir: solda kilometre saati (tel tahrikli), sağda yakıt ve hararet göstergeleri; kasası ve camı ayrı parçalardır. Burada bağlam olarak çizilmiştir.',
-    en: 'The combination meter sits in the dash behind the wheel: the cable-driven speedometer on the left, fuel and temperature gauges on the right; its case and glass are separate parts. Drawn here as context.',
-    pn: v('kilometre saati 83110-35260 · kasa 83132-89309 · cam 83138-89305', 'speedometer 83110-35260 · case 83132-89309 · glass 83138-89305'),
-  },
 };

@@ -19,9 +19,10 @@ import {HANDBRAKE_PARTS} from './handbrake.js';
 import {FLUID_PARTS} from './fluids.js';
 import {ENGINE_PARTS} from './engine.js';
 import {EXHAUST_PARTS} from './exhaust.js';
+import {DASH_PARTS} from './dash.js';
 
 export const C = {ink: '#16181b', mute: '#8b8f95', faint: '#c9ccd0', line: '#e1e3e6', panel: 'rgba(248,248,249,.94)', red: '#d6182b', blue: '#3d8fe0', grey: '#9ba0a6', green: '#2fa36b'};
-export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust'];
+export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash'];
 const CAM_TXT = {
   hero: ['GENEL', 'HERO'],
   side: ['YAN', 'SIDE'],
@@ -30,19 +31,20 @@ const CAM_TXT = {
   clutch: ['DEBRİYAJ', 'CLUTCH'],
   gearbox: ['ŞANZIMAN', 'GEARBOX'],
   transfer: ['TRANSFER', 'TRANSFER'],
-  props: ['ŞAFTLAR', 'PROP SHAFTS'],
+  props: ['ŞAFTLAR', 'PROPS'],
   rearAxle: ['ARKA AKS', 'REAR AXLE'],
   frontAxle: ['ÖN AKS', 'FRONT AXLE'],
-  pedals: ['PEDALLAR', 'PEDALS'],
+  pedals: ['PEDAL', 'PEDALS'],
   steering: ['DİREKSİYON', 'STEERING'],
   handbrake: ['EL FRENİ', 'HANDBRAKE'],
   fluids: ['SIVILAR', 'FLUIDS'],
   exhaust: ['EGZOZ', 'EXHAUST'],
+  dash: ['GÖSTERGE', 'DASH'],
 };
 // the views whose parts list replaces the charts: the module's rows, the order hint and the sub-title
-export const LISTS = {engine: ENGINE_PARTS, clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front, pedals: PEDAL_PARTS, steering: STEERING_PARTS, handbrake: HANDBRAKE_PARTS, fluids: FLUID_PARTS, exhaust: EXHAUST_PARTS};
-const LIST_HINT = {engine: ['KARTERDEN FANA', 'PAN TO FAN'], clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], pedals: ['DUVARDAN AKSA', 'FIREWALL TO AXLE'], steering: ['SİMİTTEN ROTA', 'WHEEL TO TIE ROD'], handbrake: ['KOLDAN KAMPANAYA', 'LEVER TO DRUMS'], fluids: ['DEPODAN MOTORA', 'TANK TO ENGINE'], exhaust: ['HAVADAN KUYRUĞA', 'INLET TO TAIL PIPE']};
-const LIST_SUB = {engine: ['3L · 2779 cc · 96×96', '3L · 2779 cc · 96×96'], clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9'], pedals: ['FREN · GAZ · DEBRİYAJ', 'BRAKE · THROTTLE · CLUTCH'], steering: ['HİDROLİK · DOLAŞAN BİLYE', 'POWER · RECIRCULATING BALL'], handbrake: ['TEL · EŞİTLEYİCİ', 'CABLE · EQUALIZER'], fluids: ['YAKIT · SOĞUTMA', 'FUEL · COOLANT'], exhaust: ['HAVA · EGZOZ', 'AIR · EXHAUST']};
+export const LISTS = {engine: ENGINE_PARTS, clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front, pedals: PEDAL_PARTS, steering: STEERING_PARTS, handbrake: HANDBRAKE_PARTS, fluids: FLUID_PARTS, exhaust: EXHAUST_PARTS, dash: DASH_PARTS};
+const LIST_HINT = {engine: ['KARTERDEN FANA', 'PAN TO FAN'], clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], pedals: ['DUVARDAN AKSA', 'FIREWALL TO AXLE'], steering: ['SİMİTTEN ROTA', 'WHEEL TO TIE ROD'], handbrake: ['KOLDAN KAMPANAYA', 'LEVER TO DRUMS'], fluids: ['DEPODAN MOTORA', 'TANK TO ENGINE'], exhaust: ['HAVADAN KUYRUĞA', 'INLET TO TAIL PIPE'], dash: ['KONTAKTAN GÖSTERGEYE', 'KEY TO GAUGES']};
+const LIST_SUB = {engine: ['3L · 2779 cc · 96×96', '3L · 2779 cc · 96×96'], clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9'], pedals: ['FREN · GAZ · DEBRİYAJ', 'BRAKE · THROTTLE · CLUTCH'], steering: ['HİDROLİK · DOLAŞAN BİLYE', 'POWER · RECIRCULATING BALL'], handbrake: ['TEL · EŞİTLEYİCİ', 'CABLE · EQUALIZER'], fluids: ['YAKIT · SOĞUTMA', 'FUEL · COOLANT'], exhaust: ['HAVA · EGZOZ', 'AIR · EXHAUST'], dash: ['KONTAK · MARŞ · MÜŞİRLER', 'IGNITION · STARTER · SENDERS']};
 export const CUTS = ['solid', 'glass', 'explode'];
 const CUT_TXT = {solid: ['KATI', 'SOLID'], glass: ['CAM', 'GLASS'], explode: ['PATLATILMIŞ', 'EXPLODED']};
 export const OVERLAYS = ['labels', 'body', 'isolate', 'charts', 'brake', 'park', 'flow'];
@@ -51,6 +53,7 @@ export const WHEELS = ['FL', 'FR', 'RL', 'RR'];
 const WHEEL_TXT = {FL: ['ÖN SOL', 'FRONT L'], FR: ['ÖN SAĞ', 'FRONT R'], RL: ['ARKA SOL', 'REAR L'], RR: ['ARKA SAĞ', 'REAR R']};
 const WHEEL_NAME = {FL: ['ÖN SOL', 'FRONT LEFT'], FR: ['ÖN SAĞ', 'FRONT RIGHT'], RL: ['ARKA SOL', 'REAR LEFT'], RR: ['ARKA SAĞ', 'REAR RIGHT']};
 const HUB_TXT = {FREE: ['SERBEST', 'FREE'], LOCK: ['KİLİTLİ', 'LOCK']};
+const IGN_TXT = {LOCK: ['KAPALI', 'OFF'], ON: ['AÇIK', 'ON'], START: ['MARŞ', 'START']};
 // a pair in the page's order
 const CSS = `
 #app{font-family:Inter,system-ui,sans-serif;color:${C.ink};-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
@@ -72,7 +75,7 @@ const CSS = `
 .flow i{display:block;width:7px;height:7px;border-radius:50%;margin-right:7px;flex:none}
 .flow em{font-style:normal;color:${C.mute};font-weight:500;margin-left:5px;font-size:7.6px}
 .flow b{margin-left:auto;font-weight:700;font-size:9.6px;font-variant-numeric:tabular-nums}
-.plist{position:absolute;left:1322px;top:295px;width:238px;height:300px;overflow-y:auto;overflow-x:hidden;pointer-events:auto;scrollbar-width:thin}
+.plist{position:absolute;left:1322px;top:330px;width:238px;height:265px;overflow-y:auto;overflow-x:hidden;pointer-events:auto;scrollbar-width:thin}
 .prow{position:relative;height:13px;display:flex;align-items:center;font-size:8.2px;font-weight:600;letter-spacing:.2px;white-space:nowrap;overflow:hidden;padding-left:7px}
 .prow i{display:block;width:14px;flex:none;font-style:normal;font-family:'JetBrains Mono',monospace;font-size:7px;color:${C.mute}}
 .prow em{font-style:normal;font-weight:500;color:${C.mute};font-size:6.8px;letter-spacing:.6px;text-transform:uppercase;margin-left:5px;overflow:hidden;text-overflow:ellipsis}
@@ -202,7 +205,7 @@ export function createConsole(app) {
   btn.lang = add(`<div class="lang" title="Dil · Language"><span class="${tr ? 'on' : ''}" data-l="tr">TR</span><span class="${tr ? '' : 'on'}" data-l="en">EN</span></div>`);
 
   // ------------------------------------------------------------ driver
-  add(`<div class="pn" style="left:1318px;top:60px;width:245px;height:191px"></div>`);
+  add(`<div class="pn" style="left:1318px;top:60px;width:245px;height:226px"></div>`);
   add(`<div class="cp" style="position:absolute;left:1329px;top:69px;font-weight:700">${tx('SÜRÜCÜ', 'DRIVER')}</div>`);
   add(`<div class="cp mu" style="position:absolute;right:${1600 - 1552}px;top:69px;font-weight:500">${tx('KUMANDA', 'CONTROLS')}</div>`);
   const gearBig = add(`<div style="position:absolute;left:1328px;top:82px;font-size:36px;font-weight:800;letter-spacing:-2px;line-height:1;color:${C.red}"></div>`);
@@ -222,27 +225,30 @@ export function createConsole(app) {
   const clutchTxt = add(`<div class="cp" style="position:absolute;right:${1600 - 1552}px;top:226px;font-size:7.8px;font-weight:700"></div>`);
   add(`<div style="position:absolute;left:1329px;top:239px;width:224px;height:5px;background:#e6e7e9"></div>`);
   const clutchFill = add(`<div style="position:absolute;left:1329px;top:239px;height:5px;background:${C.red}"></div>`);
+  add(`<div class="cp mu" style="position:absolute;left:1329px;top:248px;font-size:7.8px;font-weight:500">${tx('KONTAK', 'IGNITION')}</div>`);
+  const ignTxt = add(`<div class="cp" style="position:absolute;right:${1600 - 1552}px;top:248px;font-size:7.8px;font-weight:700"></div>`);
+  for (const [i, k, w] of [[0, 'LOCK', 66], [1, 'ON', 66], [2, 'START', 84]]) btn[`ign${k}`] = add(`<div class="tb" style="left:${[1329, 1399, 1469][i]}px;top:258px;width:${w}px;height:20px;font-size:8.6px">${tx(IGN_TXT[k][0], IGN_TXT[k][1])}</div>`);
 
   // ------------------------------------------------------------ engine curves
-  add(`<div class="pn" data-g="charts" style="left:1318px;top:258px;width:245px;height:172px"></div>`);
-  add(`<div class="cp" data-g="charts" style="position:absolute;left:1329px;top:269px;font-weight:700">${tx('MOTOR 3L · 2779 CC', 'ENGINE 3L · 2,779 CC')}</div>`);
-  add(`<div class="cp mu" data-g="charts" style="position:absolute;right:${1600 - 1552}px;top:269px;font-weight:500">${tx('EĞRİLER', 'CURVES')}</div>`);
-  const engLeg = add(`<div class="cp" data-g="charts" style="position:absolute;left:1329px;top:285px;font-weight:500;font-size:8.6px"></div>`);
-  const eng = add(`<svg data-g="charts" style="position:absolute;left:1326px;top:300px" width="232" height="112"></svg>`);
-  add(`<div class="cp mu" data-g="charts" style="position:absolute;left:1329px;top:414px;font-size:6.4px;font-weight:500;letter-spacing:.7px">96×96 · 22.2:1 · ${SPEC.engine.nm} NM @${SPEC.engine.tRpm} · ${SPEC.engine.kw} KW @${SPEC.engine.pRpm} · EEC</div>`);
+  add(`<div class="pn" data-g="charts" style="left:1318px;top:293px;width:245px;height:143px"></div>`);
+  add(`<div class="cp" data-g="charts" style="position:absolute;left:1329px;top:304px;font-weight:700">${tx('MOTOR 3L · 2779 CC', 'ENGINE 3L · 2,779 CC')}</div>`);
+  add(`<div class="cp mu" data-g="charts" style="position:absolute;right:${1600 - 1552}px;top:304px;font-weight:500">${tx('EĞRİLER', 'CURVES')}</div>`);
+  const engLeg = add(`<div class="cp" data-g="charts" style="position:absolute;left:1329px;top:320px;font-weight:500;font-size:8.6px"></div>`);
+  const eng = add(`<svg data-g="charts" style="position:absolute;left:1326px;top:333px" width="232" height="95"></svg>`);
+  add(`<div class="cp mu" data-g="charts" style="position:absolute;left:1329px;top:428px;font-size:6.4px;font-weight:500;letter-spacing:.7px">96×96 · 22.2:1 · ${SPEC.engine.nm} NM @${SPEC.engine.tRpm} · ${SPEC.engine.kw} KW @${SPEC.engine.pRpm} · EEC</div>`);
 
   // ------------------------------------------------------------ road speed per gear
-  add(`<div class="pn" data-g="charts" style="left:1318px;top:437px;width:245px;height:162px"></div>`);
-  add(`<div class="cp" data-g="charts" style="position:absolute;left:1329px;top:448px;font-weight:700">${tx('HIZ / DEVİR', 'ROAD SPEED')}</div>`);
-  add(`<div class="cp mu" data-g="charts" style="position:absolute;right:${1600 - 1552}px;top:448px;font-weight:500">${tx('VİTESE GÖRE', 'PER GEAR')}</div>`);
-  const spdLeg = add(`<div class="cp" data-g="charts" style="position:absolute;left:1329px;top:464px;font-weight:500;font-size:8.6px"></div>`);
-  const spd = add(`<svg data-g="charts" style="position:absolute;left:1326px;top:478px" width="232" height="118"></svg>`);
+  add(`<div class="pn" data-g="charts" style="left:1318px;top:443px;width:245px;height:156px"></div>`);
+  add(`<div class="cp" data-g="charts" style="position:absolute;left:1329px;top:454px;font-weight:700">${tx('HIZ / DEVİR', 'ROAD SPEED')}</div>`);
+  add(`<div class="cp mu" data-g="charts" style="position:absolute;right:${1600 - 1552}px;top:454px;font-weight:500">${tx('VİTESE GÖRE', 'PER GEAR')}</div>`);
+  const spdLeg = add(`<div class="cp" data-g="charts" style="position:absolute;left:1329px;top:470px;font-weight:500;font-size:8.6px"></div>`);
+  const spd = add(`<svg data-g="charts" style="position:absolute;left:1326px;top:484px" width="232" height="112"></svg>`);
 
   // ------------------------------------------------------------ the picked wheel end's parts, in place of the charts
-  add(`<div class="pn" data-g="parts" style="left:1318px;top:258px;width:245px;height:341px"></div>`);
-  add(`<div class="cp" data-g="parts" style="position:absolute;left:1329px;top:269px;font-weight:700">${tx('PARÇALAR', 'PARTS')}</div>`);
-  const partsSub = add(`<div class="cp mu" data-g="parts" style="position:absolute;right:${1600 - 1552}px;top:269px;font-weight:500"></div>`);
-  const partsHint = add(`<div class="cp mu" data-g="parts" style="position:absolute;left:1329px;top:283px;font-size:6.8px;font-weight:500;letter-spacing:.9px"></div>`);
+  add(`<div class="pn" data-g="parts" style="left:1318px;top:293px;width:245px;height:306px"></div>`);
+  add(`<div class="cp" data-g="parts" style="position:absolute;left:1329px;top:304px;font-weight:700">${tx('PARÇALAR', 'PARTS')}</div>`);
+  const partsSub = add(`<div class="cp mu" data-g="parts" style="position:absolute;right:${1600 - 1552}px;top:304px;font-weight:500"></div>`);
+  const partsHint = add(`<div class="cp mu" data-g="parts" style="position:absolute;left:1329px;top:318px;font-size:6.8px;font-weight:500;letter-spacing:.9px"></div>`);
   const partsBox = add(`<div class="plist" data-g="parts"></div>`);
   let partsFor = null;
   const partRows = {};
@@ -285,7 +291,7 @@ export function createConsole(app) {
   // ------------------------------------------------------------ drive cycle
   add(`<div class="pn" style="left:430px;top:752px;width:740px;height:108px"></div>`);
   add(`<div class="cp" style="position:absolute;left:445px;top:763px;font-weight:700">${tx('SÜRÜŞ DÖNGÜSÜ', 'DRIVE CYCLE')}</div>`);
-  add(`<div class="cp mu" style="position:absolute;left:560px;top:763px;font-weight:500">${tx('KALKIŞ, 1-2-3-4, POYRA, 4H, FREN, 4L SÜRÜNME', 'LAUNCH, 1-2-3-4, HUBS, 4H, BRAKE, 4L CRAWL')}</div>`);
+  add(`<div class="cp mu" style="position:absolute;left:560px;top:763px;font-weight:500">${tx('KONTAK, MARŞ, KALKIŞ, 1-2-3-4, POYRA, 4H, FREN, 4L', 'KEY, START, LAUNCH, 1-2-3-4, HUBS, 4H, BRAKE, 4L')}</div>`);
   const phaseTr = add(`<div style="position:absolute;left:445px;top:781px;width:500px;font-size:15px;font-weight:700;letter-spacing:-.1px;color:${C.red};white-space:nowrap"></div>`);
   const phaseEn = add(`<div class="cp mu" style="position:absolute;left:446px;top:802px;font-size:8.4px;font-weight:500"></div>`);
   const TL = {x: 446, w: 500};
@@ -347,7 +353,7 @@ export function createConsole(app) {
   const mmss = (s) => `00:${String(Math.floor(Math.max(0, s))).padStart(2, '0')}`;
 
   // static curves drawn once
-  const ENG = {W: 232, X: (r) => 18 + (r / RPM_MAX) * (232 - 26), YT: (t) => 92 - (t / 200) * 80, YP: (p) => 92 - (p / 80) * 80};
+  const ENG = {W: 232, X: (r) => 18 + (r / RPM_MAX) * (232 - 26), YT: (t) => 78 - (t / 200) * 68, YP: (p) => 78 - (p / 80) * 68};
   let engBase = '';
   {
     let pt = '';
@@ -362,9 +368,9 @@ export function createConsole(app) {
     for (const r of [1000, 2000, 3000, 4000]) engBase += `<text x="${ENG.X(r)}" y="${ENG.YT(0) + 9}" font-size="6.4" text-anchor="middle" fill="${C.mute}">${r}</text>`;
     engBase += `<text x="${ENG.X(0) - 3}" y="8" font-size="6.2" text-anchor="end" fill="${C.mute}">NM</text><text x="${ENG.X(RPM_MAX) + 3}" y="8" font-size="6.2" fill="${C.mute}">KW</text>`;
     engBase += `<path d="${pp}" fill="none" stroke="${C.grey}" stroke-width="1.3"/><path d="${pt}" fill="none" stroke="${C.red}" stroke-width="1.6"/>`;
-    engBase += `<text x="${ENG.X(RPM_MAX)}" y="${ENG.YT(0) + 18}" font-size="6.2" letter-spacing="1" text-anchor="end" fill="${C.mute}">${tx('MOTOR DEVRİ', 'ENGINE RPM')}</text>`;
+    engBase += `<text x="${ENG.X(RPM_MAX)}" y="${ENG.YT(0) + 16}" font-size="6.2" letter-spacing="1" text-anchor="end" fill="${C.mute}">${tx('MOTOR DEVRİ', 'ENGINE RPM')}</text>`;
   }
-  const SPD = {X: (r) => 16 + (r / RPM_MAX) * (232 - 24), Y: (v) => 100 - (v / KMH_MAX) * 90};
+  const SPD = {X: (r) => 16 + (r / RPM_MAX) * (232 - 24), Y: (v) => 94 - (v / KMH_MAX) * 86};
   let spdBase = '';
   {
     spdBase += `<line x1="${SPD.X(0)}" x2="${SPD.X(RPM_MAX)}" y1="${SPD.Y(0)}" y2="${SPD.Y(0)}" stroke="${C.ink}" stroke-width=".8"/>`;
@@ -434,7 +440,7 @@ export function createConsole(app) {
       const fourWD = s.range !== '2H';
       const rpmOf = {engine: cs.engine * 60, clutch: cs.input * 60, main: cs.main * 60, rearOut: cs.rearOut * 60, rearProp: cs.rearProp * 60, frontProp: Math.abs(cs.frontProp) * 60, wheel: cs.rearWheel * 60};
       const state = {
-        engine: 'load',
+        engine: rpmOf.engine > 1 ? 'load' : 'still',
         clutch: loaded ? 'load' : rpmOf.clutch > 1 ? 'free' : 'still',
         main: loaded ? 'load' : rpmOf.main > 1 ? 'free' : 'still',
         rearOut: loaded ? 'load' : rpmOf.rearOut > 1 ? 'free' : 'still',
@@ -448,7 +454,9 @@ export function createConsole(app) {
         r.n.style.color = st === 'still' ? C.mute : C.ink;
         r.v.textContent = fmt(Math.round(Math.abs(rpmOf[r.k])));
       }
-      torqueLine.innerHTML = `${tx('MOTOR TORKU', 'ENGINE TORQUE')} <b>${Math.round(torqueAt(s.rpm))}</b> NM &nbsp;·&nbsp; ${tx('GÜÇ', 'POWER')} <b>${powerAt(s.rpm).toFixed(0)}</b> KW`;
+      const tq = s.rpm < 300 ? 0 : torqueAt(s.rpm);
+      const pw = s.rpm < 300 ? 0 : powerAt(s.rpm);
+      torqueLine.innerHTML = `${tx('MOTOR TORKU', 'ENGINE TORQUE')} <b>${Math.round(tq)}</b> NM &nbsp;·&nbsp; ${tx('GÜÇ', 'POWER')} <b>${pw.toFixed(0)}</b> KW`;
 
       // transport
       speedVal.textContent = `${fmt(Math.round(s.rpm))} ${tx('D/DK', 'RPM')}`;
@@ -490,11 +498,17 @@ export function createConsole(app) {
       clutchFill.style.width = `${(224 * s.clutch).toFixed(1)}px`;
       clutchTxt.textContent = s.clutch > 0.98 ? tx('KAVRADI', 'ENGAGED') : s.clutch < 0.02 ? tx('BASILI', 'RELEASED') : tx('KAVRIYOR', 'ENGAGING');
       clutchTxt.style.color = s.clutch > 0.98 ? C.ink : C.red;
+      // the ignition: the key's position and what the engine is doing
+      onBtn('ignLOCK', s.ign === 'LOCK');
+      onBtn('ignON', s.ign === 'ON', s.engineOn ? C.green : C.ink);
+      onBtn('ignSTART', s.ign === 'START', C.red);
+      ignTxt.textContent = s.ign === 'LOCK' ? tx('KAPALI', 'OFF') : s.ign === 'START' ? tx('MARŞ · 220 D/DK', 'CRANKING · 220 RPM') : s.engineOn ? tx('ÇALIŞIYOR', 'RUNNING') : s.glow > 0.5 ? tx('AÇIK · KIZDIRMA', 'ON · GLOWING') : tx('AÇIK · MOTOR DURUYOR', 'ON · ENGINE OFF');
+      ignTxt.style.color = s.ign === 'START' || (s.ign === 'ON' && !s.engineOn) ? C.red : C.ink;
 
       // engine chart
       {
-        const T = torqueAt(s.rpm);
-        const Pw = powerAt(s.rpm);
+        const T = s.rpm < 300 ? 0 : torqueAt(s.rpm);
+        const Pw = s.rpm < 300 ? 0 : powerAt(s.rpm);
         eng.innerHTML = engBase + `<line x1="${ENG.X(s.rpm).toFixed(1)}" x2="${ENG.X(s.rpm).toFixed(1)}" y1="8" y2="${ENG.YT(0)}" stroke="${C.red}" stroke-width="1" opacity=".5"/><circle cx="${ENG.X(s.rpm).toFixed(1)}" cy="${ENG.YT(T).toFixed(1)}" r="3" fill="${C.red}"/><circle cx="${ENG.X(s.rpm).toFixed(1)}" cy="${ENG.YP(Pw).toFixed(1)}" r="2.5" fill="${C.grey}"/>`;
         engLeg.innerHTML = `<span style="color:${C.red}">—</span> ${tx('TORK', 'TORQUE')} <b>${Math.round(T)}</b> NM &nbsp; <span style="color:${C.grey}">—</span> ${tx('GÜÇ', 'POWER')} <b>${Pw.toFixed(0)}</b> KW`;
       }
@@ -527,7 +541,7 @@ export function createConsole(app) {
 
       // drive cycle
       phaseTr.textContent = s.auto ? ps(s.phase).p : tx('MANUEL SÜRÜŞ', 'MANUAL DRIVING');
-      phaseEn.textContent = s.auto ? '' : tx('VİTES, ARALIK VE POYRAYI SEÇİN; GAZ, MOTOR DEVRİ KAYDIRICISIDIR', 'PICK A GEAR, RANGE AND HUBS; THE THROTTLE IS THE ENGINE SPEED SLIDER');
+      phaseEn.textContent = s.auto ? '' : tx('KONTAK, VİTES, ARALIK VE POYRAYI SEÇİN; GAZ, MOTOR DEVRİ KAYDIRICISIDIR', 'PICK IGNITION, GEAR, RANGE AND HUBS; THE THROTTLE IS THE ENGINE SPEED SLIDER');
       const kx = TL.x + s.cycleK * TL.w;
       tlFill.style.width = `${(s.cycleK * TL.w).toFixed(1)}px`;
       tlKnob.style.left = `${kx.toFixed(1)}px`;

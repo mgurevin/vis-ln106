@@ -10,7 +10,7 @@ import {CAMS, createConsole, CUTS, OVERLAYS, WHEELS} from './console.js';
 import {createDetail, DETAIL_CSS} from './detail.js';
 import {anglesAt, camAt, CLOSE, D2R, describe, DURATION, isExploded, makeConsoleFrame, makeCursor, modPartAt, MODS, newAngles, partAt, poseAt, soloFor, ss, stepAngles, VIEW_FN, viewAt, wheelAt, withFree} from './film.js';
 import {I18N, langFromBrowser, rememberLang, setLang, tx} from './i18n.js';
-import {cascade, cycleAt, GEARS, PLAY, RANGES, rpmOf, RPM_MAX, SHIFT, SPEC, speedOf} from './kin.js';
+import {cascade, cycleAt, GEARS, PLAY, RANGES, rpmOf, RPM_MAX, SHIFT, SPEC, speedOf, START} from './kin.js';
 import {createTruckStage} from './stage.js';
 
 const W = 1600;
@@ -20,7 +20,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 const PLAYS = [1 / 40, 1 / 20, 1 / 10, 1 / 5, 1 / 2, 1];
 const playText = (p) => (p >= 1 ? tx('1× HIZ', '1× SPEED') : tx(`1 / ${Math.round(1 / p)} HIZ`, `1 / ${Math.round(1 / p)} SPEED`));
-const ALL_SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
+const ALL_SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
 
 const CSS = (top) => `
 html,body{background:#eceef0;overflow:hidden}
@@ -111,7 +111,7 @@ export function runLive() {
   let auto = true;
   let tau = 0;
   let ring = {t: -9, x: 0, y: 0};
-  const drv = {gear: 1, range: '2H', hubs: 'FREE', rpm: 900, rpmTarget: 900, kmh: 0, clutch: 1, shiftT: -9, shiftFrom: null, shiftRpm0: 0};
+  const drv = {gear: 1, range: '2H', hubs: 'FREE', rpm: 900, rpmTarget: 900, kmh: 0, clutch: 1, shiftT: -9, shiftFrom: null, shiftRpm0: 0, ign: 'ON', engineOn: true, onT: -99, startT: -99, fireT: -99};
   let acc = newAngles();
   const playScale = () => PLAYS[playI] * PLAY;
   const pulse = (x, y) => (ring = {t: T, x, y});
@@ -187,6 +187,8 @@ export function runLive() {
     auto = false;
     const d = cycleAt(tau);
     Object.assign(drv, {gear: d.gear, range: d.range, hubs: d.hubs, rpm: d.rpm, rpmTarget: Math.max(SPEC.engine.idle, d.rpm), kmh: d.kmh, clutch: 1, shiftT: -9, shiftFrom: null});
+    // the ignition as the cycle left it: the key, the glow timer's start, the cranking and the firing moments
+    Object.assign(drv, {ign: d.ign ?? 'ON', engineOn: d.engineOn ?? true, onT: d.ign === 'LOCK' ? T - 99 : T - (tau - START.on), startT: d.crank ? T - (tau - START.crank) : -99, fireT: T - (d.runT ?? 60)});
     if (d.gear !== 'N' && d.clutch < 0.5) drv.rpmTarget = clamp(rpmOf(d.kmh, d.gear, d.range), SPEC.engine.idle, RPM_MAX);
     const A = anglesAt(tau, playScale());
     acc = newAngles();
@@ -202,6 +204,23 @@ export function runLive() {
   });
 
   // ------------------------------------------------------------ the manual driver
+  // the ignition: KAPALI (LOCK) stops the engine, AÇIK (ON) feeds the meter and starts the glow timer, MARŞ (START)
+  // cranks for a second at 220 rpm and the engine fires; the key springs back to ON
+  const setIgn = (k) => {
+    if (k === 'START') {
+      if (drv.engineOn || drv.ign === 'START') return;
+      if (drv.ign === 'LOCK') drv.onT = T;
+      drv.ign = 'START';
+      drv.startT = T;
+    } else if (k === 'ON') {
+      if (drv.ign === 'ON') return;
+      if (drv.ign === 'LOCK') drv.onT = T;
+      drv.ign = 'ON';
+    } else {
+      drv.ign = 'LOCK';
+      drv.engineOn = false;
+    }
+  };
   const lowBlocked = () => Math.abs(drv.kmh) > 10;
   const shiftTo = (g) => {
     if (g === drv.gear) return;
@@ -228,28 +247,49 @@ export function runLive() {
   };
   const stepDriver = (dt) => {
     const idle = SPEC.engine.idle;
+    if (drv.ign === 'START' && T - drv.startT >= 1.0) {
+      drv.ign = 'ON';
+      drv.engineOn = true;
+      drv.fireT = T;
+      drv.rpmTarget = Math.max(drv.rpmTarget, idle);
+    }
+    const crank = drv.ign === 'START';
+    const engTarget = drv.engineOn ? drv.rpmTarget : crank ? START.crankRpm : 0; // what the engine itself does: runs, is cranked, or stands
     const sign = drv.gear === 'R' ? -1 : 1;
     const inGear = drv.gear !== 'N';
     const shifting = T < drv.shiftT + SHIFT;
     if (shifting) {
       drv.clutch = 0;
       drv.kmh *= 1 - 0.01 * dt;
-      const target = inGear ? clamp(rpmOf(Math.abs(drv.kmh), drv.gear, drv.range), idle, RPM_MAX) : drv.rpmTarget;
+      const target = !drv.engineOn ? engTarget : inGear ? clamp(rpmOf(Math.abs(drv.kmh), drv.gear, drv.range), idle, RPM_MAX) : drv.rpmTarget;
       const k = ss(drv.shiftT + 0.05, drv.shiftT + SHIFT, T);
       drv.rpm = drv.shiftRpm0 + (target - drv.shiftRpm0) * k;
       drv.rpmTarget = target;
     } else {
       drv.clutch = Math.min(1, drv.clutch + dt / 0.25);
       if (inGear) {
-        drv.rpm += (drv.rpmTarget - drv.rpm) * (1 - Math.exp(-dt / 0.5));
+        drv.rpm += (engTarget - drv.rpm) * (1 - Math.exp(-dt / 0.5));
         drv.kmh = sign * speedOf(drv.rpm, drv.gear, drv.range);
       } else {
-        drv.rpm += (drv.rpmTarget - drv.rpm) * (1 - Math.exp(-dt / 0.35));
+        drv.rpm += (engTarget - drv.rpm) * (1 - Math.exp(-dt / 0.35));
         drv.kmh *= Math.exp(-dt / 7);
         if (Math.abs(drv.kmh) < 0.3) drv.kmh = 0;
       }
     }
-    return {gear: drv.gear, range: drv.range, hubs: drv.hubs, clutch: drv.clutch, rpm: drv.rpm, kmh: drv.kmh, shift: shifting ? {from: drv.shiftFrom, to: drv.gear, k: (T - drv.shiftT) / SHIFT} : null};
+    return {
+      gear: drv.gear,
+      range: drv.range,
+      hubs: drv.hubs,
+      clutch: drv.clutch,
+      rpm: drv.rpm,
+      kmh: drv.kmh,
+      shift: shifting ? {from: drv.shiftFrom, to: drv.gear, k: (T - drv.shiftT) / SHIFT} : null,
+      ign: drv.ign,
+      engineOn: drv.engineOn,
+      crank,
+      glow: drv.ign !== 'LOCK' && T - drv.onT < START.glow ? 1 : 0,
+      runT: drv.engineOn ? T - drv.fireT : 0,
+    };
   };
 
   // ------------------------------------------------------------ picking: what is under the pointer
@@ -369,6 +409,12 @@ export function runLive() {
         goManual();
         pulseBtn(h);
         drv.hubs = h;
+      });
+    for (const k of ['LOCK', 'ON', 'START'])
+      ui.btn[`ign${k}`].addEventListener('click', () => {
+        goManual();
+        pulseBtn(`ign${k}`);
+        setIgn(k);
       });
     ui.btn.lang.addEventListener('click', (e) => {
       const l = e.target.dataset.l;
@@ -494,6 +540,13 @@ export function runLive() {
     } else if (key === 'z') {
       takeOver();
       setView('exhaust');
+    } else if (key === 'k') {
+      takeOver();
+      setView('dash');
+    } else if (key === 'm') {
+      goManual();
+      if (drv.engineOn || drv.ign === 'START') setIgn('LOCK');
+      else setIgn('START');
     } else if (key === 'f') {
       takeOver();
       ov.flow = ov.flow ? 0 : 1;

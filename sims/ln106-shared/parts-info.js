@@ -12,6 +12,7 @@ import {HB_INFO} from './handbrake-info.js';
 import {FL_INFO} from './fluids-info.js';
 import {EX_INFO} from './exhaust-info.js';
 import {EN_INFO} from './engine-info.js';
+import {DS_INFO} from './dash-info.js';
 
 export const EXTRA_NAMES = {
   idler: {tr: 'Geri vites ara dişlisi', en: 'Reverse idler gear'},
@@ -44,6 +45,10 @@ export const INFO = {
   exhaust: {
     tr: 'Hava girişi ve egzoz: sol far arkasındaki giriş borusu, sol iç çamurluktaki yuvarlak hava filtresi ve emme manifolduna giden körüklü hortum; sağdaki egzoz manifoldundan ön boru, şaftın üzerinden sola geçen orta boru, sol kuşak içindeki susturucu ve aksın üzerinden sol arkaya çıkan kuyruk borusu. EGZOZ görünümünde (tuş Z) listelenir; AKIŞ katmanı havayı ve egzoz gazını hareket hâlinde gösterir.',
     en: 'The air intake and exhaust: the inlet pipe behind the left headlight, the round air cleaner on the left inner fender and the corrugated hose to the intake manifold; off the exhaust manifold on the right the front pipe, the centre pipe crossing over the propshaft to the left, the muffler inside the left rail and the tail pipe over the axle to the left rear. The EXHAUST view (key Z) lists them; the FLOW overlay shows the air and the exhaust gas moving.',
+  },
+  dash: {
+    tr: 'Gösterge paneli, kontak ve marş devresi: kolonun sağındaki kontak silindiri ve şalteri, aküdeki eriyen bağlantı, sigorta kutusundan torpido duvarına ana tesisat, pano tesisatı, marş rölesi ve mıknatıs şalterine kumanda kablosu, kızdırma zamanlayıcısı; gösterge grubu (kilometre saati, devir saati, yakıt ve hararet göstergeleri, ikaz lambaları, zil) ve müşirlerin kabloları. GÖSTERGE kamerası kontaktan göstergeye 26 parçayı listeler; AKIŞ katmanı canlı kabloları sarıyla izler.',
+    en: 'The dash, ignition and starter circuit: the lock cylinder and switch on the column\'s right, the fusible link at the battery, the main wire from the fuse box to the firewall, the cowl wire, the starter relay and its control wire to the magnet switch, the glow timer; the combination meter (speedometer, tachometer, fuel and temperature gauges, warning lamps, buzzer) and the senders\' wires. The DASH camera lists 26 parts from the key to the gauges; the FLOW overlay traces the live wires in yellow.',
   },
   // ------------------------------------------------------------ gearbox
   gearbox: {
@@ -399,4 +404,4 @@ export const INFO = {
     en: 'The 205R16 tyre: 2.31 m rolling circumference. The rear tyres are the only driven ones in 2H; in 4H/4L all four pull.',
   },
 };
-Object.assign(INFO, EN_INFO, GB_INFO, TC_INFO, CL_INFO, PD_INFO, ST_INFO, HB_INFO, FL_INFO, EX_INFO, PS_INFO, AX_INFO);
+Object.assign(INFO, EN_INFO, GB_INFO, TC_INFO, CL_INFO, PD_INFO, ST_INFO, HB_INFO, FL_INFO, EX_INFO, DS_INFO, PS_INFO, AX_INFO);

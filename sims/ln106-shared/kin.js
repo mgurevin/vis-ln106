@@ -143,8 +143,18 @@ export const CYCLE = [
   {t: 19.6, gear: 1, range: '4L', hubs: 'LOCK', rpm: 2100},
   {t: 27.6, gear: 1, range: '4L', hubs: 'LOCK', rpm: 800, brake: true},
 ];
-export const CYCLE_DUR = 30;
-export const PHASES = [
+const DRIVE_DUR = 30;
+// the start, ahead of the drive: key ON at 1.0 s (the glow lamp for 6 s per the 3L manual), START at 2.6 s, the engine
+// fires at 3.8 s and settles to the fast idle; the lever goes into 1st over the last shift time
+export const START = {dur: 6.4, on: 1.0, crank: 2.6, fire: 3.8, glow: 6.0, crankRpm: 220};
+export const CYCLE_DUR = START.dur + DRIVE_DUR;
+const START_PHASES = [
+  [0, {tr: 'KONTAK KAPALI · MOTOR DURUYOR', en: 'KEY OFF · ENGINE STOPPED'}],
+  [START.on, {tr: 'KONTAK AÇIK · KIZDIRMA', en: 'KEY ON · GLOW'}],
+  [START.crank, {tr: 'MARŞ', en: 'CRANKING'}],
+  [START.fire, {tr: 'MOTOR ÇALIŞTI · RÖLANTİ', en: 'ENGINE FIRES · IDLE'}],
+];
+const DRIVE_PHASES = [
   [0, {tr: 'RÖLANTİ · 1. VİTES', en: 'IDLE · 1ST GEAR'}],
   [0.8, {tr: 'KALKIŞ', en: 'LAUNCH'}],
   [4.2, {tr: '2. VİTESE GEÇİŞ', en: 'SHIFT TO 2ND'}],
@@ -157,17 +167,38 @@ export const PHASES = [
   [19.6, {tr: 'ARAZİ VİTESİ · 1. VİTES 4L', en: 'LOW RANGE CRAWL · 1ST 4L'}],
   [27.6, {tr: 'DURUŞ', en: 'STOP'}],
 ];
+export const PHASES = [...START_PHASES, ...DRIVE_PHASES.map(([t, p]) => [t + START.dur, p])];
 export const phaseAt = (tau) => PHASES.filter(([a]) => a <= tau).pop()[1];
+/** the timeline's ticks: the start's moments, then the drive cycle's events */
+export const TICKS = [0, START.on, START.crank, START.fire, ...CYCLE.map((e) => e.t + START.dur)];
 
-/** the driver's state at tau: gear, range, hubs, clutch (0..1), rpm, kmh, and the shift under way if any */
+/** the driver's state through the start: key off, on (glow), cranking, fired; neutral until the shift into 1st at the end */
+const startAt = (tau) => {
+  const ign = tau < START.on ? 'LOCK' : tau < START.crank ? 'ON' : tau < START.fire ? 'START' : 'ON';
+  const crank = ign === 'START';
+  const engineOn = tau >= START.fire;
+  const rpm = tau < START.crank ? 0 : tau < START.fire ? START.crankRpm * ss(START.crank, START.crank + 0.4, tau) : START.crankRpm + (900 - START.crankRpm) * ss(START.fire, START.fire + 1.2, tau);
+  const glow = ign !== 'LOCK' && tau - START.on < START.glow ? 1 : 0;
+  const base = {range: '2H', hubs: 'FREE', rpm, kmh: 0, ign, engineOn, crank, glow, runT: engineOn ? tau - START.fire : 0};
+  const tShift = START.dur - SHIFT;
+  if (tau >= tShift) return {...base, gear: 1, clutch: 0, shift: {from: 'N', to: 1, k: (tau - tShift) / SHIFT}};
+  return {...base, gear: 'N', clutch: 1, shift: null};
+};
+/** the driver's state at tau: gear, range, hubs, clutch (0..1), rpm, kmh, the shift under way if any, and the ignition (ign, engineOn, crank, glow, runT) */
 export const cycleAt = (tau) => {
   tau = Math.max(0, Math.min(CYCLE_DUR, tau));
+  if (tau < START.dur) return startAt(tau);
+  const d = driveAt(tau - START.dur);
+  return {...d, ign: 'ON', engineOn: true, crank: false, glow: tau - START.on < START.glow ? 1 : 0, runT: tau - START.fire};
+};
+const driveAt = (tau) => {
+  tau = Math.max(0, Math.min(DRIVE_DUR, tau));
   let i = 0;
   while (i < CYCLE.length - 1 && CYCLE[i + 1].t <= tau) i++;
   const ev = CYCLE[i];
   const prev = CYCLE[i - 1];
   const next = CYCLE[i + 1];
-  const end = next ? next.t : CYCLE_DUR;
+  const end = next ? next.t : DRIVE_DUR;
   const u = tau - ev.t;
   const g = ev.gear;
   const r = ev.range;
@@ -257,5 +288,6 @@ export const PARTS = {
   frame: {tr: 'Şasi', en: 'Ladder frame'},
   fluids: {tr: 'Yakıt ve soğutma', en: 'Fuel & cooling'},
   exhaust: {tr: 'Hava girişi ve egzoz', en: 'Air intake & exhaust'},
+  dash: {tr: 'Gösterge paneli ve kontak', en: 'Dash & ignition'},
 };
 export const RANGE_LABEL = {'2H': {tr: 'ARKA ÇEKİŞ', en: 'REAR DRIVE'}, '4H': {tr: '4×4 YÜKSEK', en: '4WD HIGH'}, '4L': {tr: '4×4 DÜŞÜK', en: '4WD LOW'}};
