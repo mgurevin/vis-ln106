@@ -20,7 +20,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 const PLAYS = [1 / 40, 1 / 20, 1 / 10, 1 / 5, 1 / 2, 1];
 const playText = (p) => (p >= 1 ? tx('1× HIZ', '1× SPEED') : tx(`1 / ${Math.round(1 / p)} HIZ`, `1 / ${Math.round(1 / p)} SPEED`));
-const ALL_SUBS = ['engine', 'clutch', 'pedals', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
+const ALL_SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
 
 const CSS = (top) => `
 html,body{background:#eceef0;overflow:hidden}
@@ -99,8 +99,8 @@ export function runLive() {
   const off = {az: 0, el: 0, k: 1};
   const cam = {...VIEW_FN.hero(0)};
   let cut = 'solid';
-  const look = {glass: 0, explode: 0, body: 1, fade: 0, wide: 1, wexplode: 0, brake: 0, mod: Object.fromEntries(Object.keys(MODS).map((k) => [k, 0]))};
-  const ov = {labels: 1, body: 1, frame: 1, isolate: 0, charts: 1, brake: 0};
+  const look = {glass: 0, explode: 0, body: 1, fade: 0, wide: 1, wexplode: 0, brake: 0, park: 0, mod: Object.fromEntries(Object.keys(MODS).map((k) => [k, 0]))};
+  const ov = {labels: 1, body: 1, frame: 1, isolate: 0, charts: 1, brake: 0, park: 0};
   let wheel = 'FL'; // the picked wheel end
   let selected = []; // the picked parts, full keys, in the order picked
   let lit = null; // the part the card shows (the last one picked)
@@ -162,7 +162,7 @@ export function runLive() {
     paused = false;
     playI = 2;
     Object.assign(off, {az: 0, el: 0, k: 1});
-    Object.assign(ov, {labels: 1, body: 1, frame: 1, isolate: 0, charts: 1, brake: 0});
+    Object.assign(ov, {labels: 1, body: 1, frame: 1, isolate: 0, charts: 1, brake: 0, park: 0});
     selected = [];
     lit = null;
     if (detail) detail.hide();
@@ -482,6 +482,18 @@ export function runLive() {
     } else if (key === 'p') {
       takeOver();
       setView('pedals');
+    } else if (key === 's') {
+      takeOver();
+      setView('steering');
+    } else if (key === 'e') {
+      takeOver();
+      setView('handbrake');
+    } else if (key === 'y') {
+      takeOver();
+      setView('fluids');
+    } else if (key === 'n') {
+      takeOver();
+      ov.park = ov.park ? 0 : 1;
     } else if (key === ' ') {
       takeOver();
       paused = !paused;
@@ -621,11 +633,12 @@ export function runLive() {
       pose.dist = pose.angles.dist;
       look.wide = CLOSE.has(view) ? 0 : 1;
       cut = isExploded(pose) ? 'explode' : pose.glass > 0.5 ? 'glass' : 'solid';
-      Object.assign(look, {glass: pose.glass, explode: pose.explode, body: pose.body / 0.85, fade: pose.fade, wexplode: pose.wheelExplode, brake: pose.brake});
+      Object.assign(look, {glass: pose.glass, explode: pose.explode, body: pose.body / 0.85, fade: pose.fade, wexplode: pose.wheelExplode, brake: pose.brake, park: pose.park});
       for (const k in MODS) look.mod[k] = pose[MODS[k].pose];
       ov.isolate = pose.solo ? 1 : 0;
       ov.body = pose.body > 0.3 ? 1 : 0;
       ov.brake = pose.brake > 0.5 ? 1 : 0;
+      ov.park = pose.park > 0.5 ? 1 : 0;
       wheel = pose.wheelSel;
       const fp = pose.modPart || (pose.wheelPart ? `w:${pose.wheelSel}:${pose.wheelPart}` : null);
       selected = fp ? [fp] : [];
@@ -663,6 +676,7 @@ export function runLive() {
       look.wexplode += ((cut === 'explode' && wv ? 1 : 0) - look.wexplode) * (1 - Math.exp(-dt / 0.5));
       for (const m in MODS) look.mod[m] += ((cut === 'explode' && view === m ? 1 : 0) - look.mod[m]) * (1 - Math.exp(-dt / 0.5));
       look.brake += ((ov.brake ? 1 : 0) - look.brake) * (1 - Math.exp(-dt / 0.15));
+      look.park += ((ov.park ? 1 : 0) - look.park) * (1 - Math.exp(-dt / 0.25));
       look.body += ((ov.body ? 1 : 0) - look.body) * k;
       look.fade += ((ov.isolate ? 1 : 0) - look.fade) * k;
       look.wide += ((CLOSE.has(view) ? 0 : 1) - look.wide) * (1 - Math.exp(-dt / 0.5));
@@ -687,6 +701,7 @@ export function runLive() {
         wheelParts: wheelPartsMap(),
         parts: selected.filter((x) => !x.startsWith('w:')),
         brake: look.brake,
+        park: look.park,
         hubLock: d.hubs === 'LOCK' ? 1 : 0,
         driver: d,
       };

@@ -14,6 +14,9 @@ import {CLUTCH_PARTS} from './clutch.js';
 import {PROP_PARTS} from './propshaft.js';
 import {AXLE_PARTS} from './axle.js';
 import {PEDAL_PARTS} from './pedals.js';
+import {STEERING_PARTS} from './steering.js';
+import {HANDBRAKE_PARTS} from './handbrake.js';
+import {FLUID_PARTS} from './fluids.js';
 import {EXTRA_NAMES, frontOf, INFO} from './parts-info.js';
 import {ps, tx} from './i18n.js';
 
@@ -26,11 +29,14 @@ export const MODS = {
   props: {pre: 'p:', list: PROP_PARTS, ev: 'pexplode', pose: 'psExplode'},
   rearAxle: {pre: 'r:', list: AXLE_PARTS.rear, ev: 'rexplode', pose: 'raExplode'},
   frontAxle: {pre: 'f:', list: AXLE_PARTS.front, ev: 'fexplode', pose: 'faExplode'},
+  steering: {pre: 's:', list: STEERING_PARTS, ev: 'sexplode', pose: 'stExplode'},
+  handbrake: {pre: 'h:', list: HANDBRAKE_PARTS, ev: 'hexplode', pose: 'hbExplode'},
+  fluids: {pre: 'y:', list: FLUID_PARTS, ev: 'yexplode', pose: 'flExplode'},
 };
 export const MOD_BY_PRE = Object.fromEntries(Object.entries(MODS).map(([view, m]) => [m.pre, {...m, view}]));
 /** is anything set apart in this pose: the truck, a wheel end or one of the modules */
 export const isExploded = (pose) => pose.explode > 0.5 || pose.wheelExplode > 0.5 || Object.values(MODS).some((m) => pose[m.pose] > 0.5);
-export const DURATION = 44.2; // the drive cycle (30 s) then the truck stands while the wheel ends come apart
+export const DURATION = 52.8; // the drive cycle (30 s) then the truck stands while the front axle and the wheel ends come apart
 export const DEFAULTS = {duration: DURATION, fps: 60, theme: 'light', hud: {enabled: false, title: 'ln106', subtitle: ''}, director: {enabled: false}, watermark: ''};
 export const D2R = Math.PI / 180;
 export const smoother = (x) => {
@@ -56,52 +62,69 @@ export const SCRIPT = [
   {t: 7.1, mpart: 'k:brakePedal', brake: 1},
   {t: 7.7, mpart: 'k:booster', brake: 0},
   {t: 8.1, kexplode: 0, mpart: 'k:accelCable'},
-  {t: 8.4, view: 'gearbox', solo: ['gearbox'], mpart: null},
-  {t: 9.4, mpart: 'g:oil'},
-  {t: 10.2, gexplode: 1},
-  {t: 10.7, mpart: 'g:sleeve34'},
-  {t: 11.5, mpart: 'g:counter'},
-  {t: 12.3, gexplode: 0, mpart: 'g:lever'},
-  {t: 13.6, view: 'transfer', solo: ['transfer'], mpart: null},
-  {t: 14.2, texplode: 1},
-  {t: 14.6, mpart: 't:hlSleeve'},
-  {t: 15.3, mpart: 't:idlerGear'},
-  {t: 15.9, texplode: 0, mpart: 't:lever'},
-  {t: 16.4, view: 'rearAxle', solo: ['rearAxle', 'rearProp'], mpart: null},
-  {t: 16.7, mpart: 'r:oil'},
-  {t: 17, rexplode: 1},
-  {t: 17.5, mpart: 'r:pinion'},
-  {t: 18.2, mpart: 'r:spiderGears'},
-  {t: 18.7, rexplode: 0, mpart: 'r:carrier'},
-  {t: 19.2, view: 'props', solo: ['rearProp', 'frontProp'], mpart: null},
-  {t: 19.7, pexplode: 1},
-  {t: 20.1, mpart: 'p:cbBearing'},
-  {t: 20.7, mpart: 'p:sleeveYoke'},
-  {t: 21.2, pexplode: 0, mpart: null},
-  {t: 21.5, view: 'under', solo: null},
-  {t: 23.4, view: 'frontAxle', solo: ['frontAxle', 'frontProp', 'w:FL', 'w:FR']},
-  {t: 24, fexplode: 1},
-  {t: 24.4, mpart: 'f:ring'},
-  {t: 25.1, mpart: 'f:shaftL'},
-  {t: 25.7, fexplode: 0, mpart: null},
-  {t: 26.2, view: 'wheel', wheel: 'FL', solo: ['w:FL'], glass: 0},
-  {t: 27.2, wexplode: 1},
-  {t: 28, part: 'pads', brake: 1},
-  {t: 29, part: 'disc', brake: 0},
-  {t: 29.8, part: 'bearingIn'},
-  {t: 30.6, part: 'lockRing'},
-  {t: 31.4, part: 'birfield'},
-  {t: 32.4, view: 'wheel', wheel: 'RR', solo: ['w:RR'], part: null, wexplode: 0},
-  {t: 33.4, wexplode: 1},
-  {t: 34.2, part: 'shoes', brake: 1},
-  {t: 35.4, part: 'cylinder', brake: 0},
-  {t: 36.2, part: 'bearing'},
-  {t: 37, part: 'drum'},
-  {t: 38, view: 'side', solo: null, part: null, wexplode: 0, explode: 1},
-  {t: 41.2, view: 'hero', explode: 0, glass: 0},
+  {t: 8.4, view: 'steering', solo: ['steering', 'frontAxle', 'w:FL', 'w:FR'], mpart: null},
+  {t: 8.9, mpart: 's:wheel'},
+  {t: 9.4, sexplode: 1},
+  {t: 9.9, mpart: 's:gearBox'},
+  {t: 10.5, mpart: 's:dragLink'},
+  {t: 11, sexplode: 0, mpart: 's:psPump'},
+  {t: 11.6, view: 'gearbox', solo: ['gearbox'], mpart: null},
+  {t: 12.6, mpart: 'g:oil'},
+  {t: 13.4, gexplode: 1},
+  {t: 13.9, mpart: 'g:sleeve34'},
+  {t: 14.7, mpart: 'g:counter'},
+  {t: 15.5, gexplode: 0, mpart: 'g:lever'},
+  {t: 16.8, view: 'transfer', solo: ['transfer'], mpart: null},
+  {t: 17.4, texplode: 1},
+  {t: 17.8, mpart: 't:hlSleeve'},
+  {t: 18.5, mpart: 't:idlerGear'},
+  {t: 19.1, texplode: 0, mpart: 't:lever'},
+  {t: 19.6, view: 'rearAxle', solo: ['rearAxle', 'rearProp'], mpart: null},
+  {t: 19.9, mpart: 'r:oil'},
+  {t: 20.2, rexplode: 1},
+  {t: 20.7, mpart: 'r:pinion'},
+  {t: 21.4, mpart: 'r:spiderGears'},
+  {t: 21.9, rexplode: 0, mpart: 'r:carrier'},
+  {t: 22.4, view: 'handbrake', solo: ['handbrake', 'rearAxle', 'w:RL', 'w:RR'], mpart: null},
+  {t: 22.8, mpart: 'h:lever', park: 1},
+  {t: 23.4, hexplode: 1},
+  {t: 23.8, mpart: 'h:equalizer'},
+  {t: 24.4, hexplode: 0, mpart: 'h:cable2'},
+  {t: 24.9, park: 0},
+  {t: 25.1, view: 'props', solo: ['rearProp', 'frontProp'], mpart: null},
+  {t: 25.6, pexplode: 1},
+  {t: 26, mpart: 'p:cbBearing'},
+  {t: 26.6, mpart: 'p:sleeveYoke'},
+  {t: 27.1, pexplode: 0, mpart: null},
+  {t: 27.4, view: 'under', solo: null},
+  {t: 29.3, view: 'fluids', solo: ['fluids', 'engine']},
+  {t: 29.8, mpart: 'y:tank'},
+  {t: 30.5, mpart: 'y:fuelFilter'},
+  {t: 31.2, mpart: 'y:radiator'},
+  {t: 31.9, mpart: null},
+  {t: 32.2, view: 'frontAxle', solo: ['frontAxle', 'frontProp', 'w:FL', 'w:FR']},
+  {t: 32.8, fexplode: 1},
+  {t: 33.2, mpart: 'f:ring'},
+  {t: 33.9, mpart: 'f:shaftL'},
+  {t: 34.5, fexplode: 0, mpart: null},
+  {t: 35, view: 'wheel', wheel: 'FL', solo: ['w:FL'], glass: 0},
+  {t: 36, wexplode: 1},
+  {t: 36.8, part: 'pads', brake: 1},
+  {t: 37.8, part: 'disc', brake: 0},
+  {t: 38.6, part: 'bearingIn'},
+  {t: 39.4, part: 'lockRing'},
+  {t: 40.2, part: 'birfield'},
+  {t: 41.2, view: 'wheel', wheel: 'RR', solo: ['w:RR'], part: null, wexplode: 0},
+  {t: 42.2, wexplode: 1},
+  {t: 43, part: 'shoes', brake: 1},
+  {t: 44.2, part: 'cylinder', brake: 0},
+  {t: 45, part: 'bearing'},
+  {t: 45.8, part: 'drum'},
+  {t: 46.6, view: 'side', solo: null, part: null, wexplode: 0, explode: 1},
+  {t: 49.8, view: 'hero', explode: 0, glass: 0},
 ];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'clutch', 'pedals', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
@@ -173,6 +196,9 @@ export const VIEW_SOLO = {
   props: ['rearProp', 'frontProp'],
   rearAxle: ['rearAxle', 'rearProp'],
   frontAxle: ['frontAxle', 'frontProp', 'w:FL', 'w:FR'],
+  steering: ['steering', 'frontAxle', 'w:FL', 'w:FR'],
+  handbrake: ['handbrake', 'rearAxle', 'w:RL', 'w:RR'],
+  fluids: ['fluids', 'engine'],
 };
 
 // ------------------------------------------------------------ the display state at film time t
@@ -218,6 +244,9 @@ const VIEW_FN_MODEL = {
   props: (u) => ({tx: 0.1, ty: 0.42, tz: 0.0, az: 58 + 2 * u, el: 10, d: 4.4, sx: 0, sy: 8}), // both shafts, transfer to axles
   rearAxle: (u) => ({tx: 0.0, ty: 0.4, tz: -1.3, az: 32 + 2.5 * u, el: 18, d: 2.5, sx: 0, sy: 10}),
   frontAxle: (u) => ({tx: 0.1, ty: 0.42, tz: 1.4, az: 212 + 2.5 * u, el: 21, d: 3.1, sx: 0, sy: 10}),
+  steering: (u) => ({tx: -0.3, ty: 0.72, tz: 1.15, az: -52 + 2.5 * u, el: 22, d: 3.0, sx: 0, sy: 10}), // from the left front, above: wheel, column, gear, linkage and the pump side
+  handbrake: (u) => ({tx: -0.3, ty: 0.48, tz: -0.75, az: -128 + 2.5 * u, el: 24, d: 3.3, sx: 0, sy: 10}), // from the left rear, above: the lever, the cables along the rail, the drums
+  fluids: (u) => ({tx: -0.1, ty: 0.62, tz: 0.5, az: -62 + 2 * u, el: 17, d: 5.4, sx: 0, sy: 10}), // the whole left flank: tank and lines to the filter, radiator and hoses
   // a wheel end from ahead (front) or behind (rear), the axis running across the screen so the exploded stack reads
   wheel: (u, sel = 'FL') => {
     const sx = sel.endsWith('L') ? -1 : 1;
@@ -239,7 +268,7 @@ export const VIEW_FN = Object.fromEntries(
 );
 export const soloFor = (view, sel = 'FL') => (view === 'wheel' ? [`w:${sel}`] : VIEW_SOLO[view] ?? null);
 /** close views look inside: the ghost body and the frame step back so the rails do not cross the mechanism */
-export const CLOSE = new Set(['engine', 'clutch', 'pedals', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel']);
+export const CLOSE = new Set(['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel']);
 const VIEWS = SCRIPT.filter((e) => e.view).map((e) => [e.t, e.view]);
 export const blend = (a, b, k, backOff = true) => {
   const o = {};
@@ -293,6 +322,7 @@ export const poseAt = (t) => {
     modPart: modPartAt(t),
     parts: modPartAt(t) ? [modPartAt(t)] : [],
     brake: eased('brake', t, 0.35),
+    park: eased('park', t, 0.6),
     hubLock: s.hubs === 'LOCK' ? 1 : 0,
     driver: s,
   };
@@ -311,6 +341,9 @@ export const LABELS = {
   props: ['p:rFlangeYoke1', 'p:uj1', 'p:iShaft', 'p:cbBearing', 'p:cbFlange', 'p:sleeveYoke', 'p:rShaft', 'p:uj3', 'p:fSleeveYoke', 'p:fShaft', 'p:fGuard', 'transfer'],
   rearAxle: ['rearDiff', 'r:ring', 'r:pinion', 'r:spiderGears', 'r:sideGears', 'r:carrier', 'r:housing', 'r:fillPlug', 'r:drainPlug', 'r:breather', 'r:oil', 'leaf', 'p:uj3', 'p:sleeveYoke', 'p:cbBearing'],
   frontAxle: ['frontDiff', 'f:ring', 'f:pinion', 'f:shaftL', 'cv', 'knuckle', 'hub', 'f:housing', 'f:fillPlug', 'f:breather', 'w:FL:knucklePlug', 'frontProp', 'tyre'],
+  steering: ['s:wheel', 's:columnTube', 's:interShaft', 's:gearBox', 's:pitmanArm', 's:dragLink', 's:tieRod', 's:damper', 's:psPump', 's:psReservoir', 's:pressureLine', 's:speedoCable'],
+  handbrake: ['h:lever', 'h:cable1', 'h:pulley', 'h:interLever', 'h:equalizer', 'h:cable2', 'h:guideLevers', 'w:RL:handbrake', 'w:RL:drum', 'rearDiff'],
+  fluids: ['y:tank', 'y:fillerPipe', 'y:mainTube', 'y:returnTube', 'y:fuelFilter', 'y:filterHose', 'y:radiator', 'y:radCap', 'y:upperHose', 'y:lowerHose', 'y:waterOutlet', 'y:reserveTank', 'engine'],
 };
 /** name and purpose of a part by its full key: 'w:FL:disc', 'gear:3' or a drivetrain key */
 export const describe = (key) => {
@@ -420,6 +453,7 @@ export function makeCursor(ui) {
     if (e.wheel !== undefined) out.push({t: e.t + dt, spot: ui.spots[e.wheel]}), (dt += 0.4);
     if (e.wexplode !== undefined) out.push({t: e.t + dt, spot: ui.spots.explode}), (dt += 0.4);
     if (e.brake !== undefined) out.push({t: e.t + dt, spot: ui.spots.brake}), (dt += 0.4);
+    if (e.park !== undefined) out.push({t: e.t + dt, spot: ui.spots.park}), (dt += 0.4);
     for (const m of Object.values(MODS)) if (e[m.ev] !== undefined) out.push({t: e.t + dt, spot: ui.spots.explode}), (dt += 0.4);
     if (e.mpart && MOD_BY_PRE[e.mpart.slice(0, 2)]) {
       ui.buildParts(MOD_BY_PRE[e.mpart.slice(0, 2)].view);
@@ -486,7 +520,7 @@ export function makeConsoleFrame(ui, st) {
       paused: live ? live.paused : false,
       cam,
       cut: live ? live.cut : isExploded(pose) ? 'explode' : pose.glass > 0.5 ? 'glass' : 'solid',
-      overlays: live ? live.overlays : {labels: labelsOn > 0.5 ? 1 : 0, body: pose.body > 0.3 ? 1 : 0, frame: 1, isolate: pose.solo ? 1 : 0, charts: 1, brake: pose.brake > 0.5 ? 1 : 0},
+      overlays: live ? live.overlays : {labels: labelsOn > 0.5 ? 1 : 0, body: pose.body > 0.3 ? 1 : 0, frame: 1, isolate: pose.solo ? 1 : 0, charts: 1, brake: pose.brake > 0.5 ? 1 : 0, park: pose.park > 0.5 ? 1 : 0},
       lowBlocked: live ? live.lowBlocked : false,
       scale: live ? live.scale : 1,
       wheel: live ? live.wheel : pose.wheelSel,

@@ -7,10 +7,12 @@ import {CL_INFO} from './clutch-info.js';
 import {PS_INFO} from './propshaft-info.js';
 import {AX_INFO} from './axle-info.js';
 import {PD_INFO} from './pedals-info.js';
+import {ST_INFO} from './steering-info.js';
+import {HB_INFO} from './handbrake-info.js';
+import {FL_INFO} from './fluids-info.js';
 
 export const EXTRA_NAMES = {
   idler: {tr: 'Geri vites ara dişlisi', en: 'Reverse idler gear'},
-  tieRod: {tr: 'Rot mili', en: 'Tie rod'},
   fan: {tr: 'Fan ve kasnak', en: 'Fan & pulley'},
   body: {tr: 'Karoser (çift kabin)', en: 'Body (double cab)'},
   gear: {tr: 'Vites dişlisi', en: 'Speed gear'},
@@ -138,10 +140,6 @@ export const INFO = {
     tr: 'Ön diferansiyel arkadakiyle aynı 8 inç 41:9 taşıyıcıyı ters çevrilmiş kullanır: mahruti arkadan girer, ayna dişli solda kalır. Sağa kaymış olduğu için sol iç aks mili uzundur. ÖN AKS görünümünde 33 parçası listelenir.',
     en: 'The front differential uses the same 8-inch 41:9 carrier as the rear, turned round: the pinion enters from behind and the ring gear sits on the left. Offset to the right, so the left inner axle shaft is the long one. The FRONT AXLE view lists its 33 parts.',
     pn: v2('taşıyıcı komple 41110-35222 → 3D260 · kovan 43110-35050 (sağdan direksiyon)', 'carrier assy 41110-35222 → 3D260 · housing 43110-35050 (RHD)'),
-  },
-  tieRod: {
-    tr: 'Rot mili iki aks başını birbirine bağlar: direksiyon kutusu birini çevirince ikisi birlikte döner.',
-    en: 'The tie rod links the two knuckles: when the steering box turns one, both turn together.',
   },
   leaf: {
     tr: 'Yaprak yaylar aksı şasiye bağlar ve yükü taşır. Aks ile şasi arasındaki mesafe değiştikçe kardan açıları ve kayar mafsal uzunluğu değişir.',
@@ -444,4 +442,4 @@ export const INFO = {
     en: 'The 205R16 tyre: 2.31 m rolling circumference. The rear tyres are the only driven ones in 2H; in 4H/4L all four pull.',
   },
 };
-Object.assign(INFO, GB_INFO, TC_INFO, CL_INFO, PD_INFO, PS_INFO, AX_INFO);
+Object.assign(INFO, GB_INFO, TC_INFO, CL_INFO, PD_INFO, ST_INFO, HB_INFO, FL_INFO, PS_INFO, AX_INFO);
