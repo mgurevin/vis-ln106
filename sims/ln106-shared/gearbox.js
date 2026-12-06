@@ -65,6 +65,7 @@ export const GEARBOX_PARTS = [
   ['drainPlug', 'Boşaltma tapası ve pulu', 'Drain plug & gasket'],
   ['fillPlug', 'Dolum tapası', 'Filler plug'],
   ['breather', 'Havalandırma tapası (kol yuvasında)', 'Breather plug (on the lever retainer)'],
+  ['oil', 'Şanzıman yağı · 75W-90 GL-4/GL-5', 'Gear oil · 75W-90 GL-4/GL-5'],
   ['backupSwitch', 'Geri vites lamba müşiri', 'Back-up light switch'],
   ['mount', 'Şanzıman takozu ve braketi', 'Transmission mount & bracket'],
   ['rail12', '1-2 çatal mili (No.1)', '1-2 shift fork shaft No.1'],
@@ -239,15 +240,18 @@ export function buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront, zRe
       place(add(rb, cylZ(0.005, 0.018, 0.005, 6), M.steelDark), Math.cos(a) * 0.074, Math.sin(a) * 0.074, zFront + 0.012);
     }
     const dp = part('drainPlug', root, [0, -0.3, 0], [0.02, -0.24, 0.45]);
-    place(add(dp, cylY(0.011, 0.02, 0.011, 6), M.steelDark), 0, -0.233, 0.45);
+    place(add(dp, cylY(0.0135, 0.02, 0.0135, 6), M.steelDark), 0, -0.233, 0.45);
     place(add(dp, cylY(0.016, 0.002, 0.016, 24), M.gbGasket), 0, -0.2255, 0.45);
     const fp = part('fillPlug', root, [0.3, 0, 0], [0.15, -0.06, 0.42]);
-    place(add(fp, cylX(0.011, 0.02, 6), M.steelDark), 0.134, -0.06, 0.42);
+    place(add(fp, cylX(0.0135, 0.02, 6), M.steelDark), 0.134, -0.06, 0.42);
     place(add(fp, cylX(0.016, 0.002, 24), M.gbGasket), 0.1255, -0.06, 0.42);
     // the breather stands on the shoulder of the shift lever retainer, the highest point of the oil space
     const br = part('breather', root, [0.14, 0.26, 0], [0.03, 0.2, zPivot - 0.03]);
     place(add(br, cylY(0.005, 0.02), M.steelDark), 0.024, 0.185, zPivot - 0.024);
     place(add(br, cylY(0.009, 0.006), M.steelDark), 0.024, 0.198, zPivot - 0.024);
+    // the oil: it stands at the filler hole's bottom edge, the gears dip into it; a body only the glass shows
+    const oil = part('oil', root, [0, 0, 0], [0, -0.12, 0.6]);
+    place(add(oil, new THREE.BoxGeometry(0.236, 0.125, zFront - zCaseRear - 0.012), M.oil, false), 0, -0.1225, (zFront + zCaseRear) / 2).userData.noPick = true;
     const bs = part('backupSwitch', root, [-0.3, 0, 0], [-0.14, 0.05, 0.2]);
     place(add(bs, cylX(0.009, 0.03, 6), M.steelDark), -0.1, 0.05, 0.195);
     place(add(bs, new THREE.BoxGeometry(0.016, 0.013, 0.013), M.gbPlastic), -0.122, 0.05, 0.195);

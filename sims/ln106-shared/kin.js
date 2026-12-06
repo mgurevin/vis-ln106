@@ -257,5 +257,13 @@ export const PARTS = {
   leaf: {tr: 'Yaprak yay', en: 'Leaf spring'},
   frame: {tr: 'Şasi', en: 'Ladder frame'},
   piston: {tr: 'Piston', en: 'Piston'},
+  oilPan: {tr: 'Yağ karteri ve emiş süzgeci', en: 'Oil pan & pick-up strainer'},
+  oilDrain: {tr: 'Karter boşaltma tapası ve pulu', en: 'Oil pan drain plug & gasket'},
+  engineOil: {tr: 'Motor yağı · 20W-40 CD, 5.3 L', en: 'Engine oil · 20W-40 CD, 5.3 L'},
+  dipstick: {tr: 'Yağ seviye çubuğu ve kılavuz borusu', en: 'Oil level gauge & guide tube'},
+  oilFiller: {tr: 'Yağ dolum kapağı', en: 'Oil filler cap'},
+  oilFilter: {tr: 'Yağ filtresi ve braketi', en: 'Oil filter & bracket'},
+  oilCooler: {tr: 'Yağ soğutucusu (su soğutmalı) ve hortumları', en: 'Oil cooler (water-cooled) & hoses'},
+  ventHose: {tr: 'Karter havalandırma hortumu', en: 'Crankcase ventilation hose'},
 };
 export const RANGE_LABEL = {'2H': {tr: 'ARKA ÇEKİŞ', en: 'REAR DRIVE'}, '4H': {tr: '4×4 YÜKSEK', en: '4WD HIGH'}, '4L': {tr: '4×4 DÜŞÜK', en: '4WD LOW'}};

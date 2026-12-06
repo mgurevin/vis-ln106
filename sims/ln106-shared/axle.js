@@ -50,6 +50,7 @@ export const AXLE_PARTS = {
     ['breather', 'Havalık tapası', 'Breather plug'],
     ['fillPlug', 'Dolum tapası ve contası, 18 mm', 'Filler plug & gasket, 18 mm'],
     ['drainPlug', 'Boşaltma tapası ve contası, 18 mm', 'Drain plug & gasket, 18 mm'],
+    ['oil', 'Diferansiyel yağı · hipoid SAE 90 GL-5', 'Hypoid gear oil · SAE 90 GL-5'],
   ],
   front: [
     ...CARRIER,
@@ -60,6 +61,7 @@ export const AXLE_PARTS = {
     ['breather', 'Havalık tapası', 'Breather plug'],
     ['fillPlug', 'Dolum tapası ve contası, 18 mm', 'Filler plug & gasket, 18 mm'],
     ['drainPlug', 'Boşaltma tapası ve contası, 18 mm', 'Drain plug & gasket, 18 mm'],
+    ['oil', 'Diferansiyel yağı · hipoid SAE 90 GL-5', 'Hypoid gear oil · SAE 90 GL-5'],
   ],
 };
 
@@ -328,11 +330,28 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
     place(add(br, cylY(0.006, 0.018, 0.004), M.steelDark), front ? -0.17 : 0.17, 0.047, 0);
     place(add(br, cylY(0.0045, 0.012), M.gbBoot || M.rubber), front ? -0.17 : 0.17, 0.062, 0);
     const fp = part('fillPlug', root, [0.0, 0.0, -0.35 * dirZ], [0.06, 0.0, -0.17 * dirZ]);
-    place(add(fp, hexZ(0.011, 0.014), M.steelDark), 0.06, -0.01, -dirZ * 0.168);
+    place(add(fp, hexZ(0.0135, 0.014), M.steelDark), 0.06, -0.01, -dirZ * 0.168);
     place(add(fp, ringZ(0.011, 0.016, 0.002), M.gbGasket), 0.06, -0.01, -dirZ * 0.1605);
     const dp = part('drainPlug', root, [0, -0.4, 0], [0.0, -0.17, 0]);
-    place(add(dp, cylY(0.011, 0.014, 0.011, 6), M.steelDark), 0, -0.172, 0);
+    place(add(dp, cylY(0.0135, 0.014, 0.0135, 6), M.steelDark), 0, -0.172, 0);
     place(add(dp, cylY(0.016, 0.002), M.gbGasket), 0, -0.1645, 0);
+    // the oil: the banjo filled to the filler hole's bottom edge, a little lying in each tube; a body only the glass shows
+    const oil = part('oil', root, [0, 0, 0], [0, -0.1, 0]);
+    {
+      const lvl = -0.012;
+      const rO = 0.162;
+      const th0 = Math.acos(lvl / rO);
+      const bowl = add(oil, new THREE.SphereGeometry(rO, 40, 20, 0, TAU, th0, Math.PI - th0), M.oil, false);
+      bowl.scale.set(0.6, 1, 1);
+      const top = add(oil, new THREE.CircleGeometry(Math.sqrt(rO * rO - lvl * lvl), 40), M.oil, false);
+      top.rotation.x = -Math.PI / 2;
+      top.scale.set(0.6, 1, 1);
+      top.position.y = lvl;
+      for (const x of [xl, xr]) place(add(oil, new THREE.BoxGeometry(Math.abs(x) - 0.1, 0.024, 0.04), M.oil, false), x < 0 ? (x - 0.1) / 2 : (x + 0.1) / 2, -0.024, 0);
+      oil.traverse((m) => {
+        if (m.isMesh) m.userData.noPick = true;
+      });
+    }
     if (front) {
       // the inner shafts: from the side gears (the ring gear is now on the left) to the swivel balls
       const xSideR = -(xc - 0.03); // the carrier is turned: local −x is world +x

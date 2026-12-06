@@ -211,6 +211,16 @@ export const TC_INFO = {
     en: 'The filler plug is in the side of the case at the level line: oil is filled to the bottom edge of the hole. An 18 mm plug with a copper washer.',
     pn: v('90341-18006 · pul 90430-18008', '90341-18006 · gasket 90430-18008'),
   },
+  't:breather': {
+    tr: 'Havalık gövdenin üstünde, yağ hacminin en yüksek noktasındadır; ısınan transferin basıncını dışarı verir. Tıkanırsa yağ flanş keçelerinden dışarı itilir. EPC 3609 listesinde ayrı bir havalık satırı yoktur; yeri ve tipi şanzımanınkine göre alınmıştır.',
+    en: 'The breather sits on top of the case at the highest point of the oil space and lets the pressure of a warming transfer out. Blocked, it pushes oil past the flange seals. The EPC group 3609 lists no separate breather row; place and type follow the gearbox one.',
+    pn: v('numara okunmadı', 'number not read'),
+  },
+  't:oil': {
+    tr: 'Transfer yağı dolum tapası hizasına kadar durur: 1.6 L (ara dişlili tip, el kitabı aktarımı), 75W-90 GL-4/GL-5. Ara dişli ve düşük vites dişlisi içine dalar; yağ pompası vidası yağı borulardan öne, yataklara taşır. Cam görünümde seviye görünür.',
+    en: 'The transfer oil stands at the filler plug: 1.6 L (counter-gear type, quoted from the manual), 75W-90 GL-4/GL-5. The counter gear and low gear dip into it; the oil pump screw carries it forward through the pipes to the bearings. The glass view shows the level.',
+    pn: v('kapasite forum aktarımı, doğrulanmadı', 'capacity quoted via a forum, unverified'),
+  },
   't:fwSwitch': {
     tr: '4WD gösterge müşiri gövdeye vidalıdır ve ön tahrik çatal milinin üzerindeki yuvaya bir pimle basar: mil 4WD konumuna kayınca devre kapanır, gösterge panelinde 4WD lambası yanar. Bu araçta N ve 4L müşiri yoktur.',
     en: 'The 4WD indicator switch screws into the case and rides with a pin on the front drive fork shaft: when the shaft slides to 4WD the circuit closes and the 4WD lamp on the dash lights. This truck has no N or 4L switch.',

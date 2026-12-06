@@ -165,6 +165,11 @@ Object.assign(AX_INFO, {
     en: 'The drain plug is at the bottom of the housing; the hypoid gear oil drains here.',
     pn: v('90341-18057 · conta 12157-10010', '90341-18057 · gasket 12157-10010'),
   },
+  'r:oil': {
+    tr: 'Arka diferansiyel yağı dolum tapası deliğinin alt kenarına kadar durur; ayna dişli içine dalıp pinyon dişlerine ve yataklara taşır, borularda birikeni saptırıcılar geri gönderir. Hipoid SAE 90 GL-5 (LSD ise LSD katkılı). Kapasite LN106 için bulunamadı; LN105 listesi 2.2 L verir. Cam görünümde seviye görünür.',
+    en: 'The rear differential oil stands at the bottom edge of the filler hole; the ring gear dips into it and carries it to the pinion teeth and bearings, and the deflectors send back what runs into the tubes. Hypoid SAE 90 GL-5 (LSD additive if LSD). No LN106 figure found; the LN105 sheet gives 2.2 L. The glass view shows the level.',
+    pn: v('kapasite doğrulanmadı', 'capacity unverified'),
+  },
   'f:housing': {
     tr: 'Ön aks kovanı da rijittir: diferansiyel ağzı sağa kaymış ve arkaya bakar, boruların ucunda kingpin yataklarında dönen aks başları vardır. Yaprak yaylarla şasiye bağlıdır. EPC sağdan direksiyon numarasını verir.',
     en: 'The front axle housing is a live axle too: the differential mouth sits offset to the right and faces the rear, and steering knuckles turn on kingpin bearings at the tube ends. It hangs on leaf springs. The EPC gives the RHD number.',
@@ -199,5 +204,10 @@ Object.assign(AX_INFO, {
     tr: 'Ön kovanın boşaltma tapası, en alt noktada.',
     en: "The front housing's drain plug, at the lowest point.",
     pn: v('90341-18057 · conta 12157-10010', '90341-18057 · gasket 12157-10010'),
+  },
+  'f:oil': {
+    tr: 'Ön diferansiyel yağı da dolum tapası hizasındadır: rijit ön aks için 2.3 L (el kitabı aktarımı), hipoid SAE 90 GL-5. Poyralar serbestken dişliler dönmez, yağ durur. Boru uçlarındaki keçeler bu yağı aks başı gresinden ayırır.',
+    en: 'The front differential oil also stands at the filler plug: 2.3 L for the rigid front axle (quoted from the manual), hypoid SAE 90 GL-5. With the hubs free the gears do not turn and the oil rests. The seals at the tube ends keep it apart from the knuckle grease.',
+    pn: v('kapasite forum aktarımı, doğrulanmadı', 'capacity quoted via a forum, unverified'),
   },
 });

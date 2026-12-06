@@ -87,6 +87,8 @@ export const WHEEL_PARTS = {
     ['birfield', 'Birfield mafsalı: çan, kafes, 6 bilye, yıldız', 'Birfield joint: bell, cage, 6 balls, star'],
     ['ball', 'Aks başı küresi', 'Swivel ball (axle housing end)'],
     ['ballSeal', 'Küre keçe takımı: keçe, lastik, sac, 8 cıvata', 'Swivel ball seal set: felt, rubber, steel, 8 bolts'],
+    ['knucklePlug', 'Aks başı gres tapası', 'Knuckle grease plug'],
+    ['grease', 'Küre gres dolgusu', 'Swivel grease charge'],
     ['kingpin', 'Kingpin konik yatakları 17×47, üst / alt', 'Kingpin trunnion bearings 17×47'],
     ['kpShims', 'Kingpin ayar şimleri ve kapak contaları', 'Kingpin shims & cap gaskets'],
     ['knuckle', 'Aks başı (knuckle) ve rot kolu', 'Steering knuckle & steering arm'],
@@ -240,6 +242,23 @@ export function buildWheelEnd({front, M, HOUSE}) {
       const b = add(bs, new THREE.CylinderGeometry(0.0045, 0.0045, 0.005, 6), M.steel);
       b.rotation.z = Math.PI / 2;
       b.position.set(BX - 0.09, Math.cos(a) * 0.082, Math.sin(a) * 0.082);
+    }
+    // the grease plug on the knuckle's crown, ahead of the kingpin cap; the grease charge the swivel is packed with
+    const kpl = part('knucklePlug', [0, 0.18, 0], [BX, 0.125, 0.05]);
+    add(kpl, new THREE.CylinderGeometry(0.0075, 0.0075, 0.014, 12), M.steelDark).position.set(BX, 0.102, 0.05);
+    add(kpl, new THREE.BoxGeometry(0.011, 0.008, 0.011), M.steelDark).position.set(BX, 0.113, 0.05);
+    const gr = part('grease', [0, 0, 0], [BX, -0.05, 0.0]);
+    {
+      const rG = 0.094;
+      const lvl = 0.02;
+      const th0 = Math.acos(lvl / rG);
+      add(gr, new THREE.SphereGeometry(rG, 32, 16, 0, TAU, th0, Math.PI - th0), M.grease, false).position.x = BX;
+      const top = add(gr, new THREE.CircleGeometry(Math.sqrt(rG * rG - lvl * lvl), 32), M.grease, false);
+      top.rotation.x = -Math.PI / 2;
+      top.position.set(BX, lvl, 0);
+      gr.traverse((m) => {
+        if (m.isMesh) m.userData.noPick = true;
+      });
     }
     const kp = part('kingpin', [0, 0.14, 0], [BX, 0.135, 0.0]);
     for (const sy of [-1, 1]) {

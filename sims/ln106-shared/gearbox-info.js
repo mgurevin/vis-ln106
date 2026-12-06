@@ -202,12 +202,17 @@ export const GB_INFO = {
   'g:fillPlug': {
     tr: 'Dolum tapası gövdenin yan yüzündedir ve yağ seviyesini belirler: yağ tapa deliğinin alt kenarına kadar doldurulur.',
     en: 'The filler plug on the side of the case sets the oil level: fill to the bottom edge of its hole.',
-    pn: v('90341-18019 (doğrulayın)', '90341-18019 (verify)'),
+    pn: '90341-18019',
   },
   'g:breather': {
     tr: 'Havalandırma tapası vites kolu yuvasının üzerindedir, yağ hacminin en yüksek noktası; ısınan şanzımanın içindeki basıncı dışarı verir. Tıkanırsa yağ keçelerden dışarı itilir; derin suda su alabilecek nokta burasıdır.',
     en: 'The breather sits on the shift lever retainer, the highest point of the oil space, and lets the pressure of a warming gearbox out. Blocked, it pushes oil past the seals; in deep water this is where water can get in.',
     pn: '90930-03075',
+  },
+  'g:oil': {
+    tr: 'Şanzıman yağı dolum tapası deliğinin alt kenarına kadar durur; ara mil ve dişliler içine dalar, dönerken yağı yataklara ve senkromeçlere sıçratır. 75W-90 GL-4 (GL-5 de verilir). Kapasite: LN106 el kitabı aktarımı 3.9 L, başka listelerde 2.2–2.4 L; doğrulanmadı. Cam görünümde seviye görünür.',
+    en: "The gear oil stands at the bottom edge of the filler hole; the countershaft and gears dip into it and splash it onto the bearings and synchronisers as they turn. 75W-90 GL-4 (GL-5 also given). Capacity: 3.9 L quoted from the LN106 manual, 2.2–2.4 L in other lists; unverified. The glass view shows the level.",
+    pn: v('kapasite kaynaklara göre değişir', 'capacity differs between sources'),
   },
   'g:backupSwitch': {
     tr: 'Geri vites müşiri ara gövdenin yanındadır; 5-R çatal mili geri vitese kayınca pimi iter ve geri vites lambalarını yakar.',

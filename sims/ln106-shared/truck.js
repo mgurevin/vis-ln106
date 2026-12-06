@@ -149,6 +149,9 @@ export function buildTruck() {
     clutch: new THREE.MeshStandardMaterial({color: '#8d5a3b', roughness: 0.8, metalness: 0.05}),
     brass: new THREE.MeshStandardMaterial({color: '#b9955a', roughness: 0.35, metalness: 0.9}),
     red: new THREE.MeshBasicMaterial({color: '#d6182b', transparent: true, opacity: 0.92, depthWrite: false}),
+    oil: new THREE.MeshPhysicalMaterial({color: '#c98b1e', roughness: 0.3, metalness: 0, transparent: true, opacity: 0.55, depthWrite: false}),
+    grease: new THREE.MeshStandardMaterial({color: '#d9c585', roughness: 0.65, metalness: 0, transparent: true, opacity: 0.8, depthWrite: false}),
+    hose: new THREE.MeshStandardMaterial({color: '#2a2b2e', roughness: 0.9, metalness: 0}),
     glass: new THREE.MeshPhysicalMaterial({color: '#ffffff', roughness: 0.08, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.2}),
     ghost: null,
   };
@@ -218,6 +221,60 @@ export function buildTruck() {
     block.position.set(0, (deck + L.crankY - 0.06) / 2, (L.blockFront + L.blockRear) / 2);
     const pan = add(engine, new THREE.BoxGeometry(0.28, 0.14, 0.5), HOUSE.block);
     pan.position.set(0, L.crankY - 0.13, 1.32);
+    // ---- the lubrication: pan with its pick-up strainer, drain plug, the oil itself, dipstick, filler cap, the cooler on the
+    // block's left face with the filter bracket and filter on it, the crankcase ventilation hose to the intake
+    {
+      const tubeGeo = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), 24, r, 10, false);
+      const yPanB = L.crankY - 0.2; // the pan's bottom face
+      tag(pan, 'oilPan');
+      const sg = new THREE.Group();
+      engine.add(sg);
+      add(sg, new THREE.CylinderGeometry(0.006, 0.006, 0.09, 10), M.steel).position.set(0.0, yPanB + 0.065, 1.25);
+      add(sg, new THREE.CylinderGeometry(0.034, 0.034, 0.012, 24), M.steel).position.set(0.0, yPanB + 0.016, 1.25);
+      tag(sg, 'oilPan');
+      const dr = new THREE.Group();
+      engine.add(dr);
+      add(dr, new THREE.CylinderGeometry(0.0085, 0.0085, 0.012, 6), M.steelDark).position.set(-0.07, yPanB - 0.006, 1.12);
+      add(dr, new THREE.CylinderGeometry(0.012, 0.012, 0.002, 24), M.brass).position.set(-0.07, yPanB - 0.001, 1.12);
+      tag(dr, 'oilDrain');
+      const eo = add(engine, new THREE.BoxGeometry(0.27, 0.075, 0.49), M.oil, false);
+      eo.position.set(0, yPanB + 0.042, 1.32);
+      eo.userData.noPick = true;
+      tag(eo, 'engineOil');
+      const ds = new THREE.Group();
+      engine.add(ds);
+      const gTop = deck + 0.05;
+      const gBot = L.crankY + 0.1;
+      const guide = add(ds, new THREE.CylinderGeometry(0.005, 0.005, gTop - gBot, 10), M.steel);
+      guide.position.set(-0.165 - 0.009, (gTop + gBot) / 2, 1.5);
+      guide.rotation.z = 0.08;
+      add(ds, new THREE.TorusGeometry(0.014, 0.003, 8, 20), M.rubber).position.set(-0.183, gTop + 0.016, 1.5);
+      add(ds, new THREE.BoxGeometry(0.014, 0.03, 0.012), M.rubber).position.set(-0.182, gTop + 0.002, 1.5);
+      tag(ds, 'dipstick');
+      const fc = new THREE.Group();
+      engine.add(fc);
+      add(fc, new THREE.CylinderGeometry(0.02, 0.02, 0.012, 20), M.iron).position.set(-0.05, deck + 0.166, 1.5);
+      add(fc, new THREE.CylinderGeometry(0.027, 0.025, 0.014, 20), M.rubber).position.set(-0.05, deck + 0.179, 1.5);
+      tag(fc, 'oilFiller');
+      const oc = new THREE.Group();
+      engine.add(oc);
+      add(oc, new THREE.BoxGeometry(0.05, 0.09, 0.15), M.alu).position.set(-0.175, L.crankY + 0.1, 1.2);
+      add(oc, tubeGeo([[-0.19, L.crankY + 0.135, 1.13], [-0.2, L.crankY + 0.2, 1.1], [-0.16, L.crankY + 0.26, 1.08]], 0.007), M.hose);
+      add(oc, tubeGeo([[-0.19, L.crankY + 0.135, 1.27], [-0.21, L.crankY + 0.22, 1.3], [-0.16, L.crankY + 0.3, 1.33]], 0.007), M.hose);
+      tag(oc, 'oilCooler');
+      const of = new THREE.Group();
+      engine.add(of);
+      add(of, new THREE.BoxGeometry(0.03, 0.08, 0.1), M.iron).position.set(-0.215, L.crankY + 0.1, 1.2);
+      const can = add(of, new THREE.CylinderGeometry(0.038, 0.038, 0.1, 24), M.steelDark);
+      can.rotation.z = Math.PI / 2;
+      can.position.set(-0.28, L.crankY + 0.1, 1.2);
+      tag(of, 'oilFilter');
+      const vh = new THREE.Group();
+      engine.add(vh);
+      add(vh, new THREE.CylinderGeometry(0.012, 0.012, 0.02, 16), M.iron).position.set(-0.06, deck + 0.165, 1.12);
+      add(vh, tubeGeo([[-0.06, deck + 0.17, 1.12], [-0.06, deck + 0.21, 1.1], [0.1, deck + 0.18, 1.13], [0.2, deck + 0.08, 1.2]], 0.008), M.hose);
+      tag(vh, 'ventHose');
+    }
     const head = add(engine, new THREE.BoxGeometry(0.31, 0.1, L.blockFront - L.blockRear - 0.02), M.alu);
     head.position.set(0, deck + 0.05, (L.blockFront + L.blockRear) / 2);
     const cover = add(engine, new THREE.BoxGeometry(0.22, 0.06, L.blockFront - L.blockRear - 0.1), M.iron);
@@ -537,7 +594,7 @@ export function buildTruck() {
   const byPart = {};
   root.traverse((m) => {
     if (!m.isMesh || !m.userData.part || m.material === M.glass) return;
-    pickables.push(m);
+    if (!m.userData.noPick) pickables.push(m); // oil and grease bodies are named from the lists, never hit by a click through them
     (byPart[m.userData.part] ||= []).push(m);
   });
   // the lit part: a red-emissive twin of every material

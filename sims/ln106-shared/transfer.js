@@ -66,6 +66,8 @@ export const TRANSFER_PARTS = [
   ['oilPipes', 'Yağ besleme boruları (sağ, sol) ve yağ alıcı boru', 'Oil supply pipes (RH, LH) & oil receiver pipe'],
   ['drainPlug', 'Boşaltma tapası ve pulu', 'Drain plug & gasket'],
   ['fillPlug', 'Dolum tapası ve pulu', 'Filler plug & gasket'],
+  ['breather', 'Havalık tapası (gövde üstünde)', 'Breather plug (on the case top)'],
+  ['oil', 'Transfer yağı · 75W-90 GL-4/GL-5, 1.6 L', 'Transfer oil · 75W-90 GL-4/GL-5, 1.6 L'],
   ['fwSwitch', '4WD gösterge müşiri', '4WD indicator switch'],
   ['hlRail', 'Yüksek-düşük çatal mili', 'High-low shift fork shaft'],
   ['fwRail', 'Ön tahrik çatal mili', 'Front drive shift fork shaft'],
@@ -201,11 +203,18 @@ export function buildTransfer({M, HOUSE, TC, gearGeo, radii, add, zIn, zFront, z
     place(add(op, cylY(0.0035, 0.04), M.steel), -0.03, 0.035, zOil + 0.012);
     place(add(op, cylX(0.0035, 0.07), M.steel), -0.065, 0.055, zOil + 0.012);
     const dp = part('drainPlug', root, [0, -0.45, 0], [0.02, -0.22, -0.12]);
-    place(add(dp, cylY(0.011, 0.02, 0.011, 6), M.steelDark), 0, -0.213, -0.12);
+    place(add(dp, cylY(0.0135, 0.02, 0.0135, 6), M.steelDark), 0, -0.213, -0.12);
     place(add(dp, cylY(0.016, 0.002, 0.016, 24), M.gbGasket), 0, -0.2055, -0.12);
     const fp = part('fillPlug', root, [0.3, 0, 0], [0.23, -0.02, -0.1]);
-    place(add(fp, cylX(0.011, 0.02, 6), M.steelDark), 0.224, -0.02, -0.1);
+    place(add(fp, cylX(0.0135, 0.02, 6), M.steelDark), 0.224, -0.02, -0.1);
     place(add(fp, cylX(0.016, 0.002, 24), M.gbGasket), 0.2155, -0.02, -0.1);
+    const br = part('breather', root, [0, 0.4, 0], [-0.04, yTop + 0.03, -0.025]);
+    place(add(br, cylY(0.0055, 0.016, 0.004), M.steelDark), -0.04, yTop + 0.008, -0.025);
+    place(add(br, cylY(0.009, 0.006), M.steelDark), -0.04, yTop + 0.019, -0.025);
+    // the oil in both cases up to the filler hole; a body only the glass shows
+    const oil = part('oil', root, [0, 0, 0], [0, -0.11, 0.1]);
+    place(add(oil, new THREE.BoxGeometry(0.42, 0.185, zFront - zSplit - 0.02), M.oil, false), 0, -0.1125, (zFront + zSplit) / 2).userData.noPick = true;
+    place(add(oil, new THREE.BoxGeometry(0.42, 0.175, zSplit - zRear - 0.02), M.oil, false), 0, -0.1075, (zSplit + zRear) / 2).userData.noPick = true;
     const sw = part('fwSwitch', root, [0, 0, -0.4], [-0.065, 0.068, zRear - 0.03]);
     place(add(sw, cylZ(0.008, 0.03, 0.008, 6), M.steelDark), -0.065, 0.068, zRear - 0.01);
     place(add(sw, cylZ(0.003, 0.02), M.steel), -0.065, 0.068, zRear + 0.014);
