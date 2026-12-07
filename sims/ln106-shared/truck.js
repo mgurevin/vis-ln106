@@ -574,7 +574,8 @@ export function buildTruck() {
 
     // ---- the flow traces (AKIŞ): on with st.flow, sliding with st.time at a pace that follows the rpm
     const rpm = st.driver && st.driver.rpm != null ? st.driver.rpm : SPEC.engine.idle;
-    const FL = {flow: st.flow ?? 0, time: st.time ?? 0, k: 0.45 + (0.55 * rpm) / 3000};
+    // eflow: the same overlay for the electric traces, which the page gates to the electrical views (st.eflow 0..1)
+    const FL = {flow: st.flow ?? 0, eflow: (st.flow ?? 0) * (st.eflow ?? 1), time: st.time ?? 0, k: 0.45 + (0.55 * rpm) / 3000};
 
     // ---- engine: crank, rods and pistons, cam and valves, pulleys and fan from the crank angle; its own set-apart
     ENX.en.update({angles: A, explode: st.enExplode ?? 0, sub: {alternator: st.alExplode ?? 0, starter: st.srExplode ?? 0}, driver: st.driver, ...FL});

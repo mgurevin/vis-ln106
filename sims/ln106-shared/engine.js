@@ -1088,7 +1088,7 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     A.idG.rotation.z = -A.ang * (STARTER.RC / STARTER.RI);
     A.armG.rotation.z = A.ang * (STARTER.RC / STARTER.RA);
     const live_s = {crank, run: d.engineOn ?? true};
-    for (const l of live) l.f.update(t, (st.flow ?? 0) * (1 - Math.max(k, ks[l.sub] || 0)) * l.on(live_s), st.k ?? 1);
+    for (const l of live) l.f.update(t, (st.eflow ?? st.flow ?? 0) * (1 - Math.max(k, ks[l.sub] || 0)) * l.on(live_s), st.k ?? 1);
     // pistons and rods from the slider-crank: the crank group turns by -th, so a pin set at phase ph stands at (r sin a, r cos a), a = th + ph
     for (const p of pistons) {
       const a = th + p.ph;

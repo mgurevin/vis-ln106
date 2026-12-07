@@ -71,6 +71,10 @@ const CSS = `
 #app{font-family:Inter,system-ui,sans-serif;color:${C.ink};-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 .ui{position:absolute;inset:0;pointer-events:none}
 .pn{position:absolute;background:${C.panel};border:1px solid ${C.line};box-shadow:0 1px 2px rgba(20,22,26,.04)}
+.rcol{position:absolute;left:1296px;top:602px;width:268px;box-sizing:border-box;padding:6px 9px 7px;background:${C.panel};border:1px solid ${C.line};box-shadow:0 1px 2px rgba(20,22,26,.04)}
+.rcol .grp+.grp{margin-top:2px}
+.rcol .gb{display:flex;flex-wrap:wrap;gap:2px 4px;margin-top:3px}
+.rcol .tb{position:static;height:18px;padding:0 4px;font-size:8.3px;letter-spacing:.6px}
 .cp{font-size:9.6px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap}
 .mu{color:${C.mute}}
 .cp.sub{max-width:152px;overflow:hidden;text-overflow:ellipsis}
@@ -296,27 +300,27 @@ export function createConsole(app) {
   buildParts('FL');
 
   // ------------------------------------------------------------ camera, wheel, cutaway, overlays
-  add(`<div class="pn" style="left:1296px;top:606px;width:268px;height:279px"></div>`);
-  const group = (title, keys, y, texts) => {
-    add(`<div class="cp mu" style="position:absolute;left:1305px;top:${y}px;font-weight:500">${title}</div>`);
-    let x = 1305;
-    let yy = y + 15;
-    keys.forEach((k) => {
-      const a = tx(texts[k][0], texts[k][1]);
-      const w = Math.round(a.length * 5.9 + 15);
-      if (x + w > 1556) {
-        x = 1305;
-        yy += 23;
-      }
-      btn[k] = add(`<div class="tb" style="left:${x}px;top:${yy}px;width:${w}px;height:20px">${a}</div>`);
-      x += w + 4;
-    });
-    return yy + 23;
+  // the right column: the groups sit in one flex column and their buttons wrap by the real text width, so the stack
+  // ends above the footer however many cameras there are (25 fixed rows ran past the 900 px stage and hid the overlays)
+  const rcol = add(`<div class="rcol"></div>`);
+  const group = (title, keys, texts) => {
+    const g = document.createElement('div');
+    g.className = 'grp';
+    g.innerHTML = `<div class="cp mu" style="font-weight:500">${title}</div><div class="gb"></div>`;
+    const box = g.querySelector('.gb');
+    for (const k of keys) {
+      const b = document.createElement('div');
+      b.className = 'tb';
+      b.textContent = tx(texts[k][0], texts[k][1]);
+      box.appendChild(b);
+      btn[k] = b;
+    }
+    rcol.appendChild(g);
   };
-  let gy = group(tx('KAMERA', 'CAMERA'), CAMS, 614, CAM_TXT);
-  gy = group(tx('TEKER UCU · SEÇ', 'WHEEL END · PICK'), WHEELS, gy + 4, WHEEL_TXT);
-  gy = group(tx('KESİT', 'CUTAWAY'), CUTS, gy + 4, CUT_TXT);
-  group(tx('KATMANLAR', 'OVERLAYS'), OVERLAYS, gy + 4, OV_TXT);
+  group(tx('KAMERA', 'CAMERA'), CAMS, CAM_TXT);
+  group(tx('TEKER UCU · SEÇ', 'WHEEL END · PICK'), WHEELS, WHEEL_TXT);
+  group(tx('KESİT', 'CUTAWAY'), CUTS, CUT_TXT);
+  group(tx('KATMANLAR', 'OVERLAYS'), OVERLAYS, OV_TXT);
 
   // ------------------------------------------------------------ drive cycle
   add(`<div class="pn" style="left:430px;top:752px;width:740px;height:108px"></div>`);

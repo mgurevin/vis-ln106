@@ -45,3 +45,10 @@ export const FUSE_PARTS = seq([
   'b:rb3Body', 'b:fuseAC', 'b:fuseHeater', 'b:heaterRelay',
 ]);
 export const FUSE_KEYS = new Set(FUSE_PARTS.map(([k]) => k));
+
+/** the views whose story is the electrics: the current particles (AKIŞ, yellow) draw only in these, or while an
+ * electrical part is picked; in the general views they covered the whole truck once the lamp, wiper, dash and fuse
+ * wires were in */
+export const ELEC_VIEWS = new Set(['wiring', 'fuses', 'junction', 'lights', 'wiper', 'dash', 'alternator', 'starter', 'engine']);
+export const isElecKey = (k) => /^[abvd]:/.test(k) || WIRING_KEYS.has(k);
+

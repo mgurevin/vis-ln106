@@ -598,7 +598,7 @@ export function buildLights({M, add, aoSkip, L}) {
     stalkG.quaternion.copy(qa).multiply(qb);
     knobG.quaternion.setFromUnitVectors(Y, SD).multiply(qa.setFromAxisAngle(Y, ease.knob * D2R));
     // the traces, gated by what carries current, faded with the set-apart
-    const on = (st.flow ?? 0) * (1 - k);
+    const on = (st.eflow ?? st.flow ?? 0) * (1 - k);
     for (const x of live) x.f.update(t, on * x.on(S), st.k ?? 1);
   };
   /** what the console, the meter and the film read: the switch, the beam, the signal and what is lit */

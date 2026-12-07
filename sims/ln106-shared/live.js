@@ -17,7 +17,7 @@ import {cascade, cycleAt, GEARS, PLAY, RANGES, rpmOf, RPM_MAX, SHIFT, SPEC, spee
 import {createTruckStage} from './stage.js';
 import {WIPER_MODES} from './wiper.js';
 import {LIGHT_MODES} from './lights.js';
-import {FUSE_KEYS, WIRING_KEYS} from './electrical.js';
+import {ELEC_VIEWS, FUSE_KEYS, WIRING_KEYS, isElecKey} from './electrical.js';
 import {createSchematic, SCHEM_CSS} from './schematic.js';
 
 const W = 1600;
@@ -143,7 +143,7 @@ export function runLive() {
   let camTgt = null; // the camera target the last frame headed to, for the pan and zoom maths
   const cam = {...VIEW_FN.hero(0)};
   let cut = 'solid';
-  const look = {glass: 0, explode: 0, body: 1, fade: 0, wide: 1, wexplode: 0, brake: 0, park: 0, flow: 1, only: 0, lid: 0, mod: Object.fromEntries(Object.keys(MODS).map((k) => [k, 0]))};
+  const look = {glass: 0, explode: 0, body: 1, fade: 0, wide: 1, wexplode: 0, brake: 0, park: 0, flow: 1, eflow: 0, only: 0, lid: 0, mod: Object.fromEntries(Object.keys(MODS).map((k) => [k, 0]))};
   let onlyKeys = WIRING_KEYS; // the set the ghost-fade keeps solid: the TESİSAT view's parts, or the SİGORTA/BLOK views' battery-to-fuses chain
   const ov = {labels: 1, body: 1, frame: 1, isolate: 0, charts: 1, brake: 0, park: 0, flow: 1, schematic: 0};
   let wheel = 'FL'; // the picked wheel end
@@ -1178,6 +1178,8 @@ export function runLive() {
       look.brake += ((ov.brake ? 1 : 0) - look.brake) * (1 - Math.exp(-dt / 0.15));
       look.park += ((ov.park ? 1 : 0) - look.park) * (1 - Math.exp(-dt / 0.25));
       look.flow += ((ov.flow ? 1 : 0) - look.flow) * k;
+      // the yellow current particles only in the electrical views or while an electrical part is picked
+      look.eflow += ((ELEC_VIEWS.has(view) || selected.some(isElecKey) ? 1 : 0) - look.eflow) * k;
       look.body += ((ov.body ? 1 : 0) - look.body) * k;
       look.fade += ((ov.isolate ? 1 : 0) - look.fade) * k;
       const onlySet = view === 'wiring' ? WIRING_KEYS : view === 'fuses' || view === 'junction' ? FUSE_KEYS : null;
@@ -1208,6 +1210,7 @@ export function runLive() {
         brake: look.brake,
         park: look.park,
         flow: look.flow,
+        eflow: look.eflow,
         time: T,
         hubLock: d.hubs === 'LOCK' ? 1 : 0,
         steer: d.steer ?? 0,

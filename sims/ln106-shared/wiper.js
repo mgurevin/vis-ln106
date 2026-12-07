@@ -428,7 +428,7 @@ export function buildWiper({M, add, aoSkip, L}) {
     Object.assign(S, {mode: lv ? mode : 'OFF', rpm: S.running ? rpm : 0, alpha, washing, live: lv});
     // the traces, gated by what carries current, faded with the set-apart
     const s = {live: lv, running: S.running, hi, washing};
-    const on = (st.flow ?? 0) * (1 - k);
+    const on = (st.eflow ?? st.flow ?? 0) * (1 - k);
     for (const x of live) x.f.update(t, on * x.on(s), st.k ?? 1);
     for (const j of jets) j.update(t, (washing ? 1 : 0) * (1 - k), 1);
   };

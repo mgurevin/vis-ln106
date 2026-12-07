@@ -494,7 +494,7 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
     };
     for (const key in lamps) lamps[key].mat.color.set(lit[key] ? lamps[key].col : LAMP_OFF);
     // the traces, gated by what is live, faded with the set-apart like the fluids
-    const on = (st.flow ?? 0) * (1 - k);
+    const on = (st.eflow ?? st.flow ?? 0) * (1 - k);
     for (const x of live) x.f.update(t, on * x.on(s), st.k ?? 1);
   };
   return {root, parts, byKey, update};

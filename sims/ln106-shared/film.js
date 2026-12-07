@@ -23,7 +23,7 @@ import {DASH_PARTS} from './dash.js';
 import {WIPER_PARTS} from './wiper.js';
 import {LIGHT_PARTS} from './lights.js';
 import {FUSEBOX_PARTS} from './fusebox.js';
-import {FUSE_PARTS, WIRING_PARTS} from './electrical.js';
+import {ELEC_VIEWS, FUSE_PARTS, WIRING_PARTS} from './electrical.js';
 import {EXTRA_NAMES, frontOf, INFO} from './parts-info.js';
 import {ps, tx} from './i18n.js';
 
@@ -403,6 +403,7 @@ export const poseAt = (t) => {
     brake: eased('brake', t, 0.35),
     park: eased('park', t, 0.6),
     flow: eased('flow', t, 0.5),
+    eflow: ELEC_VIEWS.has(viewAt(t)) ? 1 : 0,
     time: t,
     hubLock: s.hubs === 'LOCK' ? 1 : 0,
     steer: s.steer ?? 0,
