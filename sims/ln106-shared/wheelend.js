@@ -153,17 +153,28 @@ export const WHEEL_PARTS = {
  * Returns {root, parts, byKey, hit, update}. The caller places root at the wheel centre and mirrors the left side
  * with scale.x = -1.
  */
-export function buildWheelEnd({front, M, HOUSE}) {
+/**
+ * the front knuckle's geometry the steering linkage (steering.js) builds on, in a wheel end's own frame (+x
+ * outboard, +z forward, metres from the wheel centre): BX the swivel (kingpin axis) x; the knuckle arm's tie-rod
+ * ball a inboard and b behind the kingpin axis, h above the axle centre. a/b set the Ackermann trapezoid (see
+ * SPEC.steer.trapezoid in kin.js). The left arm has a second branch for the drag link: its boss ad inboard and bd
+ * behind the kingpin, hd above the axle centre (it rises over the spring plate and U-bolts), the ball drag above
+ * that. Pointing mostly inboard (68° off the tie-rod arm's line), this branch keeps a lever for the fore-aft drag
+ * link at both locks instead of running toward a dead centre on one of them.
+ */
+export const KNUCKLE = {BX: -0.13, a: 0.075, b: 0.2, h: 0.085, ad: 0.075, bd: 0.05, hd: 0.14, drag: 0.065};
+
+export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
   const root = new THREE.Group();
   const parts = [];
   const byKey = {};
   const names = Object.fromEntries(WHEEL_PARTS[front ? 'front' : 'rear'].map(([k, tr, en]) => [k, {tr, en}]));
-  const part = (key, ex, at, spin = 'none') => {
+  const part = (key, ex, at, spin = 'none', parent = root) => {
     const g = new THREE.Group();
-    root.add(g);
+    parent.add(g);
     const p = {key, g, ex: new V3(...ex), at: new V3(...at), spin, tr: names[key].tr, en: names[key].en, base: new V3()};
     parts.push(p);
-    byKey[key] = p;
+    byKey[key] ||= p; // a key may own two groups (the Birfield's halves): the first names the label point
     return g;
   };
   const add = (parent, geo, mat, cast = true) => {
@@ -217,11 +228,25 @@ export function buildWheelEnd({front, M, HOUSE}) {
 
   if (front) {
     // ------------------------------------------------------------ axle, Birfield, swivel ball, kingpins, knuckle
-    const BX = -0.13; // the swivel centre
+    const BX = KNUCKLE.BX; // the swivel centre
+    // the knuckle swivels about the kingpin axis (vertical through the swivel centre): steerG turns by the steer
+    // angle, and the offset group inside keeps every part's coordinates in the wheel end's frame
+    const steerG = new THREE.Group();
+    steerG.position.set(BX, 0, 0);
+    root.add(steerG);
+    const steered = new THREE.Group();
+    steered.position.set(-BX, 0, 0);
+    steerG.add(steered);
+    wheel.steerG = steerG;
+    wheel.steered = steered;
     const ax = part('axleInner', [-0.3, 0, 0], [-0.24, 0.03, 0], 'axle');
     add(ax, cylX(0.016, 0.14, 16), M.steel).position.x = BX - 0.1;
+    // the Birfield in two halves: the inner race with its cage and balls stays on the inner shaft's axis; the bell
+    // (and the stub out of it) swings with the knuckle — the joint takes the steer angle at the swivel centre
     const bf = part('birfield', [-0.19, 0, 0], [BX, -0.07, 0.0], 'axle');
-    const bell = add(bf, latheX([[0.0, -0.06], [0.03, -0.06], [0.046, -0.03], [0.05, 0.0], [0.046, 0.025], [0.0, 0.025]], 32), M.steelDark);
+    wheel.bfInner = bf;
+    const bfb = part('birfield', [-0.19, 0, 0], [BX, -0.07, 0.0], 'axle', steered);
+    const bell = add(bfb, latheX([[0.0, -0.06], [0.03, -0.06], [0.046, -0.03], [0.05, 0.0], [0.046, 0.025], [0.0, 0.025]], 32), M.steelDark);
     bell.position.x = BX;
     // the cage and the six balls, the inner race on the stub
     add(bf, ringX(0.03, 0.036, 0.03, 32), M.steel).position.x = BX + 0.005;
@@ -278,10 +303,29 @@ export function buildWheelEnd({front, M, HOUSE}) {
     // the knuckle wraps the outboard half of the ball and carries the spindle flange, the arm and the caliper ears
     const shell = add(kn, latheX([[0.06, -0.08], [0.105, -0.05], [0.108, 0.0], [0.09, 0.04], [0.06, 0.06], [0.06, -0.08]], 40), casting);
     shell.position.x = BX;
-    const arm = add(kn, new THREE.BoxGeometry(0.04, 0.045, 0.2), M.iron);
-    arm.position.set(BX + 0.02, 0.1, -0.1);
-    const tre = add(kn, new THREE.SphereGeometry(0.02, 16, 12), M.steelDark);
-    tre.position.set(BX + 0.02, 0.085, -0.19);
+    // the knuckle arm: from the knuckle's crown rearward and inboard to the tie-rod ball (a inboard, b behind the
+    // kingpin), a boss at its end with the taper eye for the tie-rod end's stud (the left arm's boss also carries
+    // the drag link's ball on top). The angle sets the Ackermann split between the two wheels in a turn
+    const {a: KA, b: KB, h: KH} = KNUCKLE;
+    const armLen = Math.hypot(KA, KB) + 0.03;
+    const arm = add(kn, new THREE.BoxGeometry(0.04, 0.04, armLen), M.iron);
+    arm.position.set(BX - KA / 2 + 0.005, 0.1, -KB / 2 + 0.01);
+    arm.rotation.y = Math.atan2(KA, KB);
+    const boss = add(kn, new THREE.CylinderGeometry(0.024, 0.024, 0.052, 20), M.iron);
+    boss.position.set(BX - KA, KH + 0.01, -KB);
+    if (dragArm) {
+      // the left arm's second branch: from the arm's root it rises inboard over the spring plate to the drag
+      // link's boss (ad inboard, bd behind the kingpin, hd up); the drag link's stud comes down into this boss
+      const {ad, bd, hd} = KNUCKLE;
+      const A = new THREE.Vector3(BX - 0.012, KH + 0.02, -0.012);
+      const B = new THREE.Vector3(BX - ad, hd, -bd);
+      const dir = B.clone().sub(A);
+      const br = add(kn, new THREE.BoxGeometry(0.036, 0.03, dir.length() + 0.03), M.iron);
+      br.position.copy(A).lerp(B, 0.5);
+      br.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.clone().normalize());
+      const boss2 = add(kn, new THREE.CylinderGeometry(0.024, 0.024, 0.052, 20), M.iron);
+      boss2.position.set(BX - ad, hd + 0.01, -bd);
+    }
     for (const sy of [-1, 1]) {
       const ear = add(kn, new THREE.BoxGeometry(0.03, 0.03, 0.06), casting);
       ear.position.set(-0.055, sy * 0.04 + 0.03, -0.1);
@@ -649,9 +693,16 @@ export function buildWheelEnd({front, M, HOUSE}) {
   const dialRest = Math.PI / 4;
 
   /** st: {spin, axleSpin, explode 0..1, brake 0..1, lock 0..1, glass 0..1, highlight key|null} */
+  // the front knuckle and everything outboard of the swivel ball ride on the steered group; the inner shaft, the
+  // Birfield's inner half, the ball and its grease stay on the axle
+  if (front) {
+    const FIXED = new Set(['axleInner', 'ball', 'grease']);
+    for (const p of parts) if (!FIXED.has(p.key) && p.g !== wheel.bfInner && p.g.parent === root) wheel.steered.add(p.g);
+  }
   const update = (st) => {
     for (const m of lit) m.material = m.userData.mat0;
     lit.clear();
+    if (front) wheel.steerG.rotation.y = st.steer ?? 0;
     const ex = st.explode ?? 0;
     for (const p of parts) {
       // each part leaves on its own stretch so the ones farther out go first
@@ -688,13 +739,15 @@ export function buildWheelEnd({front, M, HOUSE}) {
     }
     const hl = Array.isArray(st.highlight) ? st.highlight : st.highlight ? [st.highlight] : [];
     for (const k of hl) {
-      if (!byKey[k]) continue;
-      byKey[k].g.traverse((m) => {
-        if (m.isMesh && HL.has(m.userData.mat0)) {
-          m.material = HL.get(m.userData.mat0);
-          lit.add(m);
-        }
-      });
+      for (const p of parts) {
+        if (p.key !== k) continue;
+        p.g.traverse((m) => {
+          if (m.isMesh && HL.has(m.userData.mat0)) {
+            m.material = HL.get(m.userData.mat0);
+            lit.add(m);
+          }
+        });
+      }
     }
   };
   const tmp = new V3();

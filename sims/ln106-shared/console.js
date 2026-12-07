@@ -12,7 +12,7 @@ import {GEARBOX_PARTS} from './gearbox.js';
 import {TRANSFER_PARTS} from './transfer.js';
 import {CLUTCH_PARTS} from './clutch.js';
 import {PROP_PARTS} from './propshaft.js';
-import {AXLE_PARTS} from './axle.js';
+import {AXLE_PARTS, CARRIER_PARTS, SIDE_TEETH, SPIDER_TEETH} from './axle.js';
 import {PEDAL_PARTS} from './pedals.js';
 import {STEERING_PARTS} from './steering.js';
 import {HANDBRAKE_PARTS} from './handbrake.js';
@@ -22,7 +22,7 @@ import {EXHAUST_PARTS} from './exhaust.js';
 import {DASH_PARTS} from './dash.js';
 
 export const C = {ink: '#16181b', mute: '#8b8f95', faint: '#c9ccd0', line: '#e1e3e6', panel: 'rgba(248,248,249,.94)', red: '#d6182b', blue: '#3d8fe0', grey: '#9ba0a6', green: '#2fa36b'};
-export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'alternator', 'starter'];
+export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'alternator', 'starter'];
 export const CAM_TXT = {
   hero: ['GENEL', 'HERO'],
   side: ['YAN', 'SIDE'],
@@ -33,7 +33,9 @@ export const CAM_TXT = {
   transfer: ['TRANSFER', 'TRANSFER'],
   props: ['ŞAFTLAR', 'PROPS'],
   rearAxle: ['ARKA AKS', 'REAR AXLE'],
+  rearDiff: ['ARKA DİF', 'REAR DIFF'],
   frontAxle: ['ÖN AKS', 'FRONT AXLE'],
+  frontDiff: ['ÖN DİF', 'FRONT DIFF'],
   pedals: ['PEDAL', 'PEDALS'],
   steering: ['DİREKSİYON', 'STEERING'],
   handbrake: ['EL FRENİ', 'HANDBRAKE'],
@@ -44,9 +46,9 @@ export const CAM_TXT = {
   starter: ['MARŞ', 'STARTER'],
 };
 // the views whose parts list replaces the charts: the module's rows, the order hint and the sub-title
-export const LISTS = {engine: ENGINE_PARTS, alternator: ALT_PARTS, starter: STARTER_PARTS, clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front, pedals: PEDAL_PARTS, steering: STEERING_PARTS, handbrake: HANDBRAKE_PARTS, fluids: FLUID_PARTS, exhaust: EXHAUST_PARTS, dash: DASH_PARTS};
-const LIST_HINT = {engine: ['KARTERDEN FANA', 'PAN TO FAN'], alternator: ['KASNAKTAN FIRÇAYA', 'PULLEY TO BRUSHES'], starter: ['PİNYONDAN KAPAĞA', 'PINION TO END COVER'], clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], pedals: ['DUVARDAN AKSA', 'FIREWALL TO AXLE'], steering: ['SİMİTTEN ROTA', 'WHEEL TO TIE ROD'], handbrake: ['KOLDAN KAMPANAYA', 'LEVER TO DRUMS'], fluids: ['DEPODAN MOTORA', 'TANK TO ENGINE'], exhaust: ['HAVADAN KUYRUĞA', 'INLET TO TAIL PIPE'], dash: ['KONTAKTAN GÖSTERGEYE', 'KEY TO GAUGES']};
-const LIST_SUB = {engine: ['3L · 2779 cc · 96×96', '3L · 2779 cc · 96×96'], alternator: ['40 / 55 A · HARİCİ REGÜLATÖR', '40 / 55 A · EXTERNAL REGULATOR'], starter: ['2.0 kW · REDÜKSİYONLU', '2.0 kW · GEAR REDUCTION'], clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9'], pedals: ['FREN · GAZ · DEBRİYAJ', 'BRAKE · THROTTLE · CLUTCH'], steering: ['HİDROLİK · DOLAŞAN BİLYE', 'POWER · RECIRCULATING BALL'], handbrake: ['TEL · EŞİTLEYİCİ', 'CABLE · EQUALIZER'], fluids: ['YAKIT · SOĞUTMA', 'FUEL · COOLANT'], exhaust: ['HAVA · EGZOZ', 'AIR · EXHAUST'], dash: ['KONTAK · MARŞ · MÜŞİRLER', 'IGNITION · STARTER · SENDERS']};
+export const LISTS = {engine: ENGINE_PARTS, alternator: ALT_PARTS, starter: STARTER_PARTS, clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front, rearDiff: CARRIER_PARTS, frontDiff: CARRIER_PARTS, pedals: PEDAL_PARTS, steering: STEERING_PARTS, handbrake: HANDBRAKE_PARTS, fluids: FLUID_PARTS, exhaust: EXHAUST_PARTS, dash: DASH_PARTS};
+const LIST_HINT = {engine: ['KARTERDEN FANA', 'PAN TO FAN'], alternator: ['KASNAKTAN FIRÇAYA', 'PULLEY TO BRUSHES'], starter: ['PİNYONDAN KAPAĞA', 'PINION TO END COVER'], clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], pedals: ['DUVARDAN AKSA', 'FIREWALL TO AXLE'], steering: ['SİMİTTEN ROTA', 'WHEEL TO TIE ROD'], handbrake: ['KOLDAN KAMPANAYA', 'LEVER TO DRUMS'], fluids: ['DEPODAN MOTORA', 'TANK TO ENGINE'], exhaust: ['HAVADAN KUYRUĞA', 'INLET TO TAIL PIPE'], dash: ['KONTAKTAN GÖSTERGEYE', 'KEY TO GAUGES'], rearDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS'], frontDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS']};
+const LIST_SUB = {engine: ['3L · 2779 cc · 96×96', '3L · 2779 cc · 96×96'], alternator: ['40 / 55 A · HARİCİ REGÜLATÖR', '40 / 55 A · EXTERNAL REGULATOR'], starter: ['2.0 kW · REDÜKSİYONLU', '2.0 kW · GEAR REDUCTION'], clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9'], pedals: ['FREN · GAZ · DEBRİYAJ', 'BRAKE · THROTTLE · CLUTCH'], steering: ['HİDROLİK · DOLAŞAN BİLYE', 'POWER · RECIRCULATING BALL'], handbrake: ['TEL · EŞİTLEYİCİ', 'CABLE · EQUALIZER'], fluids: ['YAKIT · SOĞUTMA', 'FUEL · COOLANT'], exhaust: ['HAVA · EGZOZ', 'AIR · EXHAUST'], dash: ['KONTAK · MARŞ · MÜŞİRLER', 'IGNITION · STARTER · SENDERS'], rearDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION'], frontDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION']};
 export const CUTS = ['solid', 'glass', 'explode'];
 export const CUT_TXT = {solid: ['KATI', 'SOLID'], glass: ['CAM', 'GLASS'], explode: ['PATLATILMIŞ', 'EXPLODED']};
 export const OVERLAYS = ['labels', 'body', 'isolate', 'charts', 'brake', 'park', 'flow'];
@@ -184,6 +186,14 @@ export function createConsole(app) {
   add(`<div style="position:absolute;left:46px;top:650px;width:226px;height:1px;background:${C.line}"></div>`);
   const torqueLine = add(`<div class="cp" style="position:absolute;left:46px;top:657px;font-size:8.4px;font-weight:500;letter-spacing:1px;line-height:1.5"></div>`);
 
+  // ------------------------------------------------------------ steering: the input and what the linkage makes of it
+  add(`<div class="pn" style="left:35px;top:690px;width:247px;height:76px"></div>`);
+  add(`<div class="cp" style="position:absolute;left:46px;top:699px;font-weight:700">${tx('DÖNÜŞ', 'STEERING')}</div>`);
+  add(`<div class="cp mu" style="position:absolute;right:${1600 - 271}px;top:699px;font-weight:500">${tx('DİREKSİYON', 'INPUT')}</div>`);
+  for (const [i, k, a, b] of [[0, 'steerL', 'SOL', 'LEFT'], [1, 'steerC', 'DÜZ', 'STRAIGHT'], [2, 'steerR', 'SAĞ', 'RIGHT']]) btn[k] = add(`<div class="tb" style="left:${46 + i * 76}px;top:713px;width:72px;height:20px;font-size:8.6px">${tx(a, b)}</div>`);
+  const steerLine1 = add(`<div class="cp" style="position:absolute;left:46px;top:738px;font-size:7.6px;font-weight:500;letter-spacing:.9px;white-space:nowrap"></div>`);
+  const steerLine2 = add(`<div class="cp" style="position:absolute;left:46px;top:751px;font-size:7.6px;font-weight:500;letter-spacing:.9px;white-space:nowrap"></div>`);
+
   // ------------------------------------------------------------ transport
   add(`<div class="pn" style="left:35px;top:774px;width:259px;height:111px"></div>`);
   btn.pause = add(`<div class="tb" style="left:45px;top:782px;width:88px;height:26px;background:${C.red};color:#fff;border-color:${C.red};font-size:9.2px">❚❚ &nbsp;${tx('DURAKLAT', 'PAUSE')}</div>`);
@@ -293,7 +303,7 @@ export function createConsole(app) {
   // ------------------------------------------------------------ drive cycle
   add(`<div class="pn" style="left:430px;top:752px;width:740px;height:108px"></div>`);
   add(`<div class="cp" style="position:absolute;left:445px;top:763px;font-weight:700">${tx('SÜRÜŞ DÖNGÜSÜ', 'DRIVE CYCLE')}</div>`);
-  add(`<div class="cp mu" style="position:absolute;left:560px;top:763px;font-weight:500">${tx('KONTAK, MARŞ, KALKIŞ, 1-2-3-4, POYRA, 4H, FREN, 4L', 'KEY, START, LAUNCH, 1-2-3-4, HUBS, 4H, BRAKE, 4L')}</div>`);
+  add(`<div class="cp mu" style="position:absolute;left:560px;top:763px;font-weight:500">${tx('KONTAK, MARŞ, KALKIŞ, 1-2-3 KAVİS, 4, POYRA, 4H, FREN, 4L TAM DÖNÜŞ', 'KEY, START, LAUNCH, 1-2-3 CURVE, 4, HUBS, 4H, BRAKE, 4L FULL LOCK')}</div>`);
   const phaseTr = add(`<div style="position:absolute;left:445px;top:781px;width:500px;font-size:15px;font-weight:700;letter-spacing:-.1px;color:${C.red};white-space:nowrap"></div>`);
   const phaseEn = add(`<div class="cp mu" style="position:absolute;left:446px;top:802px;font-size:8.4px;font-weight:500"></div>`);
   const TL = {x: 446, w: 500};
@@ -312,7 +322,7 @@ export function createConsole(app) {
   const tfUnit = add(`<div class="cp mu" style="position:absolute;top:836px;font-size:8px;font-weight:600">KN · η 0.9</div>`);
 
   // ------------------------------------------------------------ footer
-  add(`<div class="cp" style="position:absolute;left:0;right:0;top:874px;text-align:center;font-weight:500;color:${C.faint}">${tx('SÜRÜKLE: DÖNDÜR &nbsp;·&nbsp; SHIFT / SAĞ TUŞ: KAYDIR &nbsp;·&nbsp; TEKERLEK: İMLECE YAKINLAŞ &nbsp;·&nbsp; ÇİFT TIKLA: ODAKLA &nbsp;·&nbsp; TIKLA: SEÇ &nbsp;·&nbsp; H: ARAYÜZÜ GİZLE', 'DRAG TO ORBIT &nbsp;·&nbsp; SHIFT / RIGHT BUTTON PANS &nbsp;·&nbsp; SCROLL ZOOMS AT THE CURSOR &nbsp;·&nbsp; DOUBLE-CLICK FOCUSES &nbsp;·&nbsp; CLICK SELECTS &nbsp;·&nbsp; H HIDES THE OVERLAY')}</div>`);
+  add(`<div class="cp" style="position:absolute;left:0;right:0;top:874px;text-align:center;font-weight:500;color:${C.faint}">${tx('SÜRÜKLE: DÖNDÜR &nbsp;·&nbsp; SHIFT / SAĞ TUŞ: KAYDIR &nbsp;·&nbsp; TEKERLEK: İMLECE YAKINLAŞ &nbsp;·&nbsp; ÇİFT TIKLA: ODAKLA &nbsp;·&nbsp; TIKLA: SEÇ &nbsp;·&nbsp; , . C: DÖNÜŞ &nbsp;·&nbsp; H: ARAYÜZÜ GİZLE', 'DRAG TO ORBIT &nbsp;·&nbsp; SHIFT / RIGHT BUTTON PANS &nbsp;·&nbsp; SCROLL ZOOMS AT THE CURSOR &nbsp;·&nbsp; DOUBLE-CLICK FOCUSES &nbsp;·&nbsp; CLICK SELECTS &nbsp;·&nbsp; , . C STEER &nbsp;·&nbsp; H HIDES THE OVERLAY')}</div>`);
 
   // ------------------------------------------------------------ the selection strip and the part card, the hover chip
   const selwrap = add(`<div class="selwrap"><div class="selbar"></div><div class="card"><div class="cl">${tx('TEKRAR TIKLA / ESC: KAPAT', 'CLICK AGAIN / ESC TO CLOSE')}</div><div class="nm"></div><div class="pno"></div><div class="tr"></div><div class="en"></div></div></div>`);
@@ -506,6 +516,21 @@ export function createConsole(app) {
       onBtn('ignSTART', s.ign === 'START', C.red);
       ignTxt.textContent = s.ign === 'LOCK' ? tx('KAPALI', 'OFF') : s.ign === 'START' ? tx('MARŞ · 220 D/DK', 'CRANKING · 220 RPM') : s.engineOn ? tx('ÇALIŞIYOR', 'RUNNING') : s.glow > 0.5 ? tx('AÇIK · KIZDIRMA', 'ON · GLOWING') : tx('AÇIK · MOTOR DURUYOR', 'ON · ENGINE OFF');
       ignTxt.style.color = s.ign === 'START' || (s.ign === 'ON' && !s.engineOn) ? C.red : C.ink;
+      // the steering: the wheel's target, the linkage's solve and each wheel's speed on its path
+      {
+        const k = s.steer ?? 0;
+        onBtn('steerL', k < -0.5, C.red);
+        onBtn('steerC', Math.abs(k) <= 0.5);
+        onBtn('steerR', k > 0.5, C.red);
+        const lk = s.link || {dL: 0, dR: 0, wheel: 0};
+        const tn = cs.turn || {R: Infinity, tied: false, scrub: 0};
+        const deg = (r) => Math.abs(r) * (180 / Math.PI);
+        const side = lk.wheel < -1e-4 ? tx('SOLA', 'LEFT') : lk.wheel > 1e-4 ? tx('SAĞA', 'RIGHT') : tx('DÜZ', 'STRAIGHT');
+        steerLine1.innerHTML = `${tx('SİMİT', 'WHEEL')} <b>${Math.round(deg(lk.wheel))}°</b> ${side} &nbsp;·&nbsp; ${tx('TEKER SOL', 'WHEEL L')} <b>${deg(lk.dL).toFixed(1)}°</b> ${tx('SAĞ', 'R')} <b>${deg(lk.dR).toFixed(1)}°</b>`;
+        const W = cs.wheels || {RL: cs.rearWheel, RR: cs.rearWheel, FL: cs.frontWheel, FR: cs.frontWheel};
+        const rp = (v) => fmt(Math.round(Math.abs(v) * 60));
+        steerLine2.innerHTML = `R <b>${Number.isFinite(tn.R) ? tn.R.toFixed(1) + ' M' : '∞'}</b> &nbsp;·&nbsp; ${tx('ARKA', 'REAR')} <b>${rp(W.RL)}/${rp(W.RR)}</b> ${tx('ÖN', 'FRONT')} <b>${rp(W.FL)}/${rp(W.FR)}</b> ${tx('D/DK', 'RPM')}${tn.tied && tn.scrub > 0.002 ? ` &nbsp;·&nbsp; <b style="color:${C.red}">${tx('SÜRTME', 'SCRUB')} ${(tn.scrub * 100).toFixed(0)}%</b>` : ''}`;
+      }
 
       // engine chart
       {
@@ -531,7 +556,13 @@ export function createConsole(app) {
       for (const n of ui.querySelectorAll('[data-g="parts"]')) n.style.visibility = listId ? '' : 'hidden';
       if (listId) {
         buildParts(listId);
-        partsSub.textContent = LISTS[listId] ? tx(...LIST_SUB[listId]) : tx(...(WHEEL_NAME[s.wheel] || ['', '']));
+        if (listId === 'rearDiff' || listId === 'frontDiff') {
+          // the differential's live split: each side gear's speed and the spiders' spin about the cross pin
+          const W = cs.wheels || {RL: cs.rearWheel, RR: cs.rearWheel};
+          const [l, r] = listId === 'rearDiff' ? [W.RL, W.RR] : [cs.shaftFL ?? cs.frontAxle, cs.shaftFR ?? cs.frontAxle];
+          const rp = (v) => fmt(Math.round(Math.abs(v) * 60));
+          partsSub.textContent = `${tx('SOL', 'L')} ${rp(l)} · ${tx('SAĞ', 'R')} ${rp(r)} · ${tx('İSTAVROZ', 'SPIDER')} ${rp(((l - r) / 2) * (SIDE_TEETH / SPIDER_TEETH))} ${tx('D/DK', 'RPM')}`;
+        } else partsSub.textContent = LISTS[listId] ? tx(...LIST_SUB[listId]) : tx(...(WHEEL_NAME[s.wheel] || ['', '']));
         const parts = s.parts || [];
         for (const k in partRows) {
           partRows[k].classList.toggle('sel', parts.includes(k));

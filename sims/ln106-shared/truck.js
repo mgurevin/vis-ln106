@@ -10,7 +10,7 @@
 // (scale.x = −1) and update() negates the angles of the members that turn about z, keeping the crank clockwise from
 // the front; film.js mirrors the cameras the same way. Everything in the code stays in the vehicle frame.
 import * as THREE from 'three';
-import {SPEC} from './kin.js';
+import {SPEC, turnOf} from './kin.js';
 import {buildWheelEnd} from './wheelend.js';
 import {buildGearbox} from './gearbox.js';
 import {buildTransfer} from './transfer.js';
@@ -401,7 +401,7 @@ export function buildTruck() {
   root.add(wheels);
   const WH = [];
   for (const [name, sx, z, front] of [['FL', -1, L.ZF, true], ['FR', 1, L.ZF, true], ['RL', -1, L.ZR, false], ['RR', 1, L.ZR, false]]) {
-    const we = buildWheelEnd({front, M, HOUSE});
+    const we = buildWheelEnd({front, M, HOUSE, dragArm: name === 'FL'}); // the left knuckle arm carries the drag link's boss
     we.root.position.set(sx * (front ? L.XF : L.XR), L.TR, z);
     we.root.scale.x = sx; // the left side is the mirror of the right
     wheels.add(we.root);
@@ -506,6 +506,9 @@ export function buildTruck() {
    *      module's own set-apart), park (0..1 the parking brake lever pulled; the rear drums brake with it), flow (0..1 the fuel,
    *      coolant, oil, air and exhaust traces shown), time (s, slides the traces)}
    */
+  // the steering linkage's last solve: the knuckle angles (dL, dR, + right), the pitman arm's swing, the steering
+  // wheel's angle and the turn geometry — read by the console's readouts
+  const LINK = {dL: 0, dR: 0, alpha: 0, wheel: 0, turn: turnOf(0)};
   const update = (st) => {
     for (const m of ghosted) m.material = m.userData.mat0;
     ghosted.clear();
@@ -554,7 +557,13 @@ export function buildTruck() {
     PDX.pd.update({brake: st.brake ?? 0, throttle, explode: st.pdExplode ?? 0});
 
     // ---- steering, parking brake (the lever with st.park), fuel and cooling: static linkages, each with its own set-apart
-    STX.st.update({explode: st.stExplode ?? 0});
+    // ---- steering: the input turns the wheel, the column and the gear; the linkage solves the pitman arm, the drag
+    // link, the left knuckle, the tie rod and the right knuckle, and the wheel ends swivel to what it gives
+    {
+      const turn = turnOf(st.steer ?? 0);
+      const lk = STX.st.update({explode: st.stExplode ?? 0, steer: turn});
+      Object.assign(LINK, lk, {turn});
+    }
     HBX.hb.update({park: st.park ?? 0, explode: st.hbExplode ?? 0});
     FLX.fl.update({explode: st.flExplode ?? 0, ...FL});
     EXX.ex.update({explode: st.exExplode ?? 0, ...FL});
@@ -571,11 +580,11 @@ export function buildTruck() {
     PSX.ps.update({angles: A, explode: st.psExplode ?? 0});
 
     // ---- rear axle: the pinion with the shaft, ring, case and side gears with the wheels
-    RAX.ax.update({angles: {pinion: A.rearProp, axle: A.wheel}, explode: st.raExplode ?? 0});
+    RAX.ax.update({angles: {pinion: A.rearProp, axle: A.wheel, dL: A.dRL ?? 0, dR: A.dRR ?? 0}, explode: st.raExplode ?? 0, sub: st.rdExplode ?? 0});
 
     // ---- front axle: the pinion with the front shaft; ring, case and inner shafts with the hubs only while the
     // hubs are locked (axleF, integrated from the cascade)
-    FAX.ax.update({angles: {pinion: A.frontProp, axle: A.axleF ?? 0}, explode: st.faExplode ?? 0});
+    FAX.ax.update({angles: {pinion: A.frontProp, axle: A.axleF ?? 0, dL: A.dFLa ?? 0, dR: A.dFRa ?? 0}, explode: st.faExplode ?? 0, sub: st.fdExplode ?? 0});
 
     // ---- wheel ends: spin with the wheels (the axle parts with the front axle shafts), the picked one explodes,
     // brakes, locks and lights the part asked for
@@ -583,8 +592,9 @@ export function buildTruck() {
     for (const w of WH) {
       const hl = (st.wheelParts && st.wheelParts[w.name]) || [];
       w.we.update({
-        spin: w.front ? A.wheelF : A.wheel,
-        axleSpin: A.axleF ?? 0,
+        spin: (w.front ? A.wheelF : A.wheel) + (A[`d${w.name}`] ?? 0), // its own turn through the curve
+        axleSpin: (A.axleF ?? 0) + (w.front ? A[`d${w.name}a`] ?? 0 : 0),
+        steer: w.front ? w.sx * (w.name === 'FL' ? LINK.dL : LINK.dR) : 0, // in the wheel end's own frame (the left is mirrored)
         explode: w.name === sel ? st.wheelExplode ?? 0 : 0,
         brake: Math.max(st.brake ?? 0, w.front ? 0 : st.park ?? 0), // the parking brake spreads the rear shoes
         lock,
@@ -720,5 +730,5 @@ export function buildTruck() {
     o.getWorldPosition(tmp);
     return [tmp.x, tmp.y, tmp.z];
   };
-  return {root, update, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, DSX, PSX, RAX, FAX, E, cylZ, deck, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
+  return {root, update, link: LINK, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, DSX, PSX, RAX, FAX, E, cylZ, deck, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
 }

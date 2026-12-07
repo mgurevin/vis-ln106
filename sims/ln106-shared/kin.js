@@ -22,6 +22,13 @@ export const SPEC = {
   tyre: {size: '205R16', dia: 0.735, r: 0.3675, circ: 2.31},
   wheelbase: 2.84,
   track: {f: 1.43, r: 1.41},
+  // steering: recirculating-ball power gear, pitman arm, drag link to the left knuckle arm, tie rod behind the axle.
+  // rMin: the catalogue's minimum turning radius (JDM 1988 double cab SR 4WD 3L, WB 2,840: 6.4 m; NZ 1996 chassis cab
+  // 12.8 m kerb to kerb) — the lock angles are DERIVED from it with the bicycle model, no Toyota figure for the live
+  // axle was found. ratio: the overall steering ratio is not published for this generation; the 1979 Hilux 4WD gear was
+  // a variable 20.5–23.5:1, so 20.5 is used and marked unconfirmed. trapezoid: the knuckle arms' tie-rod balls, a
+  // inboard and b behind the kingpin (metres) — chosen so the linkage's inner/outer split follows Ackermann.
+  steer: {rMin: 6.4, ratio: 20.5, trapezoid: {a: 0.075, b: 0.2}},
   mass: 1580,
   gvm: 2730,
   eta: 0.9, // driveline efficiency used for the wheel torque readout
@@ -71,7 +78,43 @@ export const kmhPer1000 = (g, r) => speedOf(1000, g, r);
  * kmh the road speed. Signs: + turns the way the engine does, seen from the front (every shaft here is drawn so
  * that its positive sense matches: counter and idler members take their own signs in the geometry).
  */
-export const cascade = ({rpm, kmh, gear, range, clutch, hubs, inputFree = 0}) => {
+// ------------------------------------------------------------ steering geometry
+/** the lock angles the turning radius implies: the outer front wheel's path has radius rMin at full lock */
+export const STEER = (() => {
+  const L = SPEC.wheelbase;
+  const t = SPEC.track.f;
+  const Rc = Math.sqrt(SPEC.steer.rMin ** 2 - L * L) - t / 2; // the centreline radius at full lock
+  const meanMax = Math.atan(L / Rc);
+  const wheelMax = meanMax * SPEC.steer.ratio;
+  return {Rc, meanMax, inMax: Math.atan(L / (Rc - t / 2)), outMax: Math.atan(L / (Rc + t / 2)), wheelMax, lockToLock: (2 * wheelMax) / (2 * Math.PI)};
+})();
+/**
+ * the turn a steering input k (−1 full left … +1 full right) makes: the mean (bicycle) steer angle, the path
+ * curvature, the centreline radius, each front wheel's Ackermann angle (dL, dR signed, + right; dIn, dOut), the
+ * steering wheel's angle (+ clockwise), and every wheel's speed factor on its own path (f) with the front mean mF
+ */
+export const turnOf = (k = 0) => {
+  const L = SPEC.wheelbase;
+  const tf = SPEC.track.f;
+  const tr = SPEC.track.r;
+  const mean = Math.max(-1, Math.min(1, k)) * STEER.meanMax;
+  const wheel = mean * SPEC.steer.ratio;
+  if (Math.abs(mean) < 1e-6) return {k: 0, mean: 0, wheel, kappa: 0, R: Infinity, dIn: 0, dOut: 0, dL: 0, dR: 0, f: {RL: 1, RR: 1, FL: 1, FR: 1}, mF: 1};
+  const kappa = Math.tan(mean) / L; // 1/m, + right
+  const R = 1 / Math.abs(kappa);
+  const dIn = Math.atan(L / (R - tf / 2));
+  const dOut = Math.atan(L / (R + tf / 2));
+  const right = kappa > 0;
+  const f = {
+    RL: 1 + (kappa * tr) / 2,
+    RR: 1 - (kappa * tr) / 2,
+    FL: Math.hypot(1 + (kappa * tf) / 2, kappa * L),
+    FR: Math.hypot(1 - (kappa * tf) / 2, kappa * L),
+  };
+  return {k, mean, wheel, kappa, R, dIn, dOut, dL: right ? dOut : -dIn, dR: right ? dIn : -dOut, f, mF: (f.FL + f.FR) / 2};
+};
+
+export const cascade = ({rpm, kmh, gear, range, clutch, hubs, steer = 0, inputFree = 0}) => {
   const ig = gearRatio(gear);
   const it = rangeRatio(range);
   const iF = SPEC.final.ratio;
@@ -84,8 +127,20 @@ export const cascade = ({rpm, kmh, gear, range, clutch, hubs, inputFree = 0}) =>
   const input = clutch > 0.5 ? engine : ig ? main * ig : inputFree;
   const counter = input / IC;
   const fourWD = range !== '2H';
-  const frontProp = fourWD ? prop : hubs === 'LOCK' ? prop : 0; // free hubs let the front diff and shaft stand still
+  const locked = hubs === 'LOCK';
+  // the turn: each wheel on its own path. The rear differential splits the propshaft's mean between its two
+  // wheels. Locked hubs in 2H: the front carrier is free, so it follows the front wheels' mean (mF > 1 in a turn)
+  // and the front shaft is driven at that. In 4H / 4L with the hubs locked the front carrier is tied to the
+  // transfer, so the front wheels are forced to the rear's mean and the tyres scrub (the factors divided by mF)
+  const T = turnOf(steer);
+  const tied = fourWD && locked;
+  const fFL = tied ? T.f.FL / T.mF : T.f.FL;
+  const fFR = tied ? T.f.FR / T.mF : T.f.FR;
+  const fm = fourWD ? 1 : locked ? T.mF : 0; // the front driveline's speed as a share of the rear's
+  const frontProp = prop * fm; // free hubs let the front diff and shaft stand still
   const frontWheel = wheel;
+  const frontAxle = fm ? wheel * fm : 0;
+  const wheels = {RL: wheel * T.f.RL, RR: wheel * T.f.RR, FL: wheel * fFL, FR: wheel * fFR};
   const gearsOnMain = {};
   for (const g of [1, 2, 3, 5, 'R']) {
     const [nc, nm] = SPEC.gearbox.pairs[g];
@@ -103,8 +158,8 @@ export const cascade = ({rpm, kmh, gear, range, clutch, hubs, inputFree = 0}) =>
     tCounter: -tCounter,
     tLowOut: tCounter * (tlo[0] / tlo[1]), // the low gear on the output shaft, always meshing
     rearOut: prop,
-    frontOut: fourWD ? prop : hubs === 'LOCK' ? prop : 0,
-    frontIdler: fourWD ? -prop * (SPEC.transfer.front[0] / SPEC.transfer.front[1]) : hubs === 'LOCK' ? -prop * (SPEC.transfer.front[0] / SPEC.transfer.front[1]) : 0,
+    frontOut: prop * fm,
+    frontIdler: -prop * fm * (SPEC.transfer.front[0] / SPEC.transfer.front[1]),
     rearProp: prop,
     frontProp,
     rearPinion: prop,
@@ -112,7 +167,11 @@ export const cascade = ({rpm, kmh, gear, range, clutch, hubs, inputFree = 0}) =>
     rearWheel: wheel,
     frontWheel,
     rearAxle: wheel,
-    frontAxle: hubs === 'LOCK' || fourWD ? wheel : 0,
+    frontAxle,
+    wheels, // each wheel's own speed (rev/s) on its path through the turn
+    shaftFL: locked ? wheels.FL : frontAxle, // the front inner shafts: with the wheels when the hubs are locked, else with the carrier
+    shaftFR: locked ? wheels.FR : frontAxle,
+    turn: {...T, tied, scrub: tied ? T.mF - 1 : 0},
     wheelTorque: torqueAt(rpm) * ig * it * iF * SPEC.eta,
     tractive: (torqueAt(rpm) * ig * it * iF * SPEC.eta) / SPEC.tyre.r,
     total: ig * it * iF,
@@ -148,6 +207,15 @@ const DRIVE_DUR = 30;
 // fires at 3.8 s and settles to the fast idle; the lever goes into 1st over the last shift time
 export const START = {dur: 6.4, on: 1.0, crank: 2.6, fire: 3.8, glow: 6.0, crankRpm: 220};
 export const CYCLE_DUR = START.dur + DRIVE_DUR;
+// the steering through the drive cycle (drive time, seconds): a gentle right curve in 3rd and 4th while the rear
+// differential alone splits the drive, then full left lock through the low-range crawl with the hubs locked, where
+// the front wheels are tied to the rear's mean and scrub
+const STEER_SEG = [
+  {t0: 8.0, t1: 12.0, k: 0.35},
+  {t0: 20.4, t1: 26.8, k: -1},
+];
+/** the steering input (−1 … 1) at a drive time: each segment ramps in and out over 1.4 s, as fast as the wheel is turned */
+export const steerAt = (tau) => STEER_SEG.reduce((s, e) => s + e.k * (ss(e.t0 - 0.7, e.t0 + 0.7, tau) - ss(e.t1 - 0.7, e.t1 + 0.7, tau)), 0);
 const START_PHASES = [
   [0, {tr: 'KONTAK KAPALI · MOTOR DURUYOR', en: 'KEY OFF · ENGINE STOPPED'}],
   [START.on, {tr: 'KONTAK AÇIK · KIZDIRMA', en: 'KEY ON · GLOW'}],
@@ -159,12 +227,14 @@ const DRIVE_PHASES = [
   [0.8, {tr: 'KALKIŞ', en: 'LAUNCH'}],
   [4.2, {tr: '2. VİTESE GEÇİŞ', en: 'SHIFT TO 2ND'}],
   [7.4, {tr: '3. VİTESE GEÇİŞ', en: 'SHIFT TO 3RD'}],
+  [8.4, {tr: 'SAĞA KAVİS · DİFERANSİYEL BÖLÜYOR', en: 'RIGHT CURVE · THE DIFFERENTIAL SPLITS'}],
   [10.6, {tr: '4. VİTES · DİREKT', en: '4TH · DIRECT DRIVE'}],
   [12.4, {tr: 'POYRALAR KİLİTLİ', en: 'HUBS LOCKED'}],
   [13.0, {tr: '4H SEÇİLDİ · ÖN ŞAFT DÖNÜYOR', en: '4H SELECTED · FRONT SHAFT TURNS'}],
   [14.6, {tr: 'FRENLEME', en: 'BRAKING'}],
   [18.6, {tr: 'DURUŞTA 4L SEÇİLDİ', en: '4L SELECTED AT A STANDSTILL'}],
   [19.6, {tr: 'ARAZİ VİTESİ · 1. VİTES 4L', en: 'LOW RANGE CRAWL · 1ST 4L'}],
+  [20.8, {tr: '4L · SOLA TAM DÖNÜŞ · ÖN LASTİKLER SÜRTÜYOR', en: '4L · FULL LEFT LOCK · FRONT TYRES SCRUB'}],
   [27.6, {tr: 'DURUŞ', en: 'STOP'}],
 ];
 export const PHASES = [...START_PHASES, ...DRIVE_PHASES.map(([t, p]) => [t + START.dur, p])];
@@ -179,7 +249,7 @@ const startAt = (tau) => {
   const engineOn = tau >= START.fire;
   const rpm = tau < START.crank ? 0 : tau < START.fire ? START.crankRpm * ss(START.crank, START.crank + 0.4, tau) : START.crankRpm + (900 - START.crankRpm) * ss(START.fire, START.fire + 1.2, tau);
   const glow = ign !== 'LOCK' && tau - START.on < START.glow ? 1 : 0;
-  const base = {range: '2H', hubs: 'FREE', rpm, kmh: 0, ign, engineOn, crank, glow, runT: engineOn ? tau - START.fire : 0};
+  const base = {range: '2H', hubs: 'FREE', rpm, kmh: 0, ign, engineOn, crank, glow, runT: engineOn ? tau - START.fire : 0, steer: 0};
   const tShift = START.dur - SHIFT;
   if (tau >= tShift) return {...base, gear: 1, clutch: 0, shift: {from: 'N', to: 1, k: (tau - tShift) / SHIFT}};
   return {...base, gear: 'N', clutch: 1, shift: null};
@@ -189,7 +259,7 @@ export const cycleAt = (tau) => {
   tau = Math.max(0, Math.min(CYCLE_DUR, tau));
   if (tau < START.dur) return startAt(tau);
   const d = driveAt(tau - START.dur);
-  return {...d, ign: 'ON', engineOn: true, crank: false, glow: tau - START.on < START.glow ? 1 : 0, runT: tau - START.fire};
+  return {...d, steer: steerAt(tau - START.dur), ign: 'ON', engineOn: true, crank: false, glow: tau - START.on < START.glow ? 1 : 0, runT: tau - START.fire};
 };
 const driveAt = (tau) => {
   tau = Math.max(0, Math.min(DRIVE_DUR, tau));

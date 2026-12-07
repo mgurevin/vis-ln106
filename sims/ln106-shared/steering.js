@@ -9,14 +9,36 @@
 // and the return line back to the reservoir; and the speedometer cable from the transfer's driven-gear sleeve
 // through the firewall to the combination meter behind the wheel. Frame: the truck's (+x right, +y up, +z forward,
 // ground y = 0); every part is a group tagged `s:<key>` with a base position and an explode vector; update(st)
-// sets the parts apart with st.explode. The linkage is static (no steering input in the simulation).
+// sets the parts apart with st.explode and poses the whole chain from st.steer (kin.js turnOf): the wheel, main
+// shaft, intermediate shaft and worm turn by the steering wheel's angle; the pitman arm swings on the sector shaft
+// by the angle the drag link's length demands once the left knuckle has turned; the tie rod carries the left
+// knuckle arm's swing to the right knuckle, whose angle the tie rod's length solves (the Ackermann trapezoid).
+// The left knuckle's angle is the input (the truck's turn); update returns {dL, dR, alpha, wheel} for the wheel ends.
 import * as THREE from 'three';
 import {cylY, cylZ, ringZ, smoother} from './gearbox.js';
+import {KNUCKLE} from './wheelend.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
+const X = new V3(1, 0, 0);
 const Y = new V3(0, 1, 0);
 const Z = new V3(0, 0, 1);
+/** p swung about the vertical axis through kp by d (+ right turn), into out */
+const swingY = (p, kp, d, out) => {
+  const x = p.x - kp.x;
+  const z = p.z - kp.z;
+  const c = Math.cos(d);
+  const sn = Math.sin(d);
+  return out.set(kp.x + x * c + z * sn, p.y, kp.z - x * sn + z * c);
+};
+/** p swung about the x axis through c by a, into out */
+const swingX = (p, c, a, out) => {
+  const y = p.y - c.y;
+  const z = p.z - c.z;
+  const co = Math.cos(a);
+  const sn = Math.sin(a);
+  return out.set(p.x, c.y + y * co - z * sn, c.z + y * sn + z * co);
+};
 
 // key, Turkish name, English name; from the wheel down the column to the gear, out to the linkage, then the pump side
 export const STEERING_PARTS = [
@@ -64,6 +86,7 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
   const root = new THREE.Group();
   const parts = [];
   const byKey = {};
+  const MOV = {}; // the groups the steering input moves
   const part = (key, parent, ex, at = [0, 0, 0]) => {
     const g = new THREE.Group();
     parent.add(g);
@@ -99,6 +122,33 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     return m;
   };
   const hexY = (parent, r, len) => add(parent, cylY(r, len, r, 6), M.steelDark);
+  /** a group that turns about the point Q: build in its `inner` with the truck's coordinates */
+  const pivotAt = (parent, Q) => {
+    const g = new THREE.Group();
+    g.position.copy(Q);
+    parent.add(g);
+    const inner = new THREE.Group();
+    inner.position.copy(Q).negate();
+    g.add(inner);
+    return {g, inner};
+  };
+  /** a universal joint yoke's two ears at c, reaching along `axis` from the joint's centre, astride `perp` */
+  const ears = (parent, c, axis, perp, len = 0.034) => {
+    const ax = axis.clone().normalize();
+    const pp = perp.clone().normalize();
+    const third = new V3().crossVectors(ax, pp).normalize();
+    const m = new THREE.Matrix4().makeBasis(pp, third, ax);
+    for (const s of [-1, 1]) {
+      const e = add(parent, new THREE.BoxGeometry(0.008, 0.024, len), M.steelDark);
+      e.position.copy(c).addScaledVector(pp, s * 0.017).addScaledVector(ax, len / 2 - 0.004);
+      e.quaternion.setFromRotationMatrix(m);
+    }
+  };
+  /** the joint's cross: two short pins through the centre, one in each yoke's ears */
+  const cross = (parent, c, p1, p2) => {
+    for (const dir of [p1, p2]) bar(parent, c.clone().addScaledVector(dir, -0.022).toArray(), c.clone().addScaledVector(dir, 0.022).toArray(), 0.0045, M.steel, 10);
+    place(add(parent, new THREE.SphereGeometry(0.014, 18, 12), M.steel), ...c.toArray());
+  };
   /** a ball socket (the housing a sphere, the stud a short cylinder) */
   const socket = (parent, c, r, stud = null, mat = M.steelDark) => {
     place(add(parent, new THREE.SphereGeometry(r, 24, 16), mat), ...c);
@@ -113,18 +163,30 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
   const colLen = F.distanceTo(W);
   const C = new V3(-0.555, 0.64, 1.72); // the gear housing's centre, outboard of the left rail
   const I = new V3(-0.555, 0.7, 1.595); // the worm shaft's input, at the valve body's rear face
-  const KL = new V3(-(L.XF - 0.11), L.TR + 0.085, L.ZF - 0.19); // the left knuckle arm's ball (wheelend.js)
-  const KR = new V3(L.XF - 0.11, L.TR + 0.085, L.ZF - 0.19);
-  const P = new V3(-0.585, 0.44, 1.76); // the pitman arm's ball
-  const DL = new V3(KL.x - 0.01, KL.y + 0.055, KL.z - 0.01); // the drag link's socket, on top of the arm's end
+  // the knuckle arms (wheelend.js KNUCKLE): the tie-rod balls a inboard and b behind the kingpin axes, h above the
+  // axle centre; the drag link's ball on the boss of the left arm's inboard branch (ad, bd, hd), over the spring plate
+  const KPX = L.XF + KNUCKLE.BX; // the kingpin axes' x, each side
+  const KPL = new V3(-KPX, L.TR, L.ZF);
+  const KPR = new V3(KPX, L.TR, L.ZF);
+  const KL = new V3(-(KPX - KNUCKLE.a), L.TR + KNUCKLE.h, L.ZF - KNUCKLE.b); // the left knuckle arm's ball
+  const KR = new V3(KPX - KNUCKLE.a, L.TR + KNUCKLE.h, L.ZF - KNUCKLE.b);
+  const DL = new V3(-(KPX - KNUCKLE.ad), L.TR + KNUCKLE.hd + KNUCKLE.drag, L.ZF - KNUCKLE.bd); // the drag link's socket, on the boss of the left arm's inboard branch
+  const SY = C.y - 0.035; // the sector shaft's axis: across the housing, low, under the worm
+  const S = new V3(C.x - 0.073, SY, C.z); // the pitman arm's hub on the sector shaft's outboard end
+  const P = new V3(DL.x, 0.5, 1.76); // the pitman arm's ball: the arm hangs down and cranks inboard so the drag link runs straight back over the spring
+  const LD = P.distanceTo(DL); // the drag link's length, ball to ball
+  const LT = KL.distanceTo(KR); // the tie rod's
 
   // ============================================================ wheel, pad, main shaft
   {
     const wg = part('wheel', root, [0, 0.3, -0.35], [W.x, W.y + 0.1, W.z]);
-    const wheel = new THREE.Group();
-    wheel.position.copy(W);
-    wheel.quaternion.setFromUnitVectors(Z, d.clone().negate()); // local z toward the driver
-    wg.add(wheel);
+    const wheelG = new THREE.Group();
+    wheelG.position.copy(W);
+    wheelG.quaternion.setFromUnitVectors(Z, d.clone().negate()); // local z toward the driver
+    wg.add(wheelG);
+    const wheel = new THREE.Group(); // spins about the column
+    wheelG.add(wheel);
+    MOV.wheel = wheel;
     const rim = add(wheel, new THREE.TorusGeometry(0.19, 0.016, 14, 56), M.gbPlastic);
     rim.position.z = 0.0;
     const hub = add(wheel, cylZ(0.03, 0.03, 0.03, 24), M.steelDark);
@@ -139,18 +201,25 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
       wheel.add(spoke);
     }
     const pg = part('pad', root, [0, 0.4, -0.5], [W.x, W.y, W.z - 0.05]);
+    const padG0 = new THREE.Group();
+    padG0.position.copy(W);
+    padG0.quaternion.copy(wheelG.quaternion);
+    pg.add(padG0);
     const padG = new THREE.Group();
-    padG.position.copy(W);
-    padG.quaternion.copy(wheel.quaternion);
-    pg.add(padG);
+    padG0.add(padG);
+    MOV.pad = padG;
     const pad = add(padG, new THREE.SphereGeometry(0.055, 28, 18), M.gbPlastic);
     pad.scale.set(1.4, 0.8, 0.45);
     pad.position.z = 0.02;
     place(add(padG, cylZ(0.009, 0.012, 0.009, 6), M.steel), 0, 0, 0.012); // the wheel nut, under the pad
-    const ms = part('mainShaft', root, [0, 0.25, -0.15], [...along(0.3).toArray()]);
-    bar(ms, along(-0.01).toArray(), along(colLen + 0.01).toArray(), 0.009, M.steel, 14);
+    const msP = part('mainShaft', root, [0, 0.25, -0.15], [...along(0.3).toArray()]);
+    const msv = pivotAt(msP, W); // turns about the column's axis
+    MOV.main = msv.g;
+    const ms = msv.inner;
+    bar(ms, along(-0.01).toArray(), along(colLen + 0.03).toArray(), 0.009, M.steel, 14);
     place(add(ms, ringZ(0.011, 0.02, 0.012, 24), M.steel), ...along(0.075).toArray()).quaternion.setFromUnitVectors(Z, d); // the upper bearing
     place(add(ms, ringZ(0.011, 0.016, 0.02, 24), M.brass), ...along(colLen - 0.1).toArray()).quaternion.setFromUnitVectors(Z, d); // the lower bush
+    ears(ms, along(colLen + 0.03), d.clone().negate(), X); // the lower yoke, at the first joint
   }
 
   // ============================================================ column tube, covers, bracket, hole cover
@@ -175,16 +244,16 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
   // ============================================================ intermediate shaft with its two joints
   {
     const F2 = along(colLen + 0.03); // the upper joint, just ahead of the firewall
-    const is = part('interShaft', root, [-0.4, 0.05, 0], [...F2.clone().lerp(I, 0.5).toArray()]);
-    const uj = (c, dir) => {
-      place(add(is, new THREE.SphereGeometry(0.02, 20, 14), M.steel), ...c.toArray());
-      const yoke = add(is, cylZ(0.024, 0.03, 0.024, 20), M.steelDark);
-      yoke.position.copy(c).addScaledVector(dir, 0.02);
-      yoke.quaternion.setFromUnitVectors(Z, dir);
-    };
-    uj(F2, d.clone().negate());
+    const isP = part('interShaft', root, [-0.4, 0.05, 0], [...F2.clone().lerp(I, 0.5).toArray()]);
     const v = I.clone().sub(F2).normalize();
-    uj(I, v.clone().negate());
+    const isv = pivotAt(isP, F2); // turns about its own axis, F2 toward I
+    MOV.inter = {g: isv.g, axis: v};
+    const is = isv.inner;
+    const perp = new V3().crossVectors(v, X).normalize(); // its yokes' ears, 90° from the mating yokes'
+    ears(is, F2, v, perp);
+    cross(is, F2, X, perp);
+    ears(is, I, v.clone().negate(), perp);
+    cross(is, I, X, perp);
     bar(is, F2.clone().addScaledVector(v, 0.03).toArray(), I.clone().addScaledVector(v, -0.03).toArray(), 0.011, M.steel, 14);
     // the protector: a rubber sleeve over the shaft near the firewall
     bar(is, F2.clone().addScaledVector(v, 0.05).toArray(), F2.clone().addScaledVector(v, 0.17).toArray(), 0.02, M.rubber, 20);
@@ -197,35 +266,56 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     place(add(gb, cylZ(0.052, 0.06, 0.052, 32), M.iron), C.x, C.y + 0.06, C.z - 0.11); // the worm tube toward the valve
     const vb = part('valveBody', root, [-0.35, 0.3, -0.25], [C.x - 0.03, C.y + 0.09, C.z - 0.125]);
     place(add(vb, cylZ(0.036, 0.06, 0.036, 32), M.aluDark), I.x, I.y, I.z + 0.03);
-    place(add(vb, cylZ(0.012, 0.03, 0.012, 16), M.steel), I.x, I.y, I.z - 0.014); // the input shaft stub, into the joint
-    // the ball nut inside the housing (shown when the housing is set apart)
-    place(add(vb, new THREE.BoxGeometry(0.05, 0.05, 0.07), M.steel), C.x, C.y + 0.035, C.z);
+    const wmv = pivotAt(vb, I); // the worm's input shaft turns with the column
+    MOV.worm = wmv.g;
+    place(add(wmv.inner, cylZ(0.012, 0.03, 0.012, 16), M.steel), I.x, I.y, I.z - 0.014); // the input shaft stub, into the joint
+    ears(wmv.inner, I, Z, X); // its yoke at the lower joint
+    // the ball nut inside the housing (shown when the housing is set apart): it travels along the worm as the wheel
+    // turns and its rack swings the sector
+    MOV.nut = place(add(vb, new THREE.BoxGeometry(0.05, 0.05, 0.07), M.steel), C.x, C.y + 0.035, C.z);
+    MOV.nutZ = C.z;
     for (const dz of [0.0, 0.025]) place(add(vb, ringZ(0.004, 0.006, 0.006, 12), M.brass), C.x - 0.04, C.y + 0.07, I.z + 0.015 + dz); // the two ports
-    const ss = part('sectorShaft', root, [-0.35, -0.2, 0], [C.x - 0.02, C.y - 0.1, C.z]);
-    bar(ss, [C.x - 0.02, C.y - 0.03, C.z], [C.x - 0.02, C.y - 0.09, C.z], 0.016, M.steel, 20);
-    place(add(ss, ringZ(0.0, 0.045, 0.008, 32), M.aluDark), C.x - 0.058, C.y, C.z).rotation.y = Math.PI / 2; // the side cover on the outer face
-    place(add(ss, cylY(0.006, 0.012, 0.006, 6), M.steelDark), C.x - 0.064, C.y, C.z).rotation.z = Math.PI / 2; // the adjusting screw
+    const ssP = part('sectorShaft', root, [-0.35, -0.2, 0], [C.x - 0.02, SY - 0.06, C.z]);
+    const ssv = pivotAt(ssP, S); // the sector shaft turns with the pitman arm
+    MOV.sector = ssv.g;
+    bar(ssv.inner, [C.x + 0.04, SY, C.z], [S.x - 0.004, SY, C.z], 0.016, M.steel, 20); // across the housing, out to the arm
+    place(add(ssv.inner, cylZ(0.03, 0.03, 0.03, 20), M.steel), C.x, SY + 0.012, C.z).rotation.y = Math.PI / 2; // the sector's teeth, up into the nut's rack
+    place(add(ssP, ringZ(0.0, 0.045, 0.008, 32), M.aluDark), C.x + 0.058, SY, C.z).rotation.y = Math.PI / 2; // the side cover on the inner face
+    place(add(ssP, cylY(0.006, 0.012, 0.006, 6), M.steelDark), C.x + 0.064, SY, C.z).rotation.z = Math.PI / 2; // the adjusting screw
     const gk = part('gearBracket', root, [0, 0.35, 0.1], [C.x + 0.07, C.y + 0.02, C.z]);
     place(add(gk, new THREE.BoxGeometry(0.012, 0.14, 0.19), M.kFrame), -L.railX - 0.041, C.y, C.z);
     place(add(gk, new THREE.BoxGeometry(0.04, 0.03, 0.15), M.kFrame), -L.railX - 0.065, C.y + 0.045, C.z); // the ear to the housing
     for (const dz of [-0.065, 0.065]) for (const dy of [-0.045, 0.045]) place(add(gk, cylY(0.006, 0.006, 0.006, 6), M.steelDark), -L.railX - 0.05, C.y + dy, C.z + dz).rotation.z = Math.PI / 2;
-    const pa = part('pitmanArm', root, [-0.4, -0.35, 0], [P.x, P.y + 0.06, P.z]);
-    hexY(pa, 0.017, 0.016).position.set(C.x - 0.02, C.y - 0.097, C.z); // the sector shaft nut
-    bar(pa, [C.x - 0.02, C.y - 0.095, C.z], P.toArray(), 0.012, M.iron, 12, 0.019);
+    const paP = part('pitmanArm', root, [-0.4, -0.35, 0], [P.x - 0.05, P.y + 0.08, P.z]);
+    const pav = pivotAt(paP, S); // swings about the sector shaft's axis
+    MOV.pitman = pav.g;
+    const pa = pav.inner;
+    bar(pa, [S.x + 0.014, SY, C.z], [S.x - 0.018, SY, C.z], 0.026, M.iron, 20); // the splined hub on the shaft's end
+    const nut = hexY(pa, 0.015, 0.014); // the sector shaft nut on the arm's outer face
+    nut.rotation.z = Math.PI / 2;
+    nut.position.set(S.x - 0.027, SY, C.z);
+    const MID = new V3(S.x, SY - 0.1, C.z + 0.02);
+    bar(pa, [S.x, SY - 0.012, C.z], MID.toArray(), 0.014, M.iron, 12, 0.02); // down from the hub
+    bar(pa, MID.toArray(), P.toArray(), 0.012, M.iron, 12, 0.014); // the crank inboard to the ball
   }
 
   // ============================================================ drag link, tie rod with its ends, damper
   {
-    const dl = part('dragLink', root, [-0.45, -0.3, 0], [...P.clone().lerp(DL, 0.5).toArray()]);
+    const dlv = pivotAt(root, P); // the drag link follows the pitman ball and points at the knuckle arm's
+    MOV.drag = dlv.g;
+    const dl = part('dragLink', dlv.inner, [-0.45, -0.3, 0], [...P.clone().lerp(DL, 0.5).toArray()]);
     const v = DL.clone().sub(P).normalize();
+    MOV.dragDir = v.clone();
     bar(dl, P.clone().addScaledVector(v, 0.03).toArray(), DL.clone().addScaledVector(v, -0.03).toArray(), 0.013, M.steelDark, 16);
     socket(dl, P.toArray(), 0.024, [P.x, P.y + 0.06, P.z]); // the pitman end, stud up into the arm
     socket(dl, DL.toArray(), 0.024, [DL.x, DL.y - 0.07, DL.z]); // the knuckle end, stud down into the arm
     for (const [c, s] of [[P, 1], [DL, -1]]) place(add(dl, ringZ(0.012, 0.026, 0.012, 20), M.rubber), c.x, c.y + s * 0.025, c.z).rotation.x = Math.PI / 2; // dust seals
     for (const [c, s] of [[P, -1], [DL, 1]]) place(add(dl, cylZ(0.016, 0.01, 0.016, 6), M.steelDark), c.x, c.y, c.z + s * 0.028); // the screw plugs (ball seat and spring behind)
-    const tr = part('tieRod', root, [0, -0.3, -0.3], [0, KL.y - 0.03, KL.z]);
+    const trv = pivotAt(root, KL); // the tie rod rides on the left knuckle arm's ball and reaches the right's
+    MOV.tie = trv.g;
+    const tr = part('tieRod', trv.inner, [0, -0.3, -0.3], [0, KL.y - 0.03, KL.z]);
     bar(tr, [KL.x + 0.11, KL.y, KL.z], [KR.x - 0.11, KR.y, KR.z], 0.013, M.steelDark, 16);
-    const te = part('tieRodEnds', root, [0, -0.3, -0.5], [KR.x - 0.08, KR.y - 0.03, KR.z]);
+    const te = part('tieRodEnds', trv.inner, [0, -0.3, -0.5], [KR.x - 0.08, KR.y - 0.03, KR.z]);
     for (const [K, s] of [[KL, 1], [KR, -1]]) {
       socket(te, K.toArray(), 0.024, [K.x, K.y - 0.06, K.z]); // the stud down through the arm's eye
       bar(te, [K.x + s * 0.03, K.y, K.z], [K.x + s * 0.13, K.y, K.z], 0.009, M.steel, 12); // the threaded shank into the rod
@@ -237,16 +327,20 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     const A = [-0.08, 0.4, L.ZF - 0.23];
     const B = [-0.3, 0.41, L.ZF - 0.225];
     const E = [-0.4, 0.413, L.ZF - 0.222];
-    bar(dm, A, B, 0.02, M.iron, 20); // the body
-    bar(dm, B, E, 0.007, M.steel, 12); // the rod
+    bar(dm, A, B, 0.02, M.iron, 20); // the body, on the axle housing
+    MOV.rod = bar(dm, B, E, 0.007, M.steel, 12); // the rod: strokes as the tie rod moves
+    MOV.rodB = new V3(...B);
+    MOV.rodE = new V3(...E);
+    MOV.rodLen = MOV.rodB.distanceTo(MOV.rodE);
     bar(dm, A, [A[0], A[1], L.ZF - 0.05], 0.008, M.kFrame, 10); // the bracket to the axle housing
     place(add(dm, new THREE.BoxGeometry(0.03, 0.03, 0.01), M.kFrame), A[0], A[1], L.ZF - 0.05);
-    bar(dm, E, [E[0], KL.y, KL.z], 0.008, M.kFrame, 10); // the bracket up to the tie rod
-    place(add(dm, ringZ(0.013, 0.02, 0.016, 20), M.kFrame), E[0], KL.y, KL.z).rotation.y = Math.PI / 2;
-    for (const c of [A, E]) {
-      place(add(dm, ringZ(0.008, 0.016, 0.008, 16), M.rubber), c[0], c[1] + 0.012, c[2]).rotation.x = Math.PI / 2; // cushions
-      place(add(dm, ringZ(0.008, 0.016, 0.008, 16), M.rubber), c[0], c[1] - 0.012, c[2]).rotation.x = Math.PI / 2;
-      hexY(dm, 0.007, 0.008).position.set(c[0], c[1] - 0.022, c[2]);
+    const dmT = part('damper', trv.inner, [0, -0.3, -0.6], [-0.25, KL.y - 0.05, KL.z - 0.04]); // the rod end's bracket, on the tie rod
+    bar(dmT, E, [E[0], KL.y, KL.z], 0.008, M.kFrame, 10); // the bracket up to the tie rod
+    place(add(dmT, ringZ(0.013, 0.02, 0.016, 20), M.kFrame), E[0], KL.y, KL.z).rotation.y = Math.PI / 2;
+    for (const [g, c] of [[dm, A], [dmT, E]]) {
+      place(add(g, ringZ(0.008, 0.016, 0.008, 16), M.rubber), c[0], c[1] + 0.012, c[2]).rotation.x = Math.PI / 2; // cushions
+      place(add(g, ringZ(0.008, 0.016, 0.008, 16), M.rubber), c[0], c[1] - 0.012, c[2]).rotation.x = Math.PI / 2;
+      hexY(g, 0.007, 0.008).position.set(c[0], c[1] - 0.022, c[2]);
     }
   }
 
@@ -340,13 +434,80 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     });
   }
   const tmp = new V3();
-  /** st: {explode 0..1} */
+  const tipL = new V3();
+  const tipR = new V3();
+  const dlNow = new V3();
+  const pNow = new V3();
+  const eNow = new V3();
+  const dirNow = new V3();
+  const tieDir0 = KR.clone().sub(KL).normalize();
+  const q = new THREE.Quaternion();
+  /** the right knuckle's angle for the left's: the tie rod's length between the two arms' balls */
+  const solveRight = (dL) => {
+    let lo = dL - 1.0;
+    let hi = dL + 1.0;
+    for (let i = 0; i < 40; i++) {
+      const m = (lo + hi) / 2;
+      if (swingY(KR, KPR, m, tipR).distanceTo(tipL) > LT) lo = m;
+      else hi = m;
+    }
+    return (lo + hi) / 2;
+  };
+  /** the pitman arm's swing for the drag link's far ball: the link's length */
+  const solvePitman = () => {
+    let lo = -1.2;
+    let hi = 1.2;
+    for (let i = 0; i < 40; i++) {
+      const m = (lo + hi) / 2;
+      if (swingX(P, S, m, pNow).distanceTo(dlNow) > LD) lo = m;
+      else hi = m;
+    }
+    return (lo + hi) / 2;
+  };
+  /**
+   * st: {explode 0..1, steer: turnOf(k) (kin.js) or null}. Poses the chain and returns {dL, dR, alpha, wheel}: the
+   * two knuckles' angles (+ right), the pitman arm's swing and the steering wheel's angle, radians. The wheel and
+   * the shafts turn by the mirror's negative: the truck is reflected in x, which reverses a turn about an axis in
+   * the y-z plane.
+   */
   const update = (st) => {
     const k = smoother(st.explode ?? 0);
     for (const p of parts) {
       tmp.copy(p.ex);
       p.g.position.copy(p.base).addScaledVector(tmp, k);
     }
+    const T = st.steer || null;
+    const dL = T ? T.dL : 0;
+    const theta = T ? T.wheel : 0;
+    // the linkage: the left knuckle arm swings its two balls; the tie rod sets the right knuckle; the drag link's
+    // length sets the pitman arm
+    swingY(KL, KPL, dL, tipL);
+    swingY(DL, KPL, dL, dlNow);
+    const dR = solveRight(dL);
+    swingY(KR, KPR, dR, tipR);
+    const alpha = solvePitman();
+    swingX(P, S, alpha, pNow);
+    MOV.pitman.rotation.x = alpha;
+    MOV.sector.rotation.x = alpha;
+    MOV.nut.position.z = MOV.nutZ + alpha * 0.035; // the rack on the nut rolls the sector
+    MOV.drag.position.copy(pNow);
+    MOV.drag.quaternion.setFromUnitVectors(MOV.dragDir, dirNow.copy(dlNow).sub(pNow).normalize());
+    MOV.tie.position.copy(tipL);
+    MOV.tie.quaternion.setFromUnitVectors(tieDir0, dirNow.copy(tipR).sub(tipL).normalize());
+    // the damper's rod strokes to its bracket on the tie rod
+    eNow.copy(MOV.rodE).sub(KL).applyQuaternion(MOV.tie.quaternion).add(tipL);
+    dirNow.copy(eNow).sub(MOV.rodB);
+    const len = dirNow.length();
+    MOV.rod.position.copy(MOV.rodB).addScaledVector(dirNow, 0.5);
+    MOV.rod.quaternion.setFromUnitVectors(Y, dirNow.normalize());
+    MOV.rod.scale.y = len / MOV.rodLen;
+    // the wheel, the main shaft, the intermediate shaft and the worm's input turn together (the joints are 1:1 on average)
+    MOV.wheel.rotation.z = theta;
+    MOV.pad.rotation.z = theta;
+    MOV.main.quaternion.setFromAxisAngle(d, -theta);
+    MOV.inter.g.quaternion.setFromAxisAngle(MOV.inter.axis, -theta);
+    MOV.worm.rotation.z = -theta;
+    return {dL, dR, alpha, wheel: theta};
   };
-  return {root, parts, byKey, update};
+  return {root, parts, byKey, update, geom: {KL, KR, KPL, KPR, DL, P, S, LD, LT}};
 }

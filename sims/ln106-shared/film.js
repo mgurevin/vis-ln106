@@ -12,7 +12,7 @@ import {GEARBOX_PARTS} from './gearbox.js';
 import {TRANSFER_PARTS} from './transfer.js';
 import {CLUTCH_PARTS} from './clutch.js';
 import {PROP_PARTS} from './propshaft.js';
-import {AXLE_PARTS} from './axle.js';
+import {AXLE_PARTS, CARRIER_PARTS} from './axle.js';
 import {PEDAL_PARTS} from './pedals.js';
 import {STEERING_PARTS} from './steering.js';
 import {HANDBRAKE_PARTS} from './handbrake.js';
@@ -36,6 +36,8 @@ export const MODS = {
   props: {pre: 'p:', list: PROP_PARTS, ev: 'pexplode', pose: 'psExplode'},
   rearAxle: {pre: 'r:', list: AXLE_PARTS.rear, ev: 'rexplode', pose: 'raExplode'},
   frontAxle: {pre: 'f:', list: AXLE_PARTS.front, ev: 'fexplode', pose: 'faExplode'},
+  rearDiff: {pre: 'r:', list: CARRIER_PARTS, ev: 'rdexplode', pose: 'rdExplode', sub: 'rearAxle'},
+  frontDiff: {pre: 'f:', list: CARRIER_PARTS, ev: 'fdexplode', pose: 'fdExplode', sub: 'frontAxle'},
   steering: {pre: 's:', list: STEERING_PARTS, ev: 'sexplode', pose: 'stExplode'},
   handbrake: {pre: 'h:', list: HANDBRAKE_PARTS, ev: 'hexplode', pose: 'hbExplode'},
   fluids: {pre: 'y:', list: FLUID_PARTS, ev: 'yexplode', pose: 'flExplode'},
@@ -159,11 +161,13 @@ const DRIVE_SCRIPT = [
 ];
 export const SCRIPT = [...START_SCRIPT, ...DRIVE_SCRIPT.map((e) => ({...e, t: Math.round((e.t + START.dur) * 100) / 100}))];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
-const KEYS = ['crank', 'input', 'counter', 'f1', 'f2', 'f3', 'f5', 'fR', 'main', 'tCounter', 'tLow', 'out', 'front', 'fIdler', 'rearProp', 'frontProp', 'wheel', 'wheelF', 'axleF', 'dist'];
+// dRL…dFR: each wheel's turn beyond its axle's mean through a curve (the differential's split); dFLa, dFRa: the
+// front inner shafts' beyond the front carrier's (only while the hubs tie them to the wheels)
+const KEYS = ['crank', 'input', 'counter', 'f1', 'f2', 'f3', 'f5', 'fR', 'main', 'tCounter', 'tLow', 'out', 'front', 'fIdler', 'rearProp', 'frontProp', 'wheel', 'wheelF', 'axleF', 'dist', 'dRL', 'dRR', 'dFL', 'dFR', 'dFLa', 'dFRa'];
 /** a fresh set of angle accumulators */
 export const newAngles = () => {
   const a = Object.fromEntries(KEYS.map((k) => [k, 0]));
@@ -192,6 +196,13 @@ export const stepAngles = (acc, c, s, dt, play = PLAY) => {
   acc.wheel += w(c.rearWheel);
   acc.wheelF += w(c.frontWheel);
   acc.axleF += w(c.frontAxle);
+  const W = c.wheels || {RL: c.rearWheel, RR: c.rearWheel, FL: c.frontWheel, FR: c.frontWheel};
+  acc.dRL += w(W.RL - c.rearWheel);
+  acc.dRR += w(W.RR - c.rearWheel);
+  acc.dFL += w(W.FL - c.frontWheel);
+  acc.dFR += w(W.FR - c.frontWheel);
+  acc.dFLa += w((c.shaftFL ?? c.frontAxle) - c.frontAxle);
+  acc.dFRa += w((c.shaftFR ?? c.frontAxle) - c.frontAxle);
   acc.dist += ((s.kmh / 3.6) * dt) / play;
   return acc;
 };
@@ -233,6 +244,8 @@ export const VIEW_SOLO = {
   props: ['rearProp', 'frontProp'],
   rearAxle: ['rearAxle', 'rearProp'],
   frontAxle: ['frontAxle', 'frontProp', 'w:FL', 'w:FR'],
+  rearDiff: ['rearAxle', 'rearProp'],
+  frontDiff: ['frontAxle', 'frontProp', 'w:FL', 'w:FR'],
   steering: ['steering', 'frontAxle', 'w:FL', 'w:FR'],
   handbrake: ['handbrake', 'rearAxle', 'w:RL', 'w:RR'],
   fluids: ['fluids', 'engine'],
@@ -285,6 +298,8 @@ const VIEW_FN_MODEL = {
   props: (u) => ({tx: 0.1, ty: 0.42, tz: 0.0, az: 58 + 2 * u, el: 10, d: 4.4, sx: 0, sy: 8}), // both shafts, transfer to axles
   rearAxle: (u) => ({tx: 0.0, ty: 0.4, tz: -1.3, az: 32 + 2.5 * u, el: 18, d: 2.5, sx: 0, sy: 10}),
   frontAxle: (u) => ({tx: 0.1, ty: 0.42, tz: 1.4, az: 212 + 2.5 * u, el: 21, d: 3.1, sx: 0, sy: 10}),
+  rearDiff: (u) => ({tx: 0.03, ty: 0.37, tz: -1.4, az: 38 + 7 * Math.sin(u / 5), el: 16, d: 0.95, sx: 0, sy: 0}), // close on the third member from the front left: pinion nose, ring gear, case and gears
+  frontDiff: (u) => ({tx: 0.2, ty: 0.37, tz: 1.42, az: 218 + 7 * Math.sin(u / 5), el: 18, d: 0.95, sx: 0, sy: 0}), // close on the front third member from behind, on the right of the offset housing
   steering: (u) => ({tx: -0.3, ty: 0.72, tz: 1.15, az: -52 + 2.5 * u, el: 22, d: 3.0, sx: 0, sy: 10}), // from the left front, above: wheel, column, gear, linkage and the pump side
   handbrake: (u) => ({tx: -0.25, ty: 0.58, tz: -0.4, az: -122 + 2.5 * u, el: 22, d: 3.7, sx: 0, sy: 8}), // from the left rear, above: the pull handle under the dash, the cable along the rail, the drums
   fluids: (u) => ({tx: 0.1, ty: 0.62, tz: 0.5, az: 62 - 2 * u, el: 17, d: 5.4, sx: 0, sy: 10}), // the whole right flank: tank and lines to the filter, radiator and hoses
@@ -311,7 +326,7 @@ export const VIEW_FN = Object.fromEntries(
 );
 export const soloFor = (view, sel = 'FL') => (view === 'wheel' ? [`w:${sel}`] : VIEW_SOLO[view] ?? null);
 /** close views look inside: the ghost body and the frame step back so the rails do not cross the mechanism */
-export const CLOSE = new Set(['engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'dash', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel']);
+export const CLOSE = new Set(['engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'dash', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'rearDiff', 'frontDiff', 'wheel']);
 const VIEWS = SCRIPT.filter((e) => e.view).map((e) => [e.t, e.view]);
 export const blend = (a, b, k, backOff = true) => {
   const o = {};
@@ -369,6 +384,7 @@ export const poseAt = (t) => {
     flow: eased('flow', t, 0.5),
     time: t,
     hubLock: s.hubs === 'LOCK' ? 1 : 0,
+    steer: s.steer ?? 0,
     driver: s,
   };
 };
@@ -388,6 +404,8 @@ export const LABELS = {
   props: ['p:rFlangeYoke1', 'p:uj1', 'p:iShaft', 'p:cbBearing', 'p:cbFlange', 'p:sleeveYoke', 'p:rShaft', 'p:uj3', 'p:fSleeveYoke', 'p:fShaft', 'p:fGuard', 'transfer'],
   rearAxle: ['rearDiff', 'r:ring', 'r:pinion', 'r:spiderGears', 'r:sideGears', 'r:carrier', 'r:housing', 'r:fillPlug', 'r:drainPlug', 'r:breather', 'r:oil', 'leaf', 'p:uj3', 'p:sleeveYoke', 'p:cbBearing'],
   frontAxle: ['frontDiff', 'f:ring', 'f:pinion', 'f:shaftL', 'cv', 'knuckle', 'hub', 'f:housing', 'f:fillPlug', 'f:breather', 'w:FL:knucklePlug', 'frontProp', 'tyre'],
+  rearDiff: ['r:pinFlange', 'r:pinion', 'r:pinBearingF', 'r:spacer', 'r:ring', 'r:ringBolts', 'r:diffCase', 'r:sideGears', 'r:spiderGears', 'r:crossPin', 'r:sideBearings', 'r:adjNuts', 'r:bearingCaps', 'r:carrier'],
+  frontDiff: ['f:pinFlange', 'f:pinion', 'f:pinBearingF', 'f:spacer', 'f:ring', 'f:ringBolts', 'f:diffCase', 'f:sideGears', 'f:spiderGears', 'f:crossPin', 'f:sideBearings', 'f:adjNuts', 'f:bearingCaps', 'f:carrier', 'f:shaftL', 'f:shaftR'],
   steering: ['s:wheel', 's:columnTube', 's:interShaft', 's:gearBox', 's:pitmanArm', 's:dragLink', 's:tieRod', 's:damper', 's:psPump', 's:psReservoir', 's:pressureLine', 's:speedoCable'],
   handbrake: ['h:lever', 'h:cable1', 'h:pulley', 'h:interLever', 'h:equalizer', 'h:cable2', 'h:guideLevers', 'w:RL:handbrake', 'w:RL:drum', 'rearDiff'],
   fluids: ['y:tank', 'y:fillerPipe', 'y:mainTube', 'y:returnTube', 'y:fuelFilter', 'y:filterHose', 'y:radiator', 'y:radCap', 'y:upperHose', 'y:lowerHose', 'y:waterOutlet', 'y:reserveTank', 'engine'],
@@ -562,6 +580,8 @@ export function makeConsoleFrame(ui, st) {
       engineOn: d.engineOn ?? true,
       glow: d.glow ?? 0,
       crank: !!d.crank,
+      steer: d.steer ?? 0,
+      link: st.truck.link, // the steering linkage's solve (truck.js): knuckle angles, pitman swing, wheel angle
       casc,
       auto: live ? live.auto : true,
       tau: live ? live.tau : t,

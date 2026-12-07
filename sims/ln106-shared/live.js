@@ -149,7 +149,10 @@ export function runLive() {
   let auto = true;
   let tau = 0;
   let ring = {t: -9, x: 0, y: 0};
-  const drv = {gear: 1, range: '2H', hubs: 'FREE', rpm: 900, rpmTarget: 900, kmh: 0, clutch: 1, shiftT: -9, shiftFrom: null, shiftRpm0: 0, ign: 'ON', engineOn: true, onT: -99, startT: -99, fireT: -99};
+  // steer: the wheel's target, −1 full left, 0 straight, +1 full right; steerK follows it at the rate a driver turns
+  // the wheel, centre to lock in STEER_T seconds
+  const drv = {gear: 1, range: '2H', hubs: 'FREE', rpm: 900, rpmTarget: 900, kmh: 0, clutch: 1, shiftT: -9, shiftFrom: null, shiftRpm0: 0, ign: 'ON', engineOn: true, onT: -99, startT: -99, fireT: -99, steer: 0, steerK: 0};
+  const STEER_T = 1.4;
   let acc = newAngles();
   const playScale = () => PLAYS[playI] * PLAY;
   const pulse = (x, y) => (ring = {t: T, x, y});
@@ -230,6 +233,8 @@ export function runLive() {
     // the ignition as the cycle left it: the key, the glow timer's start, the cranking and the firing moments
     Object.assign(drv, {ign: d.ign ?? 'ON', engineOn: d.engineOn ?? true, onT: d.ign === 'LOCK' ? T - 99 : T - (tau - START.on), startT: d.crank ? T - (tau - START.crank) : -99, fireT: T - (d.runT ?? 60)});
     if (d.gear !== 'N' && d.clutch < 0.5) drv.rpmTarget = clamp(rpmOf(d.kmh, d.gear, d.range), SPEC.engine.idle, RPM_MAX);
+    drv.steerK = d.steer ?? 0;
+    drv.steer = Math.abs(drv.steerK) < 0.5 ? 0 : Math.sign(drv.steerK);
     const A = anglesAt(tau, playScale());
     acc = newAngles();
     for (const k in acc) acc[k] = A[k];
@@ -265,6 +270,7 @@ export function runLive() {
     }
   };
   const lowBlocked = () => Math.abs(drv.kmh) > 10;
+  const setSteer = (k) => (drv.steer = clamp(k, -1, 1));
   const shiftTo = (g) => {
     if (g === drv.gear) return;
     const dirChange = (g === 'R') !== (drv.gear === 'R') && drv.gear !== 'N' && g !== 'N';
@@ -290,6 +296,7 @@ export function runLive() {
   };
   const stepDriver = (dt) => {
     const idle = SPEC.engine.idle;
+    drv.steerK += clamp(drv.steer - drv.steerK, -dt / STEER_T, dt / STEER_T);
     if (drv.ign === 'START' && T - drv.startT >= 1.0) {
       drv.ign = 'ON';
       drv.engineOn = true;
@@ -332,6 +339,7 @@ export function runLive() {
       crank,
       glow: drv.ign !== 'LOCK' && T - drv.onT < START.glow ? 1 : 0,
       runT: drv.engineOn ? T - drv.fireT : 0,
+      steer: drv.steerK,
     };
   };
 
@@ -433,6 +441,10 @@ export function runLive() {
     setIgn: (k) => {
       goManual();
       setIgn(k);
+    },
+    setSteer: (k) => {
+      goManual();
+      setSteer(k);
     },
     throttle: (k) => {
       goManual();
@@ -554,6 +566,12 @@ export function runLive() {
         goManual();
         pulseBtn(`ign${k}`);
         setIgn(k);
+      });
+    for (const [k, v] of [['steerL', -1], ['steerC', 0], ['steerR', 1]])
+      ui.btn[k].addEventListener('click', () => {
+        goManual();
+        pulseBtn(k);
+        setSteer(v);
       });
     ui.btn.lang.addEventListener('click', (e) => switchLang(e.target.dataset.l));
     // the H pattern: a slot per gear
@@ -677,6 +695,10 @@ export function runLive() {
       goManual();
       if (drv.engineOn || drv.ign === 'START') setIgn('LOCK');
       else setIgn('START');
+    } else if (key === ',' || key === '<' || key === '.' || key === '>' || key === 'c') {
+      // the steering: , turns left, . right, c straightens
+      goManual();
+      setSteer(key === ',' || key === '<' ? -1 : key === 'c' ? 0 : 1);
     } else if (key === 'f') {
       takeOver();
       ov.flow = ov.flow ? 0 : 1;
@@ -1029,6 +1051,7 @@ export function runLive() {
         flow: look.flow,
         time: T,
         hubLock: d.hubs === 'LOCK' ? 1 : 0,
+        steer: d.steer ?? 0,
         driver: d,
       };
       if (!solo && look.fade < 0.02) pose.solo = null;
@@ -1103,5 +1126,7 @@ export function runLive() {
     return T;
   }, get lang() {
     return I18N.lang;
+  }, get off() {
+    return off; // the visitor's camera offsets (orbit, zoom, pan), for tests
   }};
 }

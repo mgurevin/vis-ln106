@@ -28,9 +28,9 @@ const CARRIER = [
   ['ring', 'Ayna dişli, 41 diş (41:9 = 4.556)', 'Ring gear, 41 teeth (41:9 = 4.556)'],
   ['ringBolts', 'Ayna dişli cıvataları, 10× ve kilit plakaları, 5×', 'Ring gear bolts, 10× & lock plates, 5×'],
   ['diffCase', 'Diferansiyel kafesi, iki istavrozlu, açık', 'Differential case, two-pinion, open'],
-  ['sideGears', 'Aks dişlileri, 2×', 'Side gears, 2×'],
+  ['sideGears', 'Aks dişlileri, 2× (16 diş)', 'Side gears, 2× (16 teeth)'],
   ['sideWashers', 'Aks dişlisi basınç pulları, 2× (1.6 / 1.7 / 1.8)', 'Side gear thrust washers, 2× (1.6 / 1.7 / 1.8)'],
-  ['spiderGears', 'İstavroz (pinyon) dişlileri, 2×', 'Pinion mate (spider) gears, 2×'],
+  ['spiderGears', 'İstavroz (pinyon) dişlileri, 2× (10 diş)', 'Pinion mate (spider) gears, 2× (10 teeth)'],
   ['spiderWashers', 'İstavroz basınç pulları, 2× (küresel)', 'Spider thrust washers, 2× (spherical)'],
   ['crossPin', 'İstavroz mili (tek çapraz mil)', 'Pinion shaft (single cross shaft)'],
   ['lockPin', 'İstavroz mili kilit pimi, 6 mm', 'Pinion shaft lock pin, 6 mm'],
@@ -43,6 +43,12 @@ const CARRIER = [
   ['carrierNuts', 'Taşıyıcı saplamaları (8 kısa + 2 uzun), somun ve pulları, 10×', 'Carrier studs (8 short + 2 long), nuts & washers, 10×'],
 ];
 // key, Turkish name, English name; from the flange inward, then the housing
+/** the third member alone: the rows the ARKA DİF / ÖN DİF close views list (flange to carrier nuts) */
+export const CARRIER_PARTS = CARRIER;
+// the tooth counts that set the spiders' spin: the side gear's 16 (Motive Gear TOYSG listing for the 4-cyl 8-inch
+// open unit) and the pinion mate's 10 (counted from the stock 2-pinion gear; no Toyota figure found)
+export const SIDE_TEETH = 16;
+export const SPIDER_TEETH = 10;
 export const AXLE_PARTS = {
   rear: [
     ...CARRIER,
@@ -150,6 +156,8 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
   const zFace = 0.3; // the companion flange's face
   const xRing = 0.059; // the ring gear body's centre on x; its teeth face −x, toward the pinion
   const xc = -0.01; // the cross shaft
+  const sides = []; // the two side gear groups (local −x, +x) and the spiders' pivots: the differential action
+  const spiders = [];
 
   // ============================================================ the pinion stack, flange outward
   {
@@ -206,16 +214,21 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
       pl.rotation.x = -a;
     }
     const dc = part('diffCase', ring, [0, -0.32, 0], [-0.04, -0.075, 0]);
+    // the case is a housing: its look goes to glass in the x-ray so the side and spider gears inside read
+    if (!HOUSE.diffCase) {
+      HOUSE.diffCase = Object.assign(M.iron.clone(), {side: THREE.DoubleSide});
+      HOUSE.diffCase.userData.solid = {color: HOUSE.diffCase.color.clone(), opacity: 1};
+    }
+    const CASE = HOUSE.diffCase;
     // the barrel with two windows, the flange the ring gear bolts to, the hub through the ring's bore, two trunnions
     for (const th of [0.35, Math.PI + 0.35]) {
-      const seg = add(dc, new THREE.CylinderGeometry(0.075, 0.075, 0.12, 24, 1, true, th, Math.PI - 0.7), M.iron);
-      seg.material = M.axCase ||= Object.assign(M.iron.clone(), {side: THREE.DoubleSide});
+      const seg = add(dc, new THREE.CylinderGeometry(0.075, 0.075, 0.12, 24, 1, true, th, Math.PI - 0.7), CASE);
       seg.rotation.z = Math.PI / 2;
       seg.position.set(-0.025, 0, 0);
     }
-    place(add(dc, ringX(0.045, 0.075, 0.012), M.iron), -0.085, 0, 0); // the left end wall
-    place(add(dc, ringX(0.045, 0.062, 0.03), M.iron), xRing - 0.01, 0, 0); // the hub inside the ring gear
-    place(add(dc, ringX(0.062, 0.086, 0.01), M.iron), xRing + 0.018, 0, 0); // the flange on the ring's back
+    place(add(dc, ringX(0.045, 0.075, 0.012), CASE), -0.085, 0, 0); // the left end wall
+    place(add(dc, ringX(0.045, 0.062, 0.03), CASE), xRing - 0.01, 0, 0); // the hub inside the ring gear
+    place(add(dc, ringX(0.062, 0.086, 0.01), CASE), xRing + 0.018, 0, 0); // the flange on the ring's back
     place(add(dc, cylX(0.0245, 0.03), M.iron), -0.1, 0, 0); // the left trunnion
     place(add(dc, cylX(0.0245, 0.03), M.iron), 0.1, 0, 0); // the right trunnion
     const sgL = part('sideGears', ring, [-0.22, 0, 0], [-0.04, -0.04, 0]);
@@ -224,9 +237,9 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
       const x = xc + s * 0.03;
       const gear = add(g, cylX(0.034, 0.02), M.gear);
       gear.position.x = x;
-      for (let k = 0; k < 14; k++) {
-        const a = (k / 14) * TAU;
-        const t = add(g, new THREE.BoxGeometry(0.014, 0.007, 0.006), M.gear);
+      for (let k = 0; k < SIDE_TEETH; k++) {
+        const a = (k / SIDE_TEETH) * TAU;
+        const t = add(g, new THREE.BoxGeometry(0.014, 0.0065, 0.006), M.gear);
         t.position.set(x - s * 0.004, Math.cos(a) * 0.031, Math.sin(a) * 0.031);
         t.rotation.x = -a;
       }
@@ -238,16 +251,22 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
     place(add(swR, ringX(0.019, 0.034, 0.0017), M.brass), xc + 0.0415, 0, 0);
     const spF = part('spiderGears', ring, [0, 0, 0.24], [xc, 0.03, 0.045]);
     const spB = part('spiderGears', ring, [0, 0, -0.24], [xc, 0.03, -0.045]);
+    // each spider on its own pivot on the cross pin's axis, so it can spin when the two sides turn at different speeds
     for (const [g, s] of [[spF, 1], [spB, -1]]) {
+      const pv = new THREE.Group();
+      pv.position.set(xc, 0, 0);
+      g.add(pv);
+      spiders.push({pv, s});
       const z = s * 0.045;
-      place(add(g, cylZ(0.03, 0.02, 0.022), M.gear), xc, 0, z).rotation.y = s > 0 ? 0 : Math.PI;
-      for (let k = 0; k < 10; k++) {
-        const a = (k / 10) * TAU;
-        const t = add(g, new THREE.BoxGeometry(0.007, 0.006, 0.014), M.gear);
-        t.position.set(xc + Math.cos(a) * 0.027, Math.sin(a) * 0.027, z - s * 0.004);
+      place(add(pv, cylZ(0.03, 0.02, 0.022), M.gear), 0, 0, z).rotation.y = s > 0 ? 0 : Math.PI;
+      for (let k = 0; k < SPIDER_TEETH; k++) {
+        const a = (k / SPIDER_TEETH) * TAU;
+        const t = add(pv, new THREE.BoxGeometry(0.007, 0.006, 0.014), M.gear);
+        t.position.set(Math.cos(a) * 0.027, Math.sin(a) * 0.027, z - s * 0.004);
         t.rotation.z = a;
       }
     }
+    sides.push(sgL, sgR);
     const wF = part('spiderWashers', ring, [0, 0, 0.3], [xc, 0.03, 0.058]);
     const wB = part('spiderWashers', ring, [0, 0, -0.3], [xc, 0.03, -0.058]);
     place(add(wF, ringZ(0.009, 0.03, 0.002), M.brass), xc, 0, 0.0575);
@@ -392,24 +411,39 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
   };
 
   /**
-   * st: {angles: {pinion, axle}, explode 0..1}: the pinion's angle as kin.js gives it (its world turn is −angle)
-   * and the axle shafts' (world turn +angle about x, forward). In the rear's frame the pinion turns by −pinion
-   * and the ring by +axle; the front carrier is turned about y, which flips both.
+   * st: {angles: {pinion, axle, dL, dR}, explode 0..1, sub 0..1}: the pinion's angle as kin.js gives it (its world
+   * turn is −angle), the axle's mean (world turn +angle about x, forward) and each side's turn beyond that mean
+   * (truck left / right) — the differential action: the side gears turn by dL, dR in the case and the spiders spin
+   * by their half-difference times the tooth ratio. In the rear's frame the pinion turns by −pinion and the ring
+   * by +axle; the front carrier is turned about y, which flips both and swaps the sides. explode sets the whole
+   * axle apart; sub only the third member (the ARKA DİF / ÖN DİF close views).
    */
   const update = (st) => {
     const A = st.angles;
     const s = front ? -1 : 1;
     pin.rotation.z = -s * A.pinion;
     ring.rotation.x = s * A.axle;
-    for (const g of shafts) g.rotation.x = A.axle;
+    const dL = A.dL ?? 0;
+    const dR = A.dR ?? 0;
+    const [aL, aR] = front ? [-dR, -dL] : [dL, dR]; // in the carrier's own frame
+    sides[0].rotation.x = aL;
+    sides[1].rotation.x = aR;
+    const spin = ((aL - aR) / 2) * (SIDE_TEETH / SPIDER_TEETH);
+    for (const {pv, s: side} of spiders) pv.rotation.z = side * spin;
+    if (shafts.length) {
+      shafts[0].rotation.x = A.axle + dL;
+      shafts[1].rotation.x = A.axle + dR;
+    }
     const ex = st.explode ?? 0;
+    const sub = st.sub ?? 0; // the third member alone, on shorter stretches: the close views keep every part in frame
     for (const p of parts) {
       tmp.copy(p.ex);
       const par = p.g.parent;
       if (par === pin && (tmp.x || tmp.y)) tmp.applyAxisAngle(ZAXIS, -pin.rotation.z);
       if (par === ring && (tmp.y || tmp.z)) tmp.applyAxisAngle(XAXIS, -ring.rotation.x);
-      p.g.position.copy(p.base).addScaledVector(tmp, explodeK(p, ex));
+      const k = par === root ? explodeK(p, ex) : Math.max(explodeK(p, ex), 0.42 * explodeK(p, sub));
+      p.g.position.copy(p.base).addScaledVector(tmp, k);
     }
   };
-  return {root, parts, byKey, carrier, pin, ring, update};
+  return {root, parts, byKey, carrier, pin, ring, sides, spiders, update};
 }

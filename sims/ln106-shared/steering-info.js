@@ -9,8 +9,8 @@
 const v = (tr, en) => ({tr, en});
 export const ST_INFO = {
   's:wheel': {
-    tr: 'Direksiyon simidi 380 mm çapında, iki kollu; sürücünün döndürme kuvvetini ana mile verir. Göbeği milin konik ucuna oturur ve tek somunla tutulur. Simülasyonda direksiyon girişi yoktur; bağlantı düz konumda durur.',
-    en: 'The 380 mm two-spoke steering wheel hands the driver\'s torque to the main shaft. Its hub sits on the shaft\'s taper and is held by one nut. The simulation has no steering input; the linkage stands straight ahead.',
+    tr: 'Direksiyon simidi 380 mm çapında, iki kollu; sürücünün döndürme kuvvetini ana mile verir. Göbeği milin konik ucuna oturur ve tek somunla tutulur. SOL / DÜZ / SAĞ düğmeleri (tuşlar , . C) simidi döndürür: tam dönüşte 605° (1.7 tur), bir uçtan ötekine 3.4 tur; sürüş döngüsü 8-12 s\'de sağa kavis alır, 20-27 s\'de sola tam döner. Bu sayılar 6.4 m en küçük dönüş yarıçapından (JDM katalog) ve 20.5 genel orandan türetildi; LN106 için katalog oranı bulunamadı (1979 Hilux 4WD kutusu 20.5–23.5 değişken). Simit boşluğu en çok 30 mm (servis kitabı).',
+    en: 'The 380 mm two-spoke steering wheel hands the driver\'s torque to the main shaft. Its hub sits on the shaft\'s taper and is held by one nut. The LEFT / STRAIGHT / RIGHT buttons (keys , . C) turn it: 605° (1.7 turns) at full lock, 3.4 turns lock to lock; the drive cycle bends right at 8-12 s and turns full left at 20-27 s. The figures derive from the 6.4 m minimum turning radius (JDM catalogue) and an overall ratio of 20.5; no catalogue ratio was found for the LN106 (the 1979 Hilux 4WD gear is a variable 20.5–23.5). Free play 30 mm max (service manual).',
     pn: '45100-35270 → 45100-35281',
   },
   's:pad': {
@@ -19,8 +19,8 @@ export const ST_INFO = {
     pn: v('ped 45112-35100 · kontak yuvası 45142-35050 · somun 90179-12086', 'pad 45112-35100 · contact seat 45142-35050 · nut 90179-12086'),
   },
   's:mainShaft': {
-    tr: 'Ana mil kolon borusunun içinde döner: üstte bir bilyeli yatak, altta bir burç üzerinde. Simidin dönüşünü torpido duvarındaki kardan mafsalına taşır.',
-    en: 'The main shaft turns inside the column tube on a ball bearing at the top and a bush at the bottom. It carries the wheel\'s rotation to the universal joint at the firewall.',
+    tr: 'Ana mil kolon borusunun içinde döner: üstte bir bilyeli yatak, altta bir burç üzerinde. Simidin dönüşünü torpido duvarındaki kardan mafsalına taşır; simitle aynı açıyı döner.',
+    en: 'The main shaft turns inside the column tube on a ball bearing at the top and a bush at the bottom. It carries the wheel\'s rotation to the universal joint at the firewall, turning through the same angle as the wheel.',
     pn: v('45210-35140 · yatak 90363-18010 · burç 45273-16010', '45210-35140 · bearing 90363-18010 · bush 45273-16010'),
   },
   's:columnTube': {
@@ -44,13 +44,13 @@ export const ST_INFO = {
     pn: '45025-35170',
   },
   's:interShaft': {
-    tr: 'Ara mil No.2 iki kardan mafsalıyla kolonu direksiyon kutusunun giriş miline bağlar; mafsallar kolon ile kutu arasındaki açı farkını alır. Lastik koruyucu torpido duvarı tarafındaki mafsalı örter.',
-    en: 'Intermediate shaft No.2 joins the column to the gear\'s input shaft through two universal joints, which take up the angle between column and gear. The rubber protector covers the joint at the firewall end.',
+    tr: 'Ara mil No.2 iki kardan mafsalıyla kolonu direksiyon kutusunun giriş miline bağlar; mafsallar kolon ile kutu arasındaki açı farkını alır. Lastik koruyucu torpido duvarı tarafındaki mafsalı örter. Modelde iki mafsal arasında simitle aynı açıyı döner (kardan mafsalları ortalamada 1:1).',
+    en: 'Intermediate shaft No.2 joins the column to the gear\'s input shaft through two universal joints, which take up the angle between column and gear. The rubber protector covers the joint at the firewall end. In the model it turns through the wheel\'s angle between the two joints (universal joints average 1:1).',
     pn: v('45860-35090 → 45860-35100 · koruyucu 45636-35030', '45860-35090 → 45860-35100 · protector 45636-35030'),
   },
   's:gearBox': {
-    tr: 'Hidrolik direksiyon kutusu dolaşan bilyeli tiptir: giriş mili üzerindeki sonsuz vida bilyeli somunu ileri geri sürer, somunun dişleri sektör milini döndürür. Pompanın basıncı somunu piston gibi iterek sürücünün kuvvetine eklenir. Gövde sol şasi kuşağının dışına, ön aksın önüne cıvatalıdır.',
-    en: 'The power steering gear is the recirculating-ball type: the worm on the input shaft drives the ball nut back and forth and the nut\'s rack teeth turn the sector shaft. Pump pressure pushes the nut like a piston, adding to the driver\'s effort. The housing bolts to the outside of the left rail ahead of the front axle.',
+    tr: 'Hidrolik direksiyon kutusu dolaşan bilyeli tiptir: giriş mili üzerindeki sonsuz vida bilyeli somunu ileri geri sürer, somunun dişleri sektör milini döndürür. Pompanın basıncı somunu piston gibi iterek sürücünün kuvvetine eklenir. Gövde sol şasi kuşağının dışına, ön aksın önüne cıvatalıdır. Sonsuz vida ön yükü 0.3–0.5 N·m, toplam 0.5–0.9 N·m (servis kitabı). Modelde 605° simit, çekme kolu üzerinden sektör milini sağa 16°, sola 37° döndürür; eşitsizlik aks başı kolunun çekme koluna açısından gelir, kutunun gerçek oranı değildir (kutu içi yaklaşık kuruldu).',
+    en: 'The power steering gear is the recirculating-ball type: the worm on the input shaft drives the ball nut back and forth and the nut\'s rack teeth turn the sector shaft. Pump pressure pushes the nut like a piston, adding to the driver\'s effort. The housing bolts to the outside of the left rail ahead of the front axle. Worm preload 0.3–0.5 N·m, total 0.5–0.9 N·m (service manual). In the model 605° at the wheel swings the sector shaft 16° to the right and 37° to the left through the drag link; the inequality comes from the knuckle arm\'s angle to the link, not from the gear\'s true ratio (the gear\'s internals are approximate).',
     pn: v('kutu komple 44110-35180 (sağdan direksiyon) · gövde 44107-35130 · conta takımı 04445-35100', 'gear assy 44110-35180 (RHD) · housing 44107-35130 · gasket kit 04445-35100'),
   },
   's:valveBody': {
@@ -59,8 +59,8 @@ export const ST_INFO = {
     pn: v('valf ve bilyeli somun 44120-35170 · rakor yuvaları 90410-06005 · O-ring 90301-64005 · piston halkası 90562-67002', 'valve w/ ball nut 44120-35170 · union seats 90410-06005 · O-ring 90301-64005 · piston ring 90562-67002'),
   },
   's:sectorShaft': {
-    tr: 'Sektör (çapraz) mili bilyeli somunun dişlerinden dönüş alır ve alttan çıkarak pitman kolunu taşır; iğneli yataklarda döner, yan kapaktaki ayar vidası dişli boşluğunu ayarlar.',
-    en: 'The sector (cross) shaft takes its rotation from the ball nut\'s teeth and leaves the housing at the bottom to carry the pitman arm; it turns in needle bearings and the adjusting screw in the side cover sets the mesh.',
+    tr: 'Sektör (çapraz) mili bilyeli somunun dişlerinden dönüş alır ve alttan çıkarak pitman kolunu taşır; iğneli yataklarda döner, yan kapaktaki ayar vidası dişli boşluğunu ayarlar. Modelde pitman koluyla birlikte salınır; bilyeli somun bu sırada sonsuz vida boyunca kayar.',
+    en: 'The sector (cross) shaft takes its rotation from the ball nut\'s teeth and leaves the housing at the bottom to carry the pitman arm; it turns in needle bearings and the adjusting screw in the side cover sets the mesh. In the model it swings with the pitman arm while the ball nut slides along the worm.',
     pn: v('mil 44111-60010 · yan kapak 44108-60010 · ayar vidası 45357-22010 · kilit somunu 44142-22020 · iğneli yatak 90364-32001 · keçe 90311-32015', 'shaft 44111-60010 · side cover 44108-60010 · adjusting screw 45357-22010 · lock nut 44142-22020 · needle bearing 90364-32001 · oil seal 90311-32015'),
   },
   's:gearBracket': {
@@ -69,18 +69,18 @@ export const ST_INFO = {
     pn: v('45312-35120 (hidrolik direksiyonlu, sağdan direksiyon)', '45312-35120 (with power steering, RHD)'),
   },
   's:pitmanArm': {
-    tr: 'Pitman kolu sektör milinin frezeli ucuna oturur ve büyük bir somunla sıkılır; aşağı sarkar ve ucundaki bilye ile rotu ileri geri çeker. Sektör milinin birkaç derecelik dönüşü kolun ucunda santimetrelere dönüşür.',
-    en: 'The pitman arm sits on the sector shaft\'s splines and is pulled up by a large nut; it hangs down and pushes or pulls the drag link with the ball at its end. A few degrees of sector rotation become centimetres at the arm\'s tip.',
+    tr: 'Pitman kolu sektör milinin frezeli ucuna oturur ve büyük bir somunla sıkılır; aşağı sarkar ve ucundaki bilye ile rotu ileri geri çeker. Sektör milinin birkaç derecelik dönüşü kolun ucunda santimetrelere dönüşür. Modelde kol sektör milinden 10 cm aşağı iner, sol kuşağın altından içeri kıvrılıp bilyesini çekme kolunun hizasına getirir; direksiyon döndükçe salınımı izlenir.',
+    en: 'The pitman arm sits on the sector shaft\'s splines and is pulled up by a large nut; it hangs down and pushes or pulls the drag link with the ball at its end. A few degrees of sector rotation become centimetres at the arm\'s tip. In the model the arm drops 10 cm from the sector shaft and cranks inboard under the left rail to bring its ball in line with the drag link; its swing follows the wheel.',
     pn: v('45401-35140 (hidrolik direksiyonlu) · somun 90170-22058', '45401-35140 (with power steering) · nut 90170-22058'),
   },
   's:dragLink': {
-    tr: 'Rot (çekme kolu) pitman kolunun bilyesinden geriye, sol aks başının direksiyon koluna uzanır; iki ucunda yaylı bilye yuvaları, vidalı tapalar ve toz keçeleri vardır. Pitman kolunun hareketini aks başına verir, aks başı tekerleği kingpin ekseni etrafında döndürür.',
-    en: 'The drag link runs rearward from the pitman arm\'s ball to the steering arm of the left knuckle; at both ends are spring-loaded ball seats, screw plugs and dust seals. It carries the pitman arm\'s motion to the knuckle, which swings the wheel about the kingpin axis.',
+    tr: 'Rot (çekme kolu) pitman kolunun bilyesinden geriye, sol aks başının direksiyon koluna uzanır; iki ucunda yaylı bilye yuvaları, vidalı tapalar ve toz keçeleri vardır. Pitman kolunun hareketini aks başına verir, aks başı tekerleği kingpin ekseni etrafında döndürür. Sol aks başı kolunun yay plakası üzerinden içeri yükselen dalındaki bilyeye bağlanır; iki ucu küresel mafsaldır, model kolun salınımını çözer.',
+    en: 'The drag link runs rearward from the pitman arm\'s ball to the steering arm of the left knuckle; at both ends are spring-loaded ball seats, screw plugs and dust seals. It carries the pitman arm\'s motion to the knuckle, which swings the wheel about the kingpin axis. It meets the ball on the left knuckle arm\'s inboard branch over the spring plate; both ends are ball joints and the model solves the link\'s swing.',
     pn: v('45440-35070 (sağdan direksiyon) · toz keçesi 45447-35020 · bilye yuvası, yay ve tapa 4505 grubunda', '45440-35070 (RHD) · dust seal 45447-35020 · ball seat, spring & plug in group 4505'),
   },
   's:tieRod': {
-    tr: 'Rot mili aksın arkasında iki aks başı direksiyon kolunu birbirine bağlar; sol tekerlek dönerken sağ tekerleği de döndürür. İki ucu diştir; rot başları içine vidalanır ve mil döndürülerek ön düzen (toe) ayarlanır.',
-    en: 'The tie rod joins the two knuckle steering arms behind the axle, so the right wheel follows the left. Both ends are threaded: the tie rod ends screw into it and turning the rod sets the toe.',
+    tr: 'Rot mili aksın arkasında iki aks başı direksiyon kolunu birbirine bağlar; sol tekerlek dönerken sağ tekerleği de döndürür. İki ucu diştir; rot başları içine vidalanır ve mil döndürülerek ön düzen (toe) ayarlanır. Model sağ aks başının açısını rot milinin boyundan çözer: dış teker 26.3° iken iç teker 34.7° döner (Ackermann; ideal 33.4°). Aks başı kolları kingpin ekseninden 7.5 cm içeri, 20 cm geriye uzanır.',
+    en: 'The tie rod joins the two knuckle steering arms behind the axle, so the right wheel follows the left. Both ends are threaded: the tie rod ends screw into it and turning the rod sets the toe. The model solves the right knuckle\'s angle from the rod\'s length: with the outer wheel at 26.3° the inner turns 34.7° (Ackermann; ideal 33.4°). The knuckle arms reach 7.5 cm inboard and 20 cm back from the kingpin axes.',
     pn: v('45461-35120 · aks başı kolları 45612-35130 (sol) / 45601-35070 (sağ)', '45461-35120 · knuckle arms 45612-35130 (LH) / 45601-35070 (RH)'),
   },
   's:tieRodEnds': {
@@ -89,8 +89,8 @@ export const ST_INFO = {
     pn: v('sağ 45046-39255 → 45046-39256 · sol 45047-39155 → 45047-39156 · kelepçe 45466-55020 · kale somunu 90171-14042', 'RH 45046-39255 → 45046-39256 · LH 45047-39155 → 45047-39156 · clamp 45466-55020 · castle nut 90171-14042'),
   },
   's:damper': {
-    tr: 'Direksiyon amortisörü aks kovanı ile rot mili arasına yatay bağlanmış bir hidrolik sönümleyicidir; tekerleklerin yoldan aldığı darbelerin simide titreşim olarak gelmesini ve "shimmy" salınımını söndürür. Uçları lastik takozlar ve pullarla tutulur.',
-    en: 'The steering damper is a hydraulic damper fitted horizontally between the axle housing and the tie rod; it kills the kick the wheels pick up from the road before it reaches the steering wheel and damps shimmy. Its ends are held in rubber cushions with retainers.',
+    tr: 'Direksiyon amortisörü aks kovanı ile rot mili arasına yatay bağlanmış bir hidrolik sönümleyicidir; tekerleklerin yoldan aldığı darbelerin simide titreşim olarak gelmesini ve "shimmy" salınımını söndürür. Uçları lastik takozlar ve pullarla tutulur. Modelde mili rot miliyle birlikte uzayıp kısalır.',
+    en: 'The steering damper is a hydraulic damper fitted horizontally between the axle housing and the tie rod; it kills the kick the wheels pick up from the road before it reaches the steering wheel and damps shimmy. Its ends are held in rubber cushions with retainers. In the model its rod strokes with the tie rod.',
     pn: v('45700-39035 · lastik 90948-01001 · pul 90948-02003 / 90948-02006 · somun 94182-10800 / 90171-12028', '45700-39035 · cushion 90948-01001 · retainers 90948-02003 / 90948-02006 · nuts 94182-10800 / 90171-12028'),
   },
   's:psPump': {

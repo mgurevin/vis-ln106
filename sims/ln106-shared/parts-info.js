@@ -127,8 +127,8 @@ export const INFO = {
   },
   'front:birfield': {
     pn: '43405-60015 (mafsal + aks ucu · joint with stub)',
-    tr: 'Birfield (Rzeppa) sabit hızlı mafsal: iç yıldız, altı bilye, kafes ve çan. Tekerlek 30° dönmüşken bile dönmeyi sarsıntısız iletir; dönme merkezi kingpin ekseni üzerindedir.',
-    en: 'The Birfield (Rzeppa) constant-velocity joint: inner star, six balls, cage and bell. It transmits rotation smoothly even with the wheel steered 30°; its centre sits on the kingpin axis.',
+    tr: 'Birfield (Rzeppa) sabit hızlı mafsal: iç yıldız, altı bilye, kafes ve çan. Tekerlek 30° dönmüşken bile dönmeyi sarsıntısız iletir; dönme merkezi kingpin ekseni üzerindedir. Modelde mafsal ikiye ayrılır: yıldız ve kafes iç milin ucunda sabit durur, çan aks başıyla döner; tam dönüşte 33° kırılır (Birfield\'ın tezgâh sınırı yaklaşık 30°, forum).',
+    en: 'The Birfield (Rzeppa) constant-velocity joint: inner star, six balls, cage and bell. It transmits rotation smoothly even with the wheel steered 30°; its centre sits on the kingpin axis. The model splits the joint: star and cage stay with the inner shaft, the bell swings with the knuckle; 33° of articulation at full lock (the Birfield\'s bench limit is about 30°, forum).',
   },
   'front:ball': {
     tr: 'Aks başı küresi ön aks kovanının ucudur. Aks başı bu kürenin üzerinde kingpin yataklarıyla döner; kürenin içi yağ doludur ve keçeyle kapatılır.',
@@ -150,8 +150,8 @@ export const INFO = {
     en: 'The kingpin tapered-roller bearings (17×47) sit above and below the ball on a vertical axis; the knuckle takes its steering angle about it. Their preload is set with shims.',
   },
   'front:knuckle': {
-    tr: 'Aks başı (knuckle) kürenin üzerinde döner, mil ucunu ve kaliperi taşır. Üstündeki rot kolu rot başı üzerinden direksiyondan hareket alır.',
-    en: 'The steering knuckle turns on the ball and carries the spindle and the caliper. The steering arm on top takes its motion from the steering through the tie rod end.',
+    tr: 'Aks başı (knuckle) kürenin üzerinde kingpin ekseni etrafında döner, mil ucunu ve kaliperi taşır. Üstündeki kol kingpin ekseninden 7.5 cm içeri, 20 cm geriye uzanır ve ucunda rot başını taşır; sol kolun yay plakası üzerinden içeri yükselen ikinci dalı çekme kolunun bilyesini alır. Direksiyon döndükçe aks başı, mil ucu, poyra, disk, kaliper ve Birfield çanı birlikte döner; tam dönüşte iç teker 33.4°, dış 26.3° (6.4 m dönüş yarıçapından türetildi).',
+    en: 'The steering knuckle turns on the ball about the kingpin axis and carries the spindle and the caliper. The arm on top reaches 7.5 cm inboard and 20 cm back from the kingpin axis and carries the tie rod end at its tip; the left arm\'s second branch rises inboard over the spring plate and takes the drag link\'s ball. As the wheel is steered the knuckle, spindle, hub, disc, caliper and Birfield bell swing together; 33.4° inner and 26.3° outer at full lock (derived from the 6.4 m turning radius).',
   },
   'front:spindle': {
     pn: '43401-60012 (teyit edin · verify by VIN)',
