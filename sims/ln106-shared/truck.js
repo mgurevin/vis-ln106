@@ -26,6 +26,7 @@ import {buildExhaust} from './exhaust.js';
 import {buildDash} from './dash.js';
 import {buildWiper} from './wiper.js';
 import {buildLights} from './lights.js';
+import {buildFuseBox} from './fusebox.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -414,6 +415,14 @@ export function buildTruck() {
   const LTX = {lt: ltx};
   anchor(lights, 'lights', 0, 0.9, 0);
 
+  // ============================================================ fuse and relay blocks (fusebox.js: relay block No.2's fuses, links and relays on the right apron, junction block No.1 at the left kick panel, relay block No.3 at the dash's right end)
+  const fusebox = (S.fusebox = new THREE.Group());
+  root.add(fusebox);
+  const fbx = buildFuseBox({M, add, aoSkip, L});
+  fusebox.add(fbx.root);
+  const FBX = {fb: fbx};
+  anchor(fusebox, 'fusebox', 0.6, 0.98, 1.46);
+
   // ============================================================ wheel ends: wheel, hub, bearings, brake, lock, axle end
   const wheels = (S.wheels = new THREE.Group());
   root.add(wheels);
@@ -591,6 +600,8 @@ export function buildTruck() {
     // ---- lights: the stalk, the lamps and the flasher from the driver's switches, the stop lamps from the pedal, the back-up lamps from the gear; the live wires' traces
     LTX.lt.update({driver: st.driver, gear: st.gear, brake: st.brake ?? 0, explode: st.ltExplode ?? 0, ...FL});
     const LS = ltx.state();
+    // ---- fuse blocks: the lid and the kick panel cover lift in the SİGORTA and BLOK views; a dot stands over every fuse that carries voltage from the key and the lamp relays
+    FBX.fb.update({explode: Math.max(st.fbExplode ?? 0, st.jbExplode ?? 0), lid: st.lid ?? 0, driver: st.driver, lights: LS, ...FL});
     // ---- dash: the key, lamps and needles from the driver's ignition state (the turn and beam lamps from the lights); the live wires' traces
     DSX.ds.update({driver: st.driver, gear: st.gear, range: st.range, park: st.park ?? 0, brake: st.brake ?? 0, explode: st.dsExplode ?? 0, lights: LS, ...FL});
     // ---- wiper: the stalk, the motor and linkage, the arms, the pump and spray from the driver's lever; the live wires' traces
@@ -769,5 +780,5 @@ export function buildTruck() {
     o.getWorldPosition(tmp);
     return [tmp.x, tmp.y, tmp.z];
   };
-  return {root, update, link: LINK, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, DSX, WPX, LTX, PSX, RAX, FAX, E, cylZ, deck, wiperState: wpx.state, lightsState: ltx.state, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
+  return {root, update, link: LINK, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, DSX, WPX, LTX, FBX, PSX, RAX, FAX, E, cylZ, deck, wiperState: wpx.state, lightsState: ltx.state, fuseState: fbx.state, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
 }

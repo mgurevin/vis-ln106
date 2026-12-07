@@ -397,5 +397,8 @@ export const PARTS = {
   wiper: {tr: 'Silecek ve yıkayıcı', en: 'Wiper & washer'},
   lights: {tr: 'Aydınlatma ve sinyal', en: 'Lighting & signals'},
   wiring: {tr: 'Elektrik tesisatı', en: 'Electrical system'},
+  fusebox: {tr: 'Sigorta ve röle blokları', en: 'Fuse & relay blocks'},
+  fuses: {tr: 'Röle bloğu No.2: sigortalar ve eriyen bağlantılar', en: 'Relay block No.2: fuses & fusible links'},
+  junction: {tr: 'Bağlantı bloğu No.1 (sol diz paneli)', en: 'Junction block No.1 (left kick panel)'},
 };
 export const RANGE_LABEL = {'2H': {tr: 'ARKA ÇEKİŞ', en: 'REAR DRIVE'}, '4H': {tr: '4×4 YÜKSEK', en: '4WD HIGH'}, '4L': {tr: '4×4 DÜŞÜK', en: '4WD LOW'}};

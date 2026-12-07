@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import {cylY, cylZ, ringZ, smoother} from './gearbox.js';
 import {flowSet} from './flow.js';
 import {STARTER} from './engine.js';
+import {JB_WIRE, RB_POS} from './fusebox.js';
 
 const V3 = THREE.Vector3;
 const Y = new V3(0, 1, 0);
@@ -33,10 +34,10 @@ export const DASH_PARTS = [
   ['ignSwitch', 'Kontak (marş) şalteri: AM1/AM2 · ACC · IG1/IG2 · ST uçları ve kablosu', 'Ignition (starter) switch: AM1/AM2 · ACC · IG1/IG2 · ST terminals & lead'],
   ['fusibleLink', 'Eriyen bağlantı 60 A (akü artı kutbunda), bloğu ve sigorta kutusuna beslemesi', 'Fusible link 60 A (at the battery positive), block & feed to the fuse box'],
   ['cowlHarness', 'Motor bölmesi ana tesisatı: sigorta kutusundan torpido duvarı geçiş lastiğine (sol)', 'Engine room main wire: fuse box to the cowl grommet (left)'],
-  ['ipHarness', 'Pano (cowl) tesisatı: bağlantı bloğu, gösterge soketleri, şalter ve zamanlayıcı kolları', 'Cowl wire: junction block, meter connectors, switch & timer leads'],
-  ['starterRelay', 'Marş rölesi (motor bölmesi röle bloğunda) ve tutucusu', 'Starter relay (in the engine room relay block) & holder'],
+  ['ipHarness', 'Pano (cowl) tesisatı: geçiş lastiğinden sol diz panelindeki bağlantı bloğuna iniş, gösterge soketleri, şalter ve zamanlayıcı kolları', 'Cowl wire: the drop from the grommet to the junction block at the left kick panel, meter connectors, switch & timer leads'],
+  ['starterRelay', 'Marş rölesi S41 (sağ çamurluk, röle bloğunun iç yanında, kızdırma rölesinin arkasında; yeri ?) ve tutucusu', 'Starter relay S41 (right apron inboard of the relay block, behind the glow relay; place ?) & holder'],
   ['stWire', 'Marş kumanda kablosu: röleden mıknatıs şalterinin 50 ucuna; 30 ucu (akü kablosu)', 'Starter control wire: relay to magnet switch terminal 50; terminal 30 (battery cable)'],
-  ['glowTimer', 'Kızdırma zamanlayıcısı (pano arkası, sol) ve braketi', 'Preheating timer (behind the dash, left) & bracket'],
+  ['glowTimer', 'Kızdırma zamanlayıcısı (sol diz paneli üstü, pano arkası; LHD yeri ?) ve braketi', 'Preheating timer (above the left kick panel behind the dash; LHD place ?) & bracket'],
   ['clusterCase', 'Gösterge grubu kasası ve baskılı devre plakası', 'Combination meter case & printed circuit plate'],
   ['clusterLens', 'Gösterge camı (akrilik) ve lensleri', 'Meter glass (acrylic) & lenses'],
   ['speedo', 'Kilometre saati (tel tahrikli) ve kilometre sayacı', 'Speedometer (cable-driven) & odometer'],
@@ -150,23 +151,23 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
   const ZW = 0.95; // the firewall (pedals.js zWall)
   const G = new V3(-0.58, 1.12, ZW); // the cowl grommet: left of the booster, right of the fuel filter (LHD; not confirmed)
   const GI = new V3(-0.58, 1.12, ZW - 0.025); // its inside end
-  const J = new V3(-0.56, 1.19, 0.72); // the cowl wire's junction block behind the cluster
+  const J = new V3(...JB_WIRE); // junction block No.1's connectors at the left kick panel (fusebox.js draws the block)
   const CC = new V3(-0.45, 1.17, 0.62); // the combination meter's centre (steering.js ends the cable here)
   const TILT = 15 * D2R; // the face leans back, its normal up toward the driver's eyes
-  const GT = new V3(-0.69, 1.1, 0.8); // the glow timer on the left cowl side, behind the dash
-  const FB = [0.6, 0.975, 1.615]; // the fuse and relay box (engine.js)
-  const GR = [0.545, 0.975, 1.615]; // the glow relay on its inboard side
-  const BP = [0.535, 1.018, 1.73]; // the battery's positive post
+  const GT = new V3(-0.69, 1.15, 0.78); // the glow timer on the left cowl side above the junction block, behind the dash (the LHD place is not verified)
+  const FB = RB_POS; // relay block No.2 (engine.js's body, fusebox.js's fuses and relays)
+  const GR = [0.53, 0.975, 1.49]; // the glow relay on the apron inboard of the block (engine.js)
+  const BP = [0.535, 1.018, 1.59]; // the battery's positive post
   const T30 = STARTER.T30; // terminal 30, the stud on the magnet switch's rear cap (engine.js: the positive cable ends here)
   const T50 = STARTER.T50; // terminal 50, the spade on the switch's outboard side
-  const SR = new V3(0.58, 0.985, 1.552); // the starter relay behind the box
+  const SR = new V3(0.53, 0.985, 1.43); // the starter relay S41: a separate relay on the apron inboard of the block, behind the glow relay (the diesel's; place not verified)
   // the ST control wire: the relay, beside the positive cable (engine.js) 14 mm above it, down to terminal 50
-  const ST_OUT = [[SR.x - 0.005, SR.y - 0.012, SR.z], [0.56, 0.945, 1.5], [0.52, 0.93, 1.44], [0.483, 0.914, 1.1], [0.4, 0.914, 1.004], [0.0, 0.914, 1.0], [-0.2, 0.914, 1.004], [-0.283, 0.79, 1.004], [-0.335, 0.665, 0.945], [-0.29, 0.6, 0.93], [-0.235, 0.545, 0.905], T50];
+  const ST_OUT = [[SR.x - 0.005, SR.y - 0.012, SR.z], [0.5, 0.94, 1.38], [0.483, 0.914, 1.1], [0.4, 0.914, 1.004], [0.0, 0.914, 1.0], [-0.2, 0.914, 1.004], [-0.283, 0.79, 1.004], [-0.335, 0.665, 0.945], [-0.29, 0.6, 0.93], [-0.235, 0.545, 0.905], T50];
   // the harness along the firewall's top edge (engine.js) from the fuse box to the left, then on to the grommet
-  const HARNESS = [[0.645, 0.98, 1.58], [0.66, 0.98, 1.5], [0.66, 0.99, 1.2], [0.6, 1.03, 1.05], [0.45, 1.08, 0.975], [0.2, 1.095, 0.97], [-0.1, 1.095, 0.975], [-0.21, 1.065, 1.0]];
+  const HARNESS = [[0.645, 0.98, 1.44], [0.66, 0.98, 1.38], [0.66, 0.99, 1.2], [0.6, 1.03, 1.05], [0.45, 1.08, 0.975], [0.2, 1.095, 0.97], [-0.1, 1.095, 0.975], [-0.21, 1.065, 1.0]];
   const COWL = [[-0.21, 1.065, 1.0], [-0.3, 1.1, 0.978], [-0.5, 1.11, 0.975], [-0.57, 1.12, 0.962], [G.x, G.y, G.z]];
-  const INSIDE = [[GI.x, GI.y, GI.z], [-0.575, 1.15, 0.86], [-0.565, 1.18, 0.78], [J.x, J.y, J.z]];
-  const toCluster = [[J.x, J.y, J.z], [-0.52, 1.19, 0.69], [-0.46, 1.18, 0.67]]; // the junction to the meter's connectors
+  const INSIDE = [[GI.x, GI.y, GI.z], [-0.62, 1.11, 0.9], [-0.68, 1.1, 0.85], [J.x, J.y, J.z]]; // down the cowl side to the block's connectors
+  const toCluster = [[J.x, J.y, J.z], [-0.66, 1.12, 0.76], [-0.55, 1.17, 0.7], [-0.46, 1.18, 0.67]]; // the junction to the meter's connectors
   const rev = (a) => a.slice().reverse();
   const w3 = (v) => [v.x, v.y, v.z];
 
@@ -203,26 +204,24 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
     cn.position.copy(KC).addScaledVector(A, -0.058);
     cn.quaternion.setFromUnitVectors(Z, A);
     const S2 = KC.clone().addScaledVector(A, -0.066);
-    tube(sw, [w3(S2), [-0.46, 0.96, 0.58], [-0.5, 1.03, 0.66], [-0.54, 1.14, 0.7], [J.x, J.y, J.z]], 0.0045); // its lead to the junction block
+    tube(sw, [w3(S2), [-0.46, 0.96, 0.58], [-0.55, 0.99, 0.66], [-0.66, 1.03, 0.74], [J.x, J.y, J.z]], 0.0045); // its lead to the junction block
   }
 
   // ============================================================ the feed: fusible link at the battery, the main wire to the cowl, the cowl wire inside
   {
-    const fl = part('fusibleLink', root, [0.3, 0.3, 0.2], [0.5, 1.04, 1.7]);
-    box(fl, 0.03, 0.014, 0.024, M.enBatt, 0.496, 1.02, 1.715); // the link block off the positive terminal
-    tube(fl, [[0.52, 1.03, 1.73], [0.505, 1.028, 1.722]], 0.004, M.enRed, 6); // the short lead from the terminal
-    tube(fl, [[0.49, 1.015, 1.705], [0.5, 0.998, 1.675], [0.56, 0.99, 1.665], [0.6, 0.995, 1.662]], 0.0045, M.enWire, 6); // on to the fuse box's front
+    const fl = part('fusibleLink', root, [0.3, 0.3, 0.2], [0.5, 1.04, 1.56]);
+    box(fl, 0.03, 0.014, 0.024, M.enBatt, 0.496, 1.02, 1.575); // the link block off the positive terminal
+    tube(fl, [[0.52, 1.03, 1.59], [0.505, 1.028, 1.582]], 0.004, M.enRed, 6); // the short lead from the terminal
+    tube(fl, [[0.49, 1.015, 1.565], [0.5, 0.998, 1.54], [0.56, 0.99, 1.535], [0.6, 0.995, 1.532]], 0.0045, M.enWire, 6); // on to the relay block's front face
     const ch = part('cowlHarness', root, [0, 0.4, 0], [-0.4, 1.17, 0.975]);
     tube(ch, COWL, 0.006, M.enWire, 8); // the main wire's run from the engine harness's left end to the grommet
     clip(ch, [-0.4, 1.108, 0.976], [1, 0.05, -0.1], 0.007);
     ringAt(ch, [G.x, G.y, G.z], [0, 0, 1], 0.012, 0.012, 0.01, M.rubber); // the grommet in the wall
     bar(ch, [G.x, G.y, G.z + 0.004], [GI.x, GI.y, GI.z], 0.0075, M.enWire, 10); // through the wall
-    const ip = part('ipHarness', root, [0, 0.35, -0.3], [-0.55, 1.22, 0.75]);
-    tube(ip, INSIDE, 0.006, M.enWire, 8);
-    box(ip, 0.044, 0.022, 0.03, M.enBatt, J.x, J.y, J.z); // the junction block, bracketed to the dash brace
-    box(ip, 0.004, 0.03, 0.03, M.kFrame, J.x - 0.026, J.y, J.z);
+    const ip = part('ipHarness', root, [0, 0.35, -0.3], [-0.66, 1.1, 0.82]);
+    tube(ip, INSIDE, 0.006, M.enWire, 8); // down to the connectors on the junction block (fusebox.js draws the block)
     tube(ip, toCluster, 0.005, M.enWire, 8);
-    tube(ip, [[J.x, J.y, J.z], [-0.6, 1.17, 0.74], [-0.66, 1.13, 0.78], [GT.x + 0.01, GT.y + 0.012, GT.z - 0.02]], 0.0035, M.enWire, 6); // to the glow timer
+    tube(ip, [[J.x, J.y, J.z], [-0.7, 1.11, 0.79], [GT.x + 0.01, GT.y + 0.012, GT.z - 0.02]], 0.0035, M.enWire, 6); // to the glow timer
   }
 
   // ============================================================ the starter circuit: relay, control wire, the terminals on the magnet switch
@@ -230,7 +229,7 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
     const sr = part('starterRelay', root, [0.3, 0.35, 0], [SR.x, SR.y + 0.03, SR.z]);
     box(sr, 0.03, 0.03, 0.028, M.enBatt, SR.x, SR.y, SR.z); // the relay
     box(sr, 0.034, 0.004, 0.02, M.kFrame, SR.x, SR.y - 0.017, SR.z - 0.004); // its holder off the block
-    tube(sr, [[SR.x + 0.01, SR.y, SR.z + 0.015], [SR.x + 0.02, SR.y, SR.z + 0.02]], 0.0035, M.enWire, 6); // into the block
+    tube(sr, [[SR.x + 0.015, SR.y, SR.z], [RB_POS[0] - 0.044, SR.y, SR.z + 0.01]], 0.0035, M.enWire, 6); // its lead into the block's side
     const st = part('stWire', root, [-0.3, -0.2, -0.3], [-0.1, 0.92, 1.0]);
     tube(st, ST_OUT, 0.0035, M.enWire, 6);
     box(st, 0.009, 0.0025, 0.006, M.brass, T50[0] + 0.004, T50[1], T50[2]); // the spade terminal 50
@@ -343,7 +342,7 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
     detG.position.copy(CC).multiplyScalar(-1);
     det.add(detG);
     box(detG, 0.02, 0.016, 0.03, M.gbPlastic, -0.445, 1.165, 0.695).rotation.x = 0.2; // the detector on the cable
-    tube(detG, [[-0.445, 1.173, 0.695], [-0.5, 1.19, 0.71], [J.x, J.y, J.z]], 0.0025, M.enWire, 6); // its lead to the junction
+    tube(detG, [[-0.445, 1.173, 0.695], [-0.55, 1.17, 0.71], [-0.66, 1.12, 0.76], [J.x, J.y, J.z]], 0.0025, M.enWire, 6); // its lead to the junction
     // the hood over the meter: top, cheeks and lower lip, in the trim gray
     const hd = part('clusterHood', clG, [0, 0.4, -0.2], [0, 0.085, -0.02]);
     box(hd, cw + 0.05, 0.004, 0.1, M.dsTrim, 0, chh / 2 + 0.01, -0.005);
@@ -379,9 +378,9 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
   const FW0 = [-0.065, 0.668, -0.253]; // the 4WD indicator switch's connector (transfer.js)
   const FWD_WIRE = [FW0, [-0.09, 0.71, -0.2], [-0.1, 0.72, 0.0], [-0.12, 0.72, 0.15], [-0.17, 0.75, 0.35]];
   const STOP0 = [-0.37, 1.148, 0.932]; // the stop lamp switch's wires' tab (pedals.js)
-  const STOP_WIRE = [STOP0, [-0.4, 1.17, 0.9], [-0.5, 1.2, 0.8], [J.x, J.y, J.z]];
+  const STOP_WIRE = [STOP0, [-0.46, 1.13, 0.9], [-0.62, 1.1, 0.86], [J.x, J.y, J.z]];
   const PK = new V3(-0.178, 0.955, 0.7); // the parking brake switch beside the handle's guide tube (handbrake.js)
-  const PARK_WIRE = [[PK.x - 0.006, PK.y + 0.006, PK.z], [-0.2, 0.99, 0.72], [-0.3, 1.1, 0.72], [-0.45, 1.19, 0.72], [J.x, J.y, J.z]];
+  const PARK_WIRE = [[PK.x - 0.006, PK.y + 0.006, PK.z], [-0.2, 0.99, 0.72], [-0.3, 1.1, 0.72], [-0.45, 1.19, 0.72], [-0.6, 1.14, 0.76], [J.x, J.y, J.z]];
   const VS = new V3(-0.365, 1.145, 1.09); // the vacuum warning switch on the booster's hose (pedals.js)
   const VAC_WIRE = [[VS.x, VS.y + 0.018, VS.z], [-0.38, 1.16, 1.05], [-0.45, 1.13, 0.99], [-0.5, 1.11, 0.978]];
   {
@@ -420,20 +419,20 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
   root.updateMatrixWorld(true);
   const clW = (local) => w3(clG.localToWorld(new V3(...local)));
   const flows = flowSet(root, M, aoSkip);
-  const fuseIn = [0.6, 0.995, 1.662];
+  const fuseIn = [0.6, 0.995, 1.532];
   const fuseOut = HARNESS[0];
   const J3 = [J.x, J.y, J.z];
-  const toSwitch = [J3, [-0.54, 1.14, 0.7], [-0.5, 1.03, 0.66], [-0.46, 0.96, 0.58], w3(KC.clone().addScaledVector(A, -0.066))];
+  const toSwitch = [J3, [-0.66, 1.03, 0.74], [-0.55, 0.99, 0.66], [-0.46, 0.96, 0.58], w3(KC.clone().addScaledVector(A, -0.066))];
   const live = []; // {f, on(s) → 0..1}
   const trace = (pts, opts, on) => live.push({f: flows.add('elec', pts, opts), on});
   // the AM feed: battery → fusible link → fuse box → main wire → cowl → junction → the switch (key on, engine off)
-  trace([BP, [0.505, 1.028, 1.722], [0.49, 1.015, 1.705], [0.5, 0.998, 1.675], fuseIn, [0.62, 0.985, 1.62], fuseOut, ...HARNESS.slice(1), ...COWL.slice(1), ...INSIDE.slice(1), ...toSwitch.slice(1)], {n: 90, r: 0.0045, speed: 0.28}, (s) => (s.live && !s.run && !s.crank ? 1 : 0));
+  trace([BP, [0.505, 1.028, 1.582], [0.49, 1.015, 1.565], [0.5, 0.998, 1.54], fuseIn, [0.62, 0.985, 1.47], fuseOut, ...HARNESS.slice(1), ...COWL.slice(1), ...INSIDE.slice(1), ...toSwitch.slice(1)], {n: 90, r: 0.0045, speed: 0.28}, (s) => (s.live && !s.run && !s.crank ? 1 : 0));
   // cranking: the battery cable to terminal 30 (engine.js's route), and ST from the switch back out to the relay and down to terminal 50
-  const CP = [BP, [0.535, 1.03, 1.735], [0.5, 0.99, 1.64], [0.48, 0.93, 1.42], [0.47, 0.9, 1.1], [0.4, 0.9, 0.99], [0.0, 0.9, 0.985], [-0.2, 0.9, 0.99], [-0.27, 0.78, 0.99], [-0.32, 0.66, 0.92], [-0.29, 0.6, 0.87], [-0.23, 0.55, 0.83], [-0.185, 0.528, 0.818], T30];
+  const CP = [BP, [0.535, 1.03, 1.595], [0.5, 0.99, 1.5], [0.48, 0.93, 1.36], [0.47, 0.9, 1.1], [0.4, 0.9, 0.99], [0.0, 0.9, 0.985], [-0.2, 0.9, 0.99], [-0.27, 0.78, 0.99], [-0.32, 0.66, 0.92], [-0.29, 0.6, 0.87], [-0.23, 0.55, 0.83], [-0.185, 0.528, 0.818], T30];
   trace(CP, {n: 70, r: 0.0085, speed: 0.5}, (s) => (s.crank ? 1 : 0));
-  trace([...rev(toSwitch), ...rev(INSIDE).slice(1), ...rev(COWL).slice(1), ...rev(HARNESS).slice(1), [0.62, 0.985, 1.575], [SR.x + 0.02, SR.y, SR.z + 0.02], ...ST_OUT], {n: 110, r: 0.0045, speed: 0.4}, (s) => (s.crank ? 1 : 0));
+  trace([...rev(toSwitch), ...rev(INSIDE).slice(1), ...rev(COWL).slice(1), ...rev(HARNESS).slice(1), [0.56, 0.985, 1.44], [SR.x + 0.015, SR.y, SR.z], ...ST_OUT], {n: 110, r: 0.0045, speed: 0.4}, (s) => (s.crank ? 1 : 0));
   // the glow relay's feed to the bus bar along the glow lead (engine.js's route) while the lamp is lit
-  trace([GR, [0.56, 0.99, 1.6], fuseOut, ...HARNESS.slice(1, 7), [-0.23, 1.065, 1.0], [-0.26, 1.03, 1.08], [-0.245, 0.998, 1.19], [-0.21, 0.975, 1.13], [-0.178, 0.962, 1.107], [-0.175, 0.962, 1.3], [-0.175, 0.962, 1.47]], {n: 80, r: 0.005, speed: 0.36}, (s) => (s.live && s.glow > 0.5 ? 1 : 0));
+  trace([GR, [0.56, 0.99, 1.47], fuseOut, ...HARNESS.slice(1, 7), [-0.23, 1.065, 1.0], [-0.26, 1.03, 1.08], [-0.245, 0.998, 1.19], [-0.21, 0.975, 1.13], [-0.178, 0.962, 1.107], [-0.175, 0.962, 1.3], [-0.175, 0.962, 1.47]], {n: 80, r: 0.005, speed: 0.36}, (s) => (s.live && s.glow > 0.5 ? 1 : 0));
   // the senders: water temperature and oil pressure (engine.js's sender wires) to the harness, then in to the meter
   const inToMeter = (end) => [...COWL.slice(1), ...INSIDE.slice(1), ...toCluster.slice(1), clW(end)];
   trace([[0.228, deck + 0.054, 1.645], [0.27, 0.95, 1.58], [0.3, 0.97, 1.4], [0.32, 0.95, 1.2], [0.33, 0.9, 1.0], [0.4, 1.08, 0.975], [0.2, 1.095, 0.97], [-0.1, 1.095, 0.975], [-0.21, 1.065, 1.0], ...inToMeter(gaugeBack.temp)], {n: 70, r: 0.004, speed: 0.3}, (s) => (s.live && s.run ? 1 : 0));

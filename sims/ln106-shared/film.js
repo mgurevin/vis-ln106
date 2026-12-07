@@ -21,7 +21,9 @@ import {ALT_PARTS, ENGINE_PARTS, STARTER_PARTS} from './engine.js';
 import {EXHAUST_PARTS} from './exhaust.js';
 import {DASH_PARTS} from './dash.js';
 import {WIPER_PARTS} from './wiper.js';
-import {LIGHT_PARTS, WIRING_PARTS} from './lights.js';
+import {LIGHT_PARTS} from './lights.js';
+import {FUSEBOX_PARTS} from './fusebox.js';
+import {FUSE_PARTS, WIRING_PARTS} from './electrical.js';
 import {EXTRA_NAMES, frontOf, INFO} from './parts-info.js';
 import {ps, tx} from './i18n.js';
 
@@ -47,8 +49,12 @@ export const MODS = {
   dash: {pre: 'd:', list: DASH_PARTS, ev: 'dexplode', pose: 'dsExplode'},
   wiper: {pre: 'v:', list: WIPER_PARTS, ev: 'vexplode', pose: 'wpExplode'},
   lights: {pre: 'a:', list: LIGHT_PARTS, ev: 'aexplode', pose: 'ltExplode'},
+  fusebox: {pre: 'b:', list: FUSEBOX_PARTS, ev: 'bexplode', pose: 'fbExplode'},
   // the whole electrical system: a list of full keys across the modules (no set-apart of its own)
   wiring: {pre: '', list: WIRING_PARTS, ev: 'wrexplode', pose: 'wrExplode', keys: WIRING_PARTS.map(([k]) => k)},
+  // the battery-to-fuses chain across the modules, with the blocks opened: relay block No.2 (SİGORTA) and junction block No.1 (BLOK); both set the b: parts apart
+  fuses: {pre: '', list: FUSE_PARTS, ev: 'bexplode', pose: 'fbExplode', keys: FUSE_PARTS.map(([k]) => k)},
+  junction: {pre: '', list: FUSE_PARTS, ev: 'jexplode', pose: 'jbExplode', keys: FUSE_PARTS.map(([k]) => k)},
 };
 export const MOD_BY_PRE = Object.fromEntries(
   Object.entries(MODS)
@@ -167,7 +173,7 @@ const DRIVE_SCRIPT = [
 ];
 export const SCRIPT = [...START_SCRIPT, ...DRIVE_SCRIPT.map((e) => ({...e, t: Math.round((e.t + START.dur) * 100) / 100}))];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'wiring', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'wiring', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
@@ -259,6 +265,8 @@ export const VIEW_SOLO = {
   dash: ['dash', 'steering', 'pedals', 'handbrake', 'engine'],
   wiper: ['wiper', 'dash', 'steering'],
   lights: ['lights', 'dash', 'steering', 'wiper'],
+  fuses: ['fusebox', 'engine', 'dash', 'lights', 'wiper', 'steering'],
+  junction: ['fusebox', 'dash', 'lights', 'wiper', 'steering', 'pedals'],
 };
 
 // ------------------------------------------------------------ the display state at film time t
@@ -316,6 +324,8 @@ const VIEW_FN_MODEL = {
   dash: (u) => ({tx: -0.45, ty: 1.12, tz: 0.62, az: -165 + 1.5 * u, el: 13, d: 1.2, sx: 0, sy: 0}),
   lights: (u) => ({tx: 0, ty: 0.85, tz: 0.5, az: 34 + 2 * u, el: 13, d: 7.0, sx: 0, sy: 10}), // the whole truck from the left front, low: the headlamps and turn lamps lit, the rear lamps behind, the ghost body round them
   wiring: (u) => ({tx: 0, ty: 0.8, tz: 0.3, az: 42 + 1.5 * u, el: 26, d: 7.2, sx: 0, sy: 10}), // from higher: every harness, fuse box, relay and lamp with the rest of the truck faded // from the driver's seat: the meter through the wheel, the key on the column's right, the handle at the dash edge
+  fuses: (u) => ({tx: 0.6, ty: 1.0, tz: 1.46, az: -40 + 2 * u, el: 48, d: 0.8, sx: 0, sy: 0}), // relay block No.2 from the right front, above: the lid lifted, the links and fuses in their rows, the relays beside them, the battery ahead
+  junction: (u) => ({tx: -0.69, ty: 0.98, tz: 0.8, az: -111 + 1.5 * u, el: 4, d: 0.96, sx: 0, sy: 0}), // junction block No.1 at the left kick panel seen across the cab from above the tunnel, behind the dash: the face with its fuse rows, the relays, the connectors on top
   // a wheel end from ahead (front) or behind (rear), the axis running across the screen so the exploded stack reads
   wheel: (u, sel = 'FL') => {
     const sx = sel.endsWith('L') ? -1 : 1;
@@ -337,7 +347,7 @@ export const VIEW_FN = Object.fromEntries(
 );
 export const soloFor = (view, sel = 'FL') => (view === 'wheel' ? [`w:${sel}`] : VIEW_SOLO[view] ?? null);
 /** close views look inside: the ghost body and the frame step back so the rails do not cross the mechanism */
-export const CLOSE = new Set(['engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'dash', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'rearDiff', 'frontDiff', 'wheel']); // the wiper view stays wide: the ghost glass must show under the blades
+export const CLOSE = new Set(['engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'dash', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'rearDiff', 'frontDiff', 'wheel']); // the wiper view stays wide: the ghost glass must show under the blades
 const VIEWS = SCRIPT.filter((e) => e.view).map((e) => [e.t, e.view]);
 export const blend = (a, b, k, backOff = true) => {
   const o = {};
@@ -422,9 +432,11 @@ export const LABELS = {
   fluids: ['y:tank', 'y:fillerPipe', 'y:mainTube', 'y:returnTube', 'y:fuelFilter', 'y:filterHose', 'y:radiator', 'y:radCap', 'y:upperHose', 'y:lowerHose', 'y:waterOutlet', 'y:reserveTank', 'engine'],
   exhaust: ['x:airInlet', 'x:airCleaner', 'x:airHose', 'e:intakeManifold', 'e:exhaustManifold', 'x:frontPipe', 'x:crossover', 'x:muffler', 'x:tailPipe', 'x:hangers', 'x:heatShields'],
   dash: ['d:key', 'd:ignSwitch', 'd:speedo', 'd:tacho', 'd:fuelGauge', 'd:tempGauge', 'd:warnLamps', 'd:glowTimer', 'd:ipHarness', 'd:parkSwitch', 's:wheel', 'h:lever'],
-  wiper: ['v:stalk', 'v:combSwitch', 'v:wiperFuse', 'v:motorWire', 'v:motor', 'v:crank', 'v:linkRod1', 'v:pivotL', 'v:armL', 'v:bladeL', 'v:washerTank', 'v:nozzles'],
-  lights: ['a:lightStalk', 'a:lightFuses', 'a:flasher', 'a:hazardSwitch', 'a:headRelay', 'a:frontHarness', 'a:headlampL', 'a:frontTurnL', 'a:sideTurnL', 'a:rearHarness', 'a:rearLampL', 'a:licenceLamp'],
-  wiring: ['e:battery', 'd:fusibleLink', 'e:fuseBox', 'a:headRelay', 'd:ipHarness', 'd:ignSwitch', 'e:altWire', 'e:stMagnetSwitch', 'e:glowPlugs', 'a:lightFuses', 'a:headlampL', 'a:rearLampL'],
+  wiper: ['v:stalk', 'v:combSwitch', 'b:fuseWiper', 'v:motorWire', 'v:motor', 'v:crank', 'v:linkRod1', 'v:pivotL', 'v:armL', 'v:bladeL', 'v:washerTank', 'v:nozzles'],
+  lights: ['a:lightStalk', 'b:fuseTail', 'a:flasher', 'a:hazardSwitch', 'b:headRelay', 'a:frontHarness', 'a:headlampL', 'a:frontTurnL', 'a:sideTurnL', 'a:rearHarness', 'a:rearLampL', 'a:licenceLamp'],
+  wiring: ['e:battery', 'd:fusibleLink', 'e:fuseBox', 'b:headRelay', 'd:ipHarness', 'd:ignSwitch', 'e:altWire', 'e:stMagnetSwitch', 'e:glowPlugs', 'b:fuseTail', 'a:headlampL', 'a:rearLampL'],
+  fuses: ['e:battery', 'd:fusibleLink', 'e:fuseBox', 'b:rbLid', 'b:rbLinkGen', 'b:rbLinkAm1', 'b:fuseHazHorn', 'b:fuseHeadL', 'b:headRelay', 'b:rbRelayC', 'e:glowRelay', 'd:starterRelay'],
+  junction: ['d:cowlHarness', 'd:ipHarness', 'b:jbBody', 'b:jbConnectors', 'b:fuseEngine', 'b:fuseTail', 'b:fuseWiper', 'b:fuseStop', 'b:fuseTurn', 'b:tailRelay', 'b:hornRelay', 'a:flasher'],
 };
 /** name and purpose of a part by its full key: 'w:FL:disc', 'gear:3' or a drivetrain key */
 export const describe = (key) => {
@@ -602,7 +614,8 @@ export function makeConsoleFrame(ui, st) {
       turn: d.turn ?? 'OFF',
       hazard: !!d.hazard,
       horn: !!d.horn,
-      lt: st.truck.lightsState ? st.truck.lightsState() : null, // the lights module's state (lights.js): what is lit, the flasher's beat // the wiper module's state (wiper.js): mode, running, rpm, arm angle, sweep
+      lt: st.truck.lightsState ? st.truck.lightsState() : null,
+      fb: st.truck.fuseState ? st.truck.fuseState() : null, // the fuse blocks' state (fusebox.js): the fuses carrying voltage // the lights module's state (lights.js): what is lit, the flasher's beat // the wiper module's state (wiper.js): mode, running, rpm, arm angle, sweep
       link: st.truck.link, // the steering linkage's solve (truck.js): knuckle angles, pitman swing, wheel angle
       casc,
       auto: live ? live.auto : true,

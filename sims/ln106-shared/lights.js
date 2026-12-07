@@ -13,20 +13,13 @@
 // (ign, light, beam, flash, flashT, turn, hazard, braking), st.gear and st.brake: the lenses glow when fed, the
 // flasher beats, the stop lamps follow the pedal, the back-up lamps reverse gear with the key on; the electric traces
 // (yellow) run each circuit's path while it carries current. state() gives the console, the meter and the diagram
-// what is lit. WIRING_PARTS lists every electrical part of the truck for the TESİSAT view. Part numbers and sources in
-// lights-info.js. Not found for the LN106: the flasher's bracket, the frame wire's route and the rear ground bolt, the
+// what is lit. The fuses and relays themselves are fusebox.js's parts (b:); this module runs its wires to the blocks'
+// places (electrical.js lists the TESİSAT view). Part numbers and sources in lights-info.js. Not found for the LN106: the flasher's bracket, the frame wire's route and the rear ground bolt, the
 // repeaters' part number, the right front lamps' ground; the model's own solutions are marked on the cards.
 import * as THREE from 'three';
 import {ringZ, smoother} from './gearbox.js';
 import {flowSet} from './flow.js';
-import {ENGINE_PARTS} from './engine.js';
-import {DASH_PARTS} from './dash.js';
-import {WIPER_PARTS} from './wiper.js';
-import {PEDAL_PARTS} from './pedals.js';
-import {FLUID_PARTS} from './fluids.js';
-import {GEARBOX_PARTS} from './gearbox.js';
-import {TRANSFER_PARTS} from './transfer.js';
-import {STEERING_PARTS} from './steering.js';
+import {JB_WIRE, RB_POS} from './fusebox.js';
 
 const V3 = THREE.Vector3;
 const X = new V3(1, 0, 0);
@@ -55,10 +48,7 @@ export const LIGHT_SPEC = {
     ['HAZ-HORN', 15, 'B+', 'B+'],
   ],
   relays: [
-    ['headRelay', '90987-02006', 'R/B No.2'],
-    ['tailRelay', '90987-01003', 'J/B No.1 B'],
-    ['hornRelay', '90987-01003', 'J/B No.1 C'],
-    ['flasher', '81980-12070', 'pano / dash'],
+          ['flasher', '81980-12070', 'pano / dash'],
   ],
   flashHold: 0.7, // s a press of SELEKTÖR holds the high beams (the real lever springs back when let go)
 };
@@ -70,12 +60,10 @@ export const LIGHT_PARTS = [
   ['turnSwitch', 'Sinyal şalteri: kombine şalter gövdesindeki kontaklar (B-3 flaşör · B-8 sağ · B-9 sol) ve kendiliğinden iptal kamı', 'Turn signal switch: the contacts in the combination switch body (B-3 flasher · B-8 right · B-9 left) & the self-cancel cam'],
   ['switchLead', 'Şalter kablosu: kombine şalterin A (9 uç) ve B (13 uç) soketlerinden pano (cowl) tesisatıyla bağlantı bloğu No.1\'e', "Switch lead: the combination switch's A (9-pin) & B (13-pin) connectors to junction block No.1 by the cowl wire"],
   ['hazardSwitch', 'Dörtlü flaşör şalteri (84332-89115, 10 uç) panonun üst ortasında, orta menfezlerin yanında; kapalıyken TURN sigortasını, açıkken HAZ-HORN sigortasını flaşöre verir', 'Hazard warning switch (84332-89115, 10-pin) at the top centre of the dash by the centre vents; feeds the flasher from TURN when off, from HAZ-HORN when on'],
-  ['flasher', 'Sinyal flaşörü (81980-12070; uçları B · L · E; 60–120 devir/dk) ve soketi, panonun arkasında (yeri doğrulanmadı: burada bağlantı bloğunun yanında)', 'Turn signal flasher (81980-12070; terminals B · L · E; 60–120 c/min) & its connector behind the dash (place not verified: here beside the junction block)'],
-  ['lightFuses', 'Bağlantı bloğu No.1 sigortaları (sol diz paneli): TAIL 15 A (3, kuyruk rölesinden), STOP 15 A (6, sürekli), TURN 10 A (9, kontakta)', 'Junction block No.1 fuses (left kick panel): TAIL 15 A (3, from the tail relay), STOP 15 A (6, always hot), TURN 10 A (9, hot in ON)'],
+  ['flasher', 'Sinyal flaşörü (81980-12070; uçları B · L · E; 60–120 devir/dk) ve soketi, kolonun sol altında, bağlantı bloğunun üstünde (yeri doğrulanmadı; T100 servis kitabı)', 'Turn signal flasher (81980-12070; terminals B · L · E; 60–120 c/min) & its connector below and left of the column, above the junction block (place not verified; T100 manual)'],
   ['tailRelay', 'Kuyruk lambası kontrol rölesi (90987-01003, 3 uç), bağlantı bloğu No.1 B yuvası; bobinini far anahtarı topraklar, kontağı GEN eriyen bağlantısını TAIL sigortasına verir', 'Taillight control relay (90987-01003, 3-pin), junction block No.1 slot B; the light switch grounds its coil, its contact feeds the TAIL fuse from the GEN fusible link'],
   ['cabGround', 'Kabin topraklaması IE (G200): sol diz paneli cıvatası; kombine şalter, gösterge, flaşör ve bağlantı bloğu buraya döner', 'Cab ground IE (G200): the left kick panel bolt; the combination switch, meter, flasher & junction block return here'],
   ['headRelay', 'Far kontrol rölesi (90987-02006, 4 uç), röle bloğu No.2 (motor bölmesi sağ ön, akünün yanı); MAIN eriyen bağlantısından beslenir, bobinini anahtar FAR ve selektörde topraklar; kısa/uzun rölesi yok', 'Headlight control relay (90987-02006, 4-pin), relay block No.2 (engine room right front by the battery); fed by the MAIN fusible link, its coil grounded by the switch at HEAD & FLASH; no dimmer relay'],
-  ['headFuses', 'Röle bloğu No.2 sigortaları: HEAD LH 10 A (6), HEAD RH 10 A (5) rölenin çıkışında; HAZ-HORN 15 A (3) sürekli', 'Relay block No.2 fuses: HEAD LH 10 A (6), HEAD RH 10 A (5) downstream of the relay; HAZ-HORN 15 A (3) always hot'],
   ['frontHarness', 'Motor bölmesi ana tesisatının (82111-89169) lamba kolu: röle bloğu No.2\'den sağ çamurluk boyunca öne, radyatör desteği üstünden sola, sol çamurluk boyunca geçiş lastiğine; far, park, sinyal ve tekrarlayıcı soketleri', "Engine room main wire's (82111-89169) lamp branch: from relay block No.2 forward along the right apron, across the radiator support to the left, along the left apron to the cowl grommet; headlamp, clearance, turn & repeater connectors"],
   ['frontGround', 'Ön topraklamalar: EB sol çamurluk iç sacı (sol park ve sinyal, yıkayıcı); sağ taraf modelin çözümü (EWD sağ diz panelini gösterir)', 'Front grounds: EB on the left apron (left clearance & turn, washer); the right one is the model\'s solution (the EWD shows the right kick panel)'],
   ['headlampL', 'Sol far (81150-89157): H4 halojen dikdörtgen ünite, reflektör, ampul (60/55 W) ve soketi; ihracat DLX/STD için 45/40 W kapalı ünite (90981-04008) kataloglanmış', 'Left headlamp (81150-89157): H4 halogen rectangular unit, reflector, bulb (60/55 W) & socket; a 45/40 W sealed unit (90981-04008) is catalogued for the export DLX/STD'],
@@ -93,27 +81,10 @@ export const LIGHT_PARTS = [
   ['rearGround', 'Arka topraklama: sol şasi kirişi arka ucu cıvatası (arka lambalar, plaka lambaları); yeri doğrulanmadı', 'Rear ground: bolt at the left frame rail\'s rear end (rear lamps, licence lamps); place not verified'],
   ['hornContact', 'Korna kontak plakası (84312-12040): kombine şalter gövdesindeki yaylı pim, simidin arkasındaki kontak plakasına (45105) sürter; pede basınca korna rölesinin bobinini topraklar', "Horn contact plate (84312-12040): the sprung pin in the combination switch body riding on the contact plate (45105) at the wheel's back; pressing the pad grounds the horn relay coil"],
   ['hornRelay', 'Korna rölesi H8 (90987-01003), bağlantı bloğu No.1 C yuvası: 2 besleme HAZ-HORN 15 A (L-W), 1 bobin → korna şalteri (G-R), 3 kontak → kornalar (O)', 'Horn relay H8 (90987-01003), junction block No.1 slot C: 2 feed HAZ-HORN 15 A (L-W), 1 coil → horn switch (G-R), 3 contact → horns (O)'],
-  ['hornWire', 'Korna kabloları: HAZ-HORN sigortasından L-W ile EB1 soketinden bağlantı bloğuna; röle çıkışı O: pano tesisatıyla sağ kornaya, IB3 soketinden motor bölmesi tesisatıyla sol kornaya', 'Horn wires: L-W from the HAZ-HORN fuse through connector EB1 to the junction block; the relay output O by the cowl wire to the right horn, through connector IB3 and the engine room main wire to the left horn'],
-  ['hornLo', 'Kalın sesli korna H4 (86520-89108 → -89112, tek cıvatalı tırnak), radyatör desteğinde ızgaranın arkasında; fabrika donanımının tek kornası (köşesi doğrulanmadı)', 'Low-pitched horn H4 (86520-89108 → -89112, one-bolt tab) on the radiator support behind the grille; the factory fit\'s only horn (which corner not verified)'],
-  ['hornHi', 'İnce sesli korna H5 (86510, sağ): Japon EPC\'de LN106 için yok, ihracat listesi özetinde var; çift kornalı donanım doğrulanmadı (?)', 'High-pitched horn H5 (86510, right): absent for the LN106 in the Japan EPC, listed in an export catalogue summary; the twin-horn fit is not verified (?)'],
+  ['hornWire', 'Korna kabloları: HAZ-HORN sigortasından L-W ile EB1 soketinden bağlantı bloğuna; röle çıkışı O ile IB3 soketinden motor bölmesi tesisatına, sol çamurluk boyunca kornaya', 'Horn wires: L-W from the HAZ-HORN fuse through connector EB1 to the junction block; the relay output O through connector IB3 into the engine room main wire and along the left fender to the horn'],
+  ['hornLo', 'Korna (kalın sesli, 86520-89108 → -89112, tek cıvatalı tırnak), radyatör desteğinde ızgaranın arkasında; fabrika donanımında tek korna (köşesi doğrulanmadı)', 'Horn (low-pitched, 86520-89108 → -89112, one-bolt tab) on the radiator support behind the grille; the factory fit has one horn (which corner not verified)'],
   ['hornGround', 'Korna toprağı: tek kablolu kornanın gövdesi tırnak cıvatasıyla (90119-08125 → -08718) radyatör desteğine; ayrı toprak kablosu yok', 'Horn ground: the one-wire horn\'s body through its tab bolt (90119-08125 → -08718) to the radiator support; no ground wire of its own'],
 ];
-
-// every electrical part of the truck, by full key, for the TESİSAT view: the engine's battery, cables, charging, starting
-// and glow parts and its senders; the whole dash module; the wiper's electrics; the stop lamp switch; this module
-const pick = (pre, list, keys) => list.filter(([k]) => keys.includes(k)).map(([k, tr, en]) => [pre + k, tr, en]);
-export const WIRING_PARTS = [
-  ...pick('e:', ENGINE_PARTS, ['battery', 'battCables', 'fuseBox', 'altWire', 'glowWire', 'sensorWires', 'tempSender', 'oilSwitch', 'fuelCutSolenoid', 'glowPlugs', 'altPulley', 'altFan', 'altFrontFrame', 'altRotor', 'altStator', 'altRearFrame', 'altRectifier', 'altBrushes', 'altBrushCover', 'altBracket', 'stPinion', 'stClutch', 'stIdleGear', 'stDriveHousing', 'stArmature', 'stYoke', 'stBrushes', 'stEndCover', 'stMagnetSwitch']),
-  ...pick('d:', DASH_PARTS, DASH_PARTS.map(([k]) => k)),
-  ...pick('s:', STEERING_PARTS, ['pad']),
-  ...pick('k:', PEDAL_PARTS, ['stopSwitch', 'brakeReservoir']),
-  ...pick('y:', FLUID_PARTS, ['fuelSender', 'filterDrain']),
-  ...pick('g:', GEARBOX_PARTS, ['backupSwitch']),
-  ...pick('t:', TRANSFER_PARTS, ['fwSwitch']),
-  ...pick('v:', WIPER_PARTS, ['stalk', 'combSwitch', 'switchLead', 'wiperFuse', 'motorWire', 'motor', 'ground', 'washerTank', 'washerWire']),
-  ...LIGHT_PARTS.map(([k, tr, en]) => ['a:' + k, tr, en]),
-];
-export const WIRING_KEYS = new Set(WIRING_PARTS.map(([k]) => k));
 
 /**
  * Build the lighting module. M: the shared materials, add(parent, geo, mat, cast): the stage's mesh helper, aoSkip: the
@@ -200,9 +171,9 @@ export function buildLights({M, add, aoSkip, L}) {
   const U = F.clone().sub(W).normalize();
   const along = (s) => W.clone().addScaledVector(U, s);
   const theta = Math.atan2(-U.y, U.z); // the column's pitch about x
-  const J = new V3(-0.56, 1.19, 0.72); // junction block No.1 behind the cluster (dash.js draws its body)
+  const J = new V3(...JB_WIRE); // junction block No.1's connectors at the left kick panel (fusebox.js draws the block)
   const G = new V3(-0.58, 1.12, 0.95); // the cowl grommet (dash.js)
-  const RB = new V3(0.6, 0.975, 1.615); // relay block No.2 on the right apron behind the battery (engine.js's fuseBox)
+  const RB = new V3(...RB_POS); // relay block No.2 on the right apron behind the battery (engine.js's body, fusebox.js's fuses and relays)
   const STOP0 = [-0.37, 1.148, 0.932]; // the stop lamp switch's wire tab on the pedal bracket (pedals.js / dash.js)
   const KG = [-0.74, 0.82, 0.82]; // the cab ground bolt IE (G200) at the left kick panel
   // the lamps: the headlamps in the front panel (the ghost's bonnet face at z 2.12), the clearance lamps outboard of
@@ -238,20 +209,20 @@ export function buildLights({M, add, aoSkip, L}) {
   // across the front panel's top to the left, back along the left apron to the cowl grommet; the junction to the
   // grommet inside the cowl; the main wire's branch along the firewall to the relay block (dash.js draws it); the
   // frame wire down the left kick panel and sill and along the left rail; the lamp and ground leads
-  const JG = [J.toArray(), [-0.57, 1.17, 0.8], [-0.58, 1.14, 0.9], G.toArray()];
+  const JG = [J.toArray(), [-0.69, 1.1, 0.86], [-0.63, 1.115, 0.92], G.toArray()];
   const FRONT_L = [G.toArray(), [-0.62, 1.1, 1.0], [-0.69, 1.05, 1.3], [-0.715, 1.0, 1.6], [-0.715, 0.965, 1.88], [-0.66, 0.9, 2.0], HL_C];
   const FRONT_X = [HL_C, [-0.45, 0.99, 2.03], [0, 1.01, 2.03], [0.45, 0.99, 2.03], HR_C];
-  const RELAY_FEED = [[RB.x, RB.y, RB.z - 0.07], [0.7, 0.99, 1.6], [0.715, 0.965, 1.88], [0.66, 0.9, 2.0], HR_C];
-  const COWL_X = [[RB.x, RB.y + 0.03, RB.z], [0.6, 1.02, 1.3], [0.5, 1.08, 1.0], [0.2, 1.115, 0.97], [-0.3, 1.13, 0.98], G.toArray()];
-  const FL_FEED = [[0.56, 1.0, 1.72], [0.58, 1.02, 1.66], [RB.x, RB.y + 0.03, RB.z]]; // the fusible links at the battery to the block
+  const RELAY_FEED = [[RB.x + 0.02, RB.y, RB.z - 0.07], [0.7, 0.98, 1.42], [0.715, 0.97, 1.65], [0.715, 0.965, 1.88], [0.66, 0.9, 2.0], HR_C];
+  const COWL_X = [[RB.x, RB.y + 0.02, RB.z], [0.62, 1.02, 1.25], [0.5, 1.08, 1.0], [0.2, 1.115, 0.97], [-0.3, 1.13, 0.98], G.toArray()];
+  const FL_FEED = [[0.56, 1.0, 1.58], [0.58, 1.0, 1.54], [RB.x, RB.y + 0.02, RB.z]]; // the fusible links at the battery to the block
   const CLR_LW = [HL_C, [-0.7, 0.87, 2.03], CL_C];
   const CLR_RW = [HR_C, [0.7, 0.87, 2.03], CR_C];
   const TURN_LW = [HL_C, [-0.66, 0.84, 2.06], [-0.63, 0.62, 2.14], TL_C];
   const TURN_RW = [HR_C, [0.66, 0.84, 2.06], [0.63, 0.62, 2.14], TR_C];
   const SIDE_LW = [[-0.715, 0.965, 1.88], [-0.78, 0.955, 1.7], SL_C];
   const SIDE_RW = [[0.715, 0.965, 1.88], [0.78, 0.955, 1.7], SR_C];
-  const KG_W = [J.toArray(), [-0.62, 1.1, 0.74], [-0.7, 0.95, 0.78], KG];
-  const REAR = [J.toArray(), [-0.6, 1.11, 0.74], [-0.7, 0.95, 0.78], [-0.75, 0.72, 0.78], [-0.77, 0.6, 0.6], [-0.77, 0.585, 0.0], [-0.77, 0.585, -0.75], [-0.6, 0.6, -0.85], [-0.435, 0.675, -0.92], [-0.435, 0.675, -1.3], [-0.435, 0.675, -1.8], [-0.435, 0.675, -2.3], [-0.5, 0.74, -2.4], [-0.66, 0.88, -2.44], RL_C];
+  const KG_W = [J.toArray(), [-0.728, 1.0, 0.81], [-0.74, 0.88, 0.82], KG];
+  const REAR = [J.toArray(), [-0.73, 1.0, 0.78], [-0.75, 0.72, 0.78], [-0.77, 0.6, 0.6], [-0.77, 0.585, 0.0], [-0.77, 0.585, -0.75], [-0.6, 0.6, -0.85], [-0.435, 0.675, -0.92], [-0.435, 0.675, -1.3], [-0.435, 0.675, -1.8], [-0.435, 0.675, -2.3], [-0.5, 0.74, -2.4], [-0.66, 0.88, -2.44], RL_C];
   const REAR_X = [[-0.435, 0.675, -2.3], [-0.3, 0.68, -2.4], [0.3, 0.68, -2.4], [0.435, 0.675, -2.3], [0.5, 0.74, -2.4], [0.66, 0.88, -2.44], RR_C];
   const LIC_W = [[-0.3, 0.68, -2.4], [-0.2, 1.0, -2.46], LIC_C];
   const GND_CL = [CL_C, [-0.73, 0.93, 2.0], FG_L];
@@ -262,7 +233,7 @@ export function buildLights({M, add, aoSkip, L}) {
   const GND_RR = [RR_C, [0.6, 0.8, -2.42], [0, 0.69, -2.38], RG];
   const GND_LIC = [LIC_C, [-0.15, 1.0, -2.45], [-0.4, 0.72, -2.38], RG];
   // the stop lamp switch's lead (dash.js draws the switch wires to the junction; the trace runs it as the STOP circuit)
-  const STOP_W = [J.toArray(), [-0.5, 1.17, 0.78], [-0.42, 1.16, 0.88], STOP0];
+  const STOP_W = [J.toArray(), [-0.62, 1.1, 0.86], [-0.46, 1.13, 0.9], STOP0];
 
   // ============================================================ the stalk, the switches and their lead
   const SB = along(0.09).add(new V3(-0.03, 0.032, 0)); // the stalk's root, left of the column's upper cover
@@ -303,7 +274,7 @@ export function buildLights({M, add, aoSkip, L}) {
     b.rotation.x = theta;
     place(add(ts, new THREE.SphereGeometry(0.004, 10, 8), M.steelDark), ...along(0.072).add(new V3(-0.022, 0.012, 0)).toArray()); // the detent ball
   }
-  const SW_LEAD = [along(0.13).add(new V3(-0.036, 0.018, 0)).toArray(), along(0.2).add(new V3(-0.04, 0.03, 0)).toArray(), [-0.52, 1.06, 0.62], [-0.555, 1.16, 0.69], J.toArray()];
+  const SW_LEAD = [along(0.13).add(new V3(-0.036, 0.018, 0)).toArray(), along(0.2).add(new V3(-0.04, 0.03, 0)).toArray(), [-0.52, 1.06, 0.62], [-0.6, 1.04, 0.7], [-0.67, 1.06, 0.76], J.toArray()];
   {
     const sl = part('switchLead', root, [-0.1, 0.25, 0], [-0.52, 1.1, 0.62]);
     tube(sl, SW_LEAD, 0.0045);
@@ -311,7 +282,7 @@ export function buildLights({M, add, aoSkip, L}) {
   }
   // the hazard switch: a red-capped push button at the top centre of the dash by the centre vents, its lead behind
   const HZ = [-0.06, 1.17, 0.69];
-  const HZ_W = [[HZ[0], HZ[1] - 0.012, HZ[2] + 0.02], [-0.25, 1.19, 0.74], [-0.45, 1.2, 0.75], J.toArray()];
+  const HZ_W = [[HZ[0], HZ[1] - 0.012, HZ[2] + 0.02], [-0.25, 1.19, 0.74], [-0.45, 1.2, 0.75], [-0.6, 1.15, 0.78], [-0.68, 1.1, 0.8], J.toArray()];
   {
     const hz = part('hazardSwitch', root, [0.0, 0.2, -0.15], HZ);
     cz(hz, 0.009, 0.012, M.gbPlastic, HZ[0], HZ[1], HZ[2] + 0.014); // the bezel
@@ -320,31 +291,16 @@ export function buildLights({M, add, aoSkip, L}) {
     box(hz, 0.02, 0.016, 0.03, M.enBatt, HZ[0], HZ[1] - 0.002, HZ[2] - 0.018); // the switch body behind the panel
     tube(hz, HZ_W, 0.003);
   }
-  // the flasher: a small can plugged into its connector beside the junction block (the real bracket was not found)
-  const FLR = [-0.615, 1.165, 0.745];
-  const FLR_W = [[FLR[0], FLR[1] - 0.012, FLR[2]], [-0.59, 1.17, 0.735], J.toArray()];
+  // the flasher: a small can plugged into its connector below and left of the column, above the junction block (the T100
+  // FSM's wording; the LN106's bracket was not found)
+  const FLR = [-0.6, 1.0, 0.78];
+  const FLR_W = [[FLR[0], FLR[1] - 0.012, FLR[2]], [-0.63, 1.0, 0.79], [-0.69, 1.05, 0.8], J.toArray()];
   {
     const fl = part('flasher', root, [-0.15, 0.15, 0.1], FLR);
     cy(fl, 0.013, 0.028, M.ltRelay, ...FLR, 20);
     box(fl, 0.022, 0.008, 0.016, M.enBatt, FLR[0], FLR[1] - 0.018, FLR[2]); // the connector
     for (const dx of [-0.006, 0, 0.006]) place(add(fl, new THREE.CylinderGeometry(0.0012, 0.0012, 0.006, 6), M.brass), FLR[0] + dx, FLR[1] - 0.016, FLR[2]); // B · L · E
     tube(fl, FLR_W, 0.0035);
-  }
-  // the lighting fuses in junction block No.1's row (the wiper's 20 A sits to their right, wiper.js)
-  const FUSE_MAT = {10: M.ltFuse10, 15: M.ltFuse15, 7.5: M.ltFuse7};
-  {
-    const lf = part('lightFuses', root, [0, 0.22, 0.1], [J.x - 0.014, J.y + 0.017, J.z + 0.006]);
-    LIGHT_SPEC.fusesJB.forEach(([name, a], i) => {
-      const m = box(lf, 0.005, 0.012, 0.005, FUSE_MAT[a] || M.ltFuse10, J.x - 0.02 + i * 0.006, J.y + 0.017, J.z + 0.006);
-      m.userData.fuse = name;
-    });
-  }
-  // the taillight control relay: a 3-pin can plugged into the junction block's lower face (slot B)
-  const TRL = [J.x - 0.008, J.y - 0.024, J.z];
-  {
-    const tr = part('tailRelay', root, [0, -0.2, 0.12], TRL);
-    box(tr, 0.018, 0.02, 0.018, M.ltRelay, ...TRL);
-    for (const dx of [-0.005, 0, 0.005]) place(add(tr, new THREE.CylinderGeometry(0.001, 0.001, 0.008, 6), M.brass), TRL[0] + dx, TRL[1] + 0.013, TRL[2]); // 1 · 2 · 3
   }
   // the cab ground: the bolt at the left kick panel and the W-B wires that return to it
   {
@@ -353,23 +309,6 @@ export function buildLights({M, add, aoSkip, L}) {
     box(kg, 0.02, 0.003, 0.014, M.brass, KG[0], KG[1] - 0.004, KG[2]); // the eyelet
     tube(kg, KG_W, 0.0035);
   }
-  // the headlight control relay: a cube plugged into relay block No.2's rear face
-  const HR = [RB.x, RB.y, RB.z - 0.062];
-  {
-    const hr = part('headRelay', root, [0.2, 0.25, -0.1], HR);
-    box(hr, 0.026, 0.028, 0.026, M.ltRelay, ...HR);
-    box(hr, 0.028, 0.006, 0.028, M.enBatt, HR[0], HR[1] - 0.017, HR[2]); // the socket
-    tube(hr, [[RB.x, RB.y - 0.02, RB.z - 0.045], [RB.x, RB.y - 0.012, RB.z - 0.07]], 0.004); // the short lead into the block
-  }
-  // the HEAD LH · HEAD RH · HAZ-HORN fuses standing in the relay block's lid
-  {
-    const hf = part('headFuses', root, [0.2, 0.3, 0], [RB.x, RB.y + 0.04, RB.z - 0.02]);
-    LIGHT_SPEC.fusesRB.forEach(([name, a], i) => {
-      const m = box(hf, 0.006, 0.012, 0.006, FUSE_MAT[a] || M.ltFuse10, RB.x - 0.014 + i * 0.014, RB.y + 0.041, RB.z - 0.025);
-      m.userData.fuse = name;
-    });
-  }
-
   // ============================================================ the front: harness, grounds, headlamps, clearance, turn lamps, repeaters
   {
     const fh = part('frontHarness', root, [0, 0.3, 0.15], [-0.4, 1.0, 1.8]);
@@ -499,26 +438,15 @@ export function buildLights({M, add, aoSkip, L}) {
     bar(hc, along(0.066).add(new V3(-0.02, 0.012, 0)).toArray(), along(0.047).add(new V3(-0.02, 0.012, 0)).toArray(), 0.0025, M.brass, 8); // the sprung pin in the switch body (84312)
     tube(hc, HC_W, 0.0025);
   }
-  const HRL = [J.x + 0.014, J.y - 0.024, J.z]; // the horn relay beside the tail relay under the block (slot C)
-  {
-    const hr = part('hornRelay', root, [0.06, -0.2, 0.12], HRL);
-    box(hr, 0.018, 0.02, 0.018, M.ltRelay, ...HRL);
-    for (const dx of [-0.005, 0, 0.005]) place(add(hr, new THREE.CylinderGeometry(0.001, 0.001, 0.008, 6), M.brass), HRL[0] + dx, HRL[1] + 0.013, HRL[2]); // 1 · 2 · 3
-  }
   const HN = {y: 0.74, z: 2.0}; // the horns on the radiator support's front face behind the grille
   const HNL = [-0.3, HN.y, HN.z];
-  const HNR = [0.3, HN.y, HN.z];
   const HNL_C = [-0.3, HN.y + 0.02, HN.z - 0.03];
-  const HNR_C = [0.3, HN.y + 0.02, HN.z - 0.03];
   const HORN_LW = [HL_C, [-0.45, 0.99, 2.03], [-0.36, 0.9, 2.0], HNL_C];
-  const HORN_RW = [[RB.x, RB.y + 0.03, RB.z], [0.7, 0.99, 1.6], [0.715, 0.965, 1.88], [0.62, 0.9, 2.0], [0.45, 0.85, 2.02], [0.36, 0.8, 2.0], HNR_C]; // the cowl wire's branch (splice I19) down the right fender
   const HB_L = [-0.3, HN.y + 0.045, HN.z - 0.035]; // the bracket bolts into the support
-  const HB_R = [0.3, HN.y + 0.045, HN.z - 0.035];
   {
     const hw = part('hornWire', root, [0, 0.35, 0.1], [-0.3, 0.95, 2.0]);
     tube(hw, HORN_LW, 0.003);
-    tube(hw, HORN_RW.slice(2), 0.003);
-    for (const c of [HNL_C, HNR_C]) box(hw, 0.012, 0.01, 0.01, M.enBatt, ...c); // the horn connectors
+    box(hw, 0.012, 0.01, 0.01, M.enBatt, ...HNL_C); // the horn's single-cavity connector
   }
   const hornWaves = [];
   const waveMat = new THREE.MeshBasicMaterial({color: '#ffd23f', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});
@@ -539,14 +467,11 @@ export function buildLights({M, add, aoSkip, L}) {
     }
   };
   horn('hornLo', -1, HNL, HB_L);
-  horn('hornHi', 1, HNR, HB_R);
   const GND_HL = [HNL_C, [-0.3, HN.y + 0.035, HN.z - 0.04], HB_L];
-  const GND_HR = [HNR_C, [0.3, HN.y + 0.035, HN.z - 0.04], HB_R];
   {
     const hg = part('hornGround', root, [0, 0.25, 0.15], [0, HN.y + 0.05, HN.z - 0.04]);
-    for (const b of [HB_L, HB_R]) box(hg, 0.016, 0.003, 0.012, M.brass, b[0], b[1] - 0.004, b[2]); // the eyelets under the bracket bolts
+    box(hg, 0.016, 0.003, 0.012, M.brass, HB_L[0], HB_L[1] - 0.004, HB_L[2]); // the tab's foot under the bolt: the horn's ground
     tube(hg, GND_HL, 0.002);
-    tube(hg, GND_HR, 0.002);
   }
 
   for (const p of parts) {
@@ -604,9 +529,7 @@ export function buildLights({M, add, aoSkip, L}) {
   trace([...COWL_X, ...rev(JG).slice(1)], {n: 40, r: 0.0035, speed: 0.45}, (s) => (s.horn ? 1 : 0));
   trace([...FEED, ...HC_W.slice(1)], {n: 26, r: 0.0035, speed: 0.4}, (s) => (s.horn ? 1 : 0));
   trace([...JG, ...FRONT_L.slice(1), ...HORN_LW.slice(1)], {n: 70, r: 0.004, speed: 0.45}, (s) => (s.horn ? 1 : 0));
-  trace([...JG, ...rev(COWL_X).slice(1), ...HORN_RW.slice(1)], {n: 70, r: 0.004, speed: 0.45}, (s) => (s.horn ? 1 : 0)); // the relay's O line: the cowl wire back along the firewall and down the right fender
   trace(GND_HL, {n: 4, r: 0.003, speed: 0.3}, (s) => (s.horn ? 1 : 0));
-  trace(GND_HR, {n: 4, r: 0.003, speed: 0.3}, (s) => (s.horn ? 1 : 0));
   // stop: the STOP fuse → the pedal switch → the junction → the frame wire to the rear lamps' stop filaments
   trace(STOP_W, {n: 16, r: 0.0035, speed: 0.4}, (s) => (s.stop ? 1 : 0));
   trace(rev(STOP_W), {n: 16, r: 0.0035, speed: 0.4}, (s) => (s.stop ? 1 : 0));

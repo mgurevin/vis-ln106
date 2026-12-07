@@ -346,7 +346,7 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
 
   // ============================================================ the pump side: pump, pulley and belt, reservoir, fluid, hoses
   const PC = new V3(0.3, 0.72, 1.57); // the pump's centre
-  const RC = new V3(0.56, 0.95, 1.52); // the reservoir's centre
+  const RC = new V3(0.56, 0.95, 1.28); // the reservoir's centre: on the right apron between relay block No.2 and the firewall (the 1995 LN106 LHD photo; probable)
   {
     const pp = part('psPump', root, [0.4, 0.1, 0], [PC.x + 0.06, PC.y, PC.z]);
     place(add(pp, cylZ(0.045, 0.1, 0.045, 32), M.aluDark), PC.x, PC.y, PC.z);
@@ -407,7 +407,7 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     const rt = part('returnLine', root, [0, -0.45, 0.4], [0.0, 0.37, 1.96]);
     const T2 = [RV, [-0.65, 0.7, 1.68], [-0.65, 0.58, 1.79], [-0.6, 0.44, 1.92], [-0.45, 0.37, 1.96], [-0.2, 0.37, 1.96], [0.2, 0.37, 1.96], [PC.x + 0.1, 0.37, 1.94], [PC.x + 0.1, 0.5, 1.8]];
     tube(rt, T2, 0.005, M.steel);
-    const H2 = [T2[T2.length - 1], [0.47, 0.485, 1.78], [0.49, 0.6, 1.7], [0.5, 0.72, 1.63], [0.51, 0.8, 1.6], [RC.x - 0.02, RC.y - 0.1, RC.z + 0.06], [RC.x + 0.02, RC.y - 0.015, RC.z + 0.06]]; // under, then up outboard of the frame rail to the reservoir
+    const H2 = [T2[T2.length - 1], [0.47, 0.485, 1.78], [0.49, 0.6, 1.7], [0.5, 0.72, 1.63], [0.52, 0.78, 1.45], [RC.x - 0.02, RC.y - 0.1, RC.z + 0.06], [RC.x + 0.02, RC.y - 0.015, RC.z + 0.06]]; // under, then up outboard of the frame rail to the reservoir
     tube(rt, H2, 0.009, M.kHose);
     place(add(rt, cylZ(0.0075, 0.014, 0.0075, 6), M.brass), ...RV).rotation.y = Math.PI / 2;
     clamp(rt, T2[T2.length - 1], [0, 1, 0], 0.009);

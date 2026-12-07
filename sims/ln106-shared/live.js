@@ -16,7 +16,8 @@ import {I18N, langFromBrowser, rememberLang, setLang, tx} from './i18n.js';
 import {cascade, cycleAt, GEARS, PLAY, RANGES, rpmOf, RPM_MAX, SHIFT, SPEC, speedOf, START} from './kin.js';
 import {createTruckStage} from './stage.js';
 import {WIPER_MODES} from './wiper.js';
-import {LIGHT_MODES, WIRING_KEYS} from './lights.js';
+import {LIGHT_MODES} from './lights.js';
+import {FUSE_KEYS, WIRING_KEYS} from './electrical.js';
 import {createSchematic, SCHEM_CSS} from './schematic.js';
 
 const W = 1600;
@@ -142,7 +143,8 @@ export function runLive() {
   let camTgt = null; // the camera target the last frame headed to, for the pan and zoom maths
   const cam = {...VIEW_FN.hero(0)};
   let cut = 'solid';
-  const look = {glass: 0, explode: 0, body: 1, fade: 0, wide: 1, wexplode: 0, brake: 0, park: 0, flow: 1, only: 0, mod: Object.fromEntries(Object.keys(MODS).map((k) => [k, 0]))};
+  const look = {glass: 0, explode: 0, body: 1, fade: 0, wide: 1, wexplode: 0, brake: 0, park: 0, flow: 1, only: 0, lid: 0, mod: Object.fromEntries(Object.keys(MODS).map((k) => [k, 0]))};
+  let onlyKeys = WIRING_KEYS; // the set the ghost-fade keeps solid: the TESİSAT view's parts, or the SİGORTA/BLOK views' battery-to-fuses chain
   const ov = {labels: 1, body: 1, frame: 1, isolate: 0, charts: 1, brake: 0, park: 0, flow: 1, schematic: 0};
   let wheel = 'FL'; // the picked wheel end
   let selected = []; // the picked parts, full keys, in the order picked
@@ -1178,7 +1180,10 @@ export function runLive() {
       look.flow += ((ov.flow ? 1 : 0) - look.flow) * k;
       look.body += ((ov.body ? 1 : 0) - look.body) * k;
       look.fade += ((ov.isolate ? 1 : 0) - look.fade) * k;
-      look.only += ((view === 'wiring' ? 1 : 0) - look.only) * k;
+      const onlySet = view === 'wiring' ? WIRING_KEYS : view === 'fuses' || view === 'junction' ? FUSE_KEYS : null;
+      if (onlySet) onlyKeys = onlySet;
+      look.only += ((onlySet ? 1 : 0) - look.only) * k;
+      look.lid += ((view === 'fuses' || view === 'junction' ? 1 : 0) - look.lid) * (1 - Math.exp(-dt / 0.4));
       look.wide += ((CLOSE.has(view) ? 0 : 1) - look.wide) * (1 - Math.exp(-dt / 0.5));
       const solo = ov.isolate ? soloFor(view, wheel) : null;
       pose = {
@@ -1207,8 +1212,9 @@ export function runLive() {
         hubLock: d.hubs === 'LOCK' ? 1 : 0,
         steer: d.steer ?? 0,
         driver: d,
-        only: look.only > 0.01 ? WIRING_KEYS : null, // the TESİSAT view keeps the electrical parts solid, the rest fades
+        only: look.only > 0.01 ? onlyKeys : null, // the TESİSAT view keeps the electrical parts solid, the SİGORTA/BLOK views the battery-to-fuses chain; the rest fades
         onlyK: look.only,
+        lid: look.lid, // relay block No.2's lid and the kick panel trim lift in the fuse views
       };
       if (!solo && look.fade < 0.02) pose.solo = null;
       const rk = Math.max(0, 1 - (T - ring.t) / 0.55);

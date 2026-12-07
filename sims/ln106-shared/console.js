@@ -21,10 +21,11 @@ import {ALT_PARTS, ENGINE_PARTS, STARTER_PARTS} from './engine.js';
 import {EXHAUST_PARTS} from './exhaust.js';
 import {DASH_PARTS} from './dash.js';
 import {WIPER_PARTS, WIPER_MODES, WIPER_TXT} from './wiper.js';
-import {LIGHT_PARTS, WIRING_PARTS, LIGHT_TXT, TURN_TXT, BEAM_TXT} from './lights.js';
+import {LIGHT_PARTS, LIGHT_TXT, TURN_TXT, BEAM_TXT} from './lights.js';
+import {FUSE_PARTS, WIRING_PARTS} from './electrical.js';
 
 export const C = {ink: '#16181b', mute: '#8b8f95', faint: '#c9ccd0', line: '#e1e3e6', panel: 'rgba(248,248,249,.94)', red: '#d6182b', blue: '#3d8fe0', grey: '#9ba0a6', green: '#2fa36b'};
-export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'alternator', 'starter', 'wiper', 'lights', 'wiring'];
+export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'alternator', 'starter', 'wiper', 'lights', 'wiring', 'fuses', 'junction'];
 export const CAM_TXT = {
   hero: ['GENEL', 'HERO'],
   side: ['YAN', 'SIDE'],
@@ -46,14 +47,16 @@ export const CAM_TXT = {
   dash: ['GÖSTERGE', 'DASH'],
   lights: ['IŞIK', 'LIGHTS'],
   wiring: ['TESİSAT', 'WIRING'],
+  fuses: ['SİGORTA', 'FUSES'],
+  junction: ['BLOK', 'J/BLOCK'],
   alternator: ['ALTERNATÖR', 'ALTERNATOR'],
   starter: ['MARŞ', 'STARTER'],
   wiper: ['SİLECEK', 'WIPER'],
 };
 // the views whose parts list replaces the charts: the module's rows, the order hint and the sub-title
-export const LISTS = {lights: LIGHT_PARTS, wiring: WIRING_PARTS, wiper: WIPER_PARTS, engine: ENGINE_PARTS, alternator: ALT_PARTS, starter: STARTER_PARTS, clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front, rearDiff: CARRIER_PARTS, frontDiff: CARRIER_PARTS, pedals: PEDAL_PARTS, steering: STEERING_PARTS, handbrake: HANDBRAKE_PARTS, fluids: FLUID_PARTS, exhaust: EXHAUST_PARTS, dash: DASH_PARTS};
-const LIST_HINT = {lights: ['KOLDAN LAMBAYA', 'STALK TO LAMPS'], wiring: ['AKÜDEN TOPRAĞA', 'BATTERY TO GROUND'], wiper: ['KOLDAN SÜPÜRGEYE', 'LEVER TO BLADES'], engine: ['KARTERDEN FANA', 'PAN TO FAN'], alternator: ['KASNAKTAN FIRÇAYA', 'PULLEY TO BRUSHES'], starter: ['PİNYONDAN KAPAĞA', 'PINION TO END COVER'], clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], pedals: ['DUVARDAN AKSA', 'FIREWALL TO AXLE'], steering: ['SİMİTTEN ROTA', 'WHEEL TO TIE ROD'], handbrake: ['KOLDAN KAMPANAYA', 'LEVER TO DRUMS'], fluids: ['DEPODAN MOTORA', 'TANK TO ENGINE'], exhaust: ['HAVADAN KUYRUĞA', 'INLET TO TAIL PIPE'], dash: ['KONTAKTAN GÖSTERGEYE', 'KEY TO GAUGES'], rearDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS'], frontDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS']};
-const LIST_SUB = {lights: ['H4 · FLAŞÖR 85/DK · STOP · KORNA', 'H4 · FLASHER 85/MIN · STOP · HORN'], wiring: ['12 V · EKSİ ŞASİ · ERİYEN BAĞLANTI', '12 V · NEGATIVE GROUND · FUSIBLE LINK'], wiper: ['2 HIZ · ARALIKLI · 20 A', '2-SPEED · INT · 20 A'], engine: ['3L · 2779 cc · 96×96', '3L · 2779 cc · 96×96'], alternator: ['40 / 55 A · HARİCİ REGÜLATÖR', '40 / 55 A · EXTERNAL REGULATOR'], starter: ['2.0 kW · REDÜKSİYONLU', '2.0 kW · GEAR REDUCTION'], clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9'], pedals: ['FREN · GAZ · DEBRİYAJ', 'BRAKE · THROTTLE · CLUTCH'], steering: ['HİDROLİK · DOLAŞAN BİLYE', 'POWER · RECIRCULATING BALL'], handbrake: ['TEL · EŞİTLEYİCİ', 'CABLE · EQUALIZER'], fluids: ['YAKIT · SOĞUTMA', 'FUEL · COOLANT'], exhaust: ['HAVA · EGZOZ', 'AIR · EXHAUST'], dash: ['KONTAK · MARŞ · MÜŞİRLER', 'IGNITION · STARTER · SENDERS'], rearDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION'], frontDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION']};
+export const LISTS = {lights: LIGHT_PARTS, wiring: WIRING_PARTS, fuses: FUSE_PARTS, junction: FUSE_PARTS, wiper: WIPER_PARTS, engine: ENGINE_PARTS, alternator: ALT_PARTS, starter: STARTER_PARTS, clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front, rearDiff: CARRIER_PARTS, frontDiff: CARRIER_PARTS, pedals: PEDAL_PARTS, steering: STEERING_PARTS, handbrake: HANDBRAKE_PARTS, fluids: FLUID_PARTS, exhaust: EXHAUST_PARTS, dash: DASH_PARTS};
+const LIST_HINT = {lights: ['KOLDAN LAMBAYA', 'STALK TO LAMPS'], wiring: ['AKÜDEN TOPRAĞA', 'BATTERY TO GROUND'], fuses: ['AKÜDEN SİGORTAYA', 'BATTERY TO FUSES'], junction: ['AKÜDEN SİGORTAYA', 'BATTERY TO FUSES'], wiper: ['KOLDAN SÜPÜRGEYE', 'LEVER TO BLADES'], engine: ['KARTERDEN FANA', 'PAN TO FAN'], alternator: ['KASNAKTAN FIRÇAYA', 'PULLEY TO BRUSHES'], starter: ['PİNYONDAN KAPAĞA', 'PINION TO END COVER'], clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], pedals: ['DUVARDAN AKSA', 'FIREWALL TO AXLE'], steering: ['SİMİTTEN ROTA', 'WHEEL TO TIE ROD'], handbrake: ['KOLDAN KAMPANAYA', 'LEVER TO DRUMS'], fluids: ['DEPODAN MOTORA', 'TANK TO ENGINE'], exhaust: ['HAVADAN KUYRUĞA', 'INLET TO TAIL PIPE'], dash: ['KONTAKTAN GÖSTERGEYE', 'KEY TO GAUGES'], rearDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS'], frontDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS']};
+const LIST_SUB = {lights: ['H4 · FLAŞÖR 85/DK · STOP · KORNA', 'H4 · FLASHER 85/MIN · STOP · HORN'], wiring: ['12 V · EKSİ ŞASİ · ERİYEN BAĞLANTI', '12 V · NEGATIVE GROUND · FUSIBLE LINK'], fuses: ['R/B No.2 · 6 SİGORTA · 3 ERİYEN · RÖLE B C', 'R/B No.2 · 6 FUSES · 3 LINKS · RELAYS B C'], junction: ['J/B No.1 · 9 SİGORTA · RÖLE B C · SOL DİZ PANELİ', 'J/B No.1 · 9 FUSES · RELAYS B C · LEFT KICK PANEL'], wiper: ['2 HIZ · ARALIKLI · 20 A', '2-SPEED · INT · 20 A'], engine: ['3L · 2779 cc · 96×96', '3L · 2779 cc · 96×96'], alternator: ['40 / 55 A · HARİCİ REGÜLATÖR', '40 / 55 A · EXTERNAL REGULATOR'], starter: ['2.0 kW · REDÜKSİYONLU', '2.0 kW · GEAR REDUCTION'], clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9'], pedals: ['FREN · GAZ · DEBRİYAJ', 'BRAKE · THROTTLE · CLUTCH'], steering: ['HİDROLİK · DOLAŞAN BİLYE', 'POWER · RECIRCULATING BALL'], handbrake: ['TEL · EŞİTLEYİCİ', 'CABLE · EQUALIZER'], fluids: ['YAKIT · SOĞUTMA', 'FUEL · COOLANT'], exhaust: ['HAVA · EGZOZ', 'AIR · EXHAUST'], dash: ['KONTAK · MARŞ · MÜŞİRLER', 'IGNITION · STARTER · SENDERS'], rearDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION'], frontDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION']};
 export const CUTS = ['solid', 'glass', 'explode'];
 export const CUT_TXT = {solid: ['KATI', 'SOLID'], glass: ['CAM', 'GLASS'], explode: ['PATLATILMIŞ', 'EXPLODED']};
 export const OVERLAYS = ['labels', 'body', 'isolate', 'charts', 'brake', 'park', 'flow', 'schematic'];
@@ -605,6 +608,13 @@ export function createConsole(app) {
           const loads = [lt.head !== 'OFF' ? tx('FAR', 'HEAD') : '', lt.tail ? tx('PARK', 'TAIL') : '', lt.turn !== 'OFF' || lt.hazard ? tx('FLAŞÖR', 'FLASHER') : '', lt.stop ? 'STOP' : '', s.wip && s.wip.running ? tx('SİLECEK', 'WIPER') : '', s.glow > 0.5 ? tx('KIZDIRMA', 'GLOW') : '', s.crank ? tx('MARŞ', 'STARTER') : ''].filter(Boolean);
           const src = s.ign === 'LOCK' ? tx('KONTAK KAPALI', 'KEY OFF') : s.engineOn ? tx('ALTERNATÖR ŞARJDA', 'ALTERNATOR CHARGING') : tx('AKÜDEN', 'ON THE BATTERY');
           partsSub.textContent = `12 V · ${src}${loads.length ? ' · ' + loads.join(' · ') : ''}`;
+        } else if ((listId === 'fuses' || listId === 'junction') && s.fb) {
+          // the blocks' live state: the key's position and how many of the block's fuses and links carry voltage (the yellow dots)
+          const fb = s.fb;
+          const src = s.ign === 'LOCK' ? tx('KONTAK KAPALI', 'KEY OFF') : s.ign === 'ACC' ? 'ACC' : s.ign === 'START' ? tx('MARŞ', 'START') : tx('KONTAK AÇIK', 'KEY ON');
+          const blk = listId === 'fuses' ? ['CHARGE', 'ECD ?', 'HAZ-HORN', 'DOME', 'HEAD RH', 'HEAD LH', 'GEN', 'AM1', 'AM2'] : ['ENGINE', 'IGN', 'TAIL', 'WIPER', 'GAUGE', 'STOP', 'RADIO', 'CIG', 'TURN'];
+          const live = blk.filter((n) => fb.live.includes(n));
+          partsSub.textContent = `${src} · ${live.length}/${blk.length} ${tx('SİGORTA GERİLİMLİ', 'FUSES LIVE')}${listId === 'fuses' ? ` · ${tx('KAPAK KALKIK', 'LID UP')}` : ` · ${tx('KAPLAMA AÇIK', 'TRIM OFF')}`}`;
         } else partsSub.textContent = LISTS[listId] ? tx(...LIST_SUB[listId]) : tx(...(WHEEL_NAME[s.wheel] || ['', '']));
         const parts = s.parts || [];
         for (const k in partRows) {

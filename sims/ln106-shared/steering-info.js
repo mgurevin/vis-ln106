@@ -104,8 +104,8 @@ export const ST_INFO = {
     pn: v('kasnak 44311-22070 · kama 90280-05008 · V kayışı 1605 grubu (okunmadı)', 'pulley 44311-22070 · key 90280-05008 · V-belt group 1605 (not read)'),
   },
   's:psReservoir': {
-    tr: 'Yağ deposu pompadan ayrı, sağ iç çamurluğa lastik takozlarla asılı bir kutudur; kapağının altındaki süzgeç dönen yağı filtreler, kapaktaki çubukla seviye okunur. Emiş hortumuyla pompayı besler, dönüş hattı yağı buraya getirir.',
-    en: 'The reservoir is a separate can hung on the right inner fender in rubber cushions; the strainer under its cap filters the returning fluid and the dipstick in the cap reads the level. It feeds the pump through the suction hose and takes the return line back.',
+    tr: 'Yağ deposu pompadan ayrı, sağ iç çamurluğa lastik takozlarla asılı bir kutudur; kapağının altındaki süzgeç dönen yağı filtreler, kapaktaki çubukla seviye okunur. Emiş hortumuyla pompayı besler, dönüş hattı yağı buraya getirir. Yeri: 1995 LN106 LHD fotoğrafında (Brezilya) akü ile torpido duvarı arasında, sağ çamurlukta yuvarlak beyaz bir depo görünür (muhtemel; fotoğraf küçük); sağdan direksiyonlularda sol çamurluktadır.',
+    en: 'The reservoir is a separate can hung on the right inner fender in rubber cushions; the strainer under its cap filters the returning fluid and the dipstick in the cap reads the level. It feeds the pump through the suction hose and takes the return line back. Place: the 1995 LN106 LHD photo (Brazil) shows a round white reservoir on the right apron between the battery and the firewall (probable; small photo); RHD trucks carry it on the left apron.',
     pn: v('44360-35091 → 44360-35092 · kapak 44305-22040 / 44305-35010', '44360-35091 → 44360-35092 · cap 44305-22040 / 44305-35010'),
   },
   's:psFluid': {

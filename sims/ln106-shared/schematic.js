@@ -69,8 +69,8 @@ export const RELAY_TABLE = [
   [['Far kontrol rölesi 90987-02006', 'Headlight control relay 90987-02006'], ['R/B No.2 B, sağ ön', 'R/B No.2 B, right front']],
   [['Kuyruk lambası rölesi 90987-01003', 'Tail lamp relay 90987-01003'], ['J/B No.1 B, sol diz paneli', 'J/B No.1 B, left kick panel']],
   [['Korna rölesi 90987-01003', 'Horn relay 90987-01003'], ['J/B No.1 C', 'J/B No.1 C']],
-  [['Marş rölesi 28300-54070', 'Starter relay 28300-54070'], ['R/B No.2 D', 'R/B No.2 D']],
-  [['Kızdırma rölesi 28610-54280 / -54300', 'Glow relay 28610-54280 / -54300'], ['Sağ çamurluk, bloğun yanı', 'Right apron by the block']],
+  [['Marş rölesi S41 28300-54070', 'Starter relay S41 28300-54070'], ['Sağ çamurluk, bloğun yanı ?', 'Right apron beside the block ?']],
+  [['Kızdırma rölesi 28610-54370 → -67010 / 28610-54280 ?', 'Glow relay 28610-54370 → -67010 / 28610-54280 ?'], ['Sağ çamurluk, bloğun iç yanı', 'Right apron inboard of the block']],
   [['Yakıt ısıtıcı rölesi 90987-02004', 'Fuel heater relay 90987-02004'], ['R/B No.2', 'R/B No.2']],
   [['Sinyal flaşörü 81980-12070', 'Turn flasher 81980-12070'], ['Pano arkası (yeri ?)', 'Behind the dash (place ?)']],
   [['Aralıklı silecek rölesi', 'Intermittent wiper relay'], ['Silecek şalterinin içinde', 'Inside the wiper switch']],
@@ -162,10 +162,7 @@ export const CIRCUITS = [
   {id: 'horn', src: 'B', span: 1, l: ['KORNA', 'HORN'], items: [
     {t: 'fuse', l: ['HAZ-HORN 15 A\n(R/B No.2 5→6, sürekli)', 'HAZ-HORN 15 A\n(R/B No.2 5→6, always hot)'], w: ['MAIN FL · L-W → EB1-6', 'MAIN FL · L-W → EB1-6'], on: yes},
     {t: 'relay', l: ['Korna rölesi H8 2→3 (J/B No.1 C)\nbobin 1 ← C16-5 korna şalteri ← ped', 'Horn relay H8 2→3 (J/B No.1 C)\ncoil 1 ← C16-5 horn sw ← pad'], w: ['G-R → bobin · O → kornalar', 'G-R → coil · O → horns'], on: (s) => !!s.lt.horn},
-    {par: [
-      [{t: 'load', l: ['Kalın korna H4\n86520 (IB3-11)', 'Low horn H4\n86520 (IB3-11)'], on: (s) => !!s.lt.horn}],
-      [{t: 'load', l: ['İnce korna H5 ?\n(I19, ihracat?)', 'High horn H5 ?\n(I19, export?)'], on: (s) => !!s.lt.horn}],
-    ]},
+    {t: 'load', l: ['Korna H4 86520\n(tek; I19 → IB3-11)', 'Horn H4 86520\n(one; I19 → IB3-11)'], on: (s) => !!s.lt.horn},
   ], gnd: 'EA'},
   {id: 'stop', src: 'B', span: 1, l: ['FREN LAMBASI', 'STOP LAMPS'], items: [
     {t: 'fuse', l: ['STOP 15 A (sürekli)', 'STOP 15 A (always hot)'], w: ['GEN FL', 'GEN FL'], on: yes},

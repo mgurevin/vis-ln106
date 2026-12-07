@@ -135,7 +135,7 @@ export const ENGINE_PARTS = [
   ['oilFilter', 'Yağ filtresi, rakoru ve braketi', 'Oil filter, union & bracket'],
   ['heaterHoses', 'Kalorifer hortumları: kapak arkasından torpido duvarına gidiş ve dönüş, su vanası, lastik geçişler', 'Heater hoses: head rear to the firewall, supply & return, water valve, grommets'],
   ['heaterPipe', 'Kalorifer dönüş borusu (çelik): bloğun sağ yanından su pompası girişine, braketleri', "Heater return pipe (steel): along the block's right side to the water pump inlet, brackets"],
-  ['battery', 'Akü 80D26R (sağ ön köşe), tablası, kelepçesi, kutup kapağı', 'Battery 80D26R (right front corner), tray, clamp, terminal cover'],
+  ['battery', 'Akü 80D26R (sağ çamurluk, yıkayıcı deposunun arkasında), tablası, kelepçesi, kutup kapağı', 'Battery 80D26R (right apron, behind the washer jar), tray, clamp, terminal cover'],
   ['battCables', 'Akü kabloları: artı motor arkasından soldaki marşa, eksi bloğa, şase kablosu', 'Battery cables: positive behind the engine to the starter on the left, negative to the block, earth strap'],
   ['altWire', 'Alternatör B kablosu, harici regülatör (sağ çamurluk) ve sigorta kutusu hattı', 'Alternator B lead, external regulator (right fender) & line to the fuse box'],
   ['glowWire', 'Kızdırma bujisi kablosu: baradan torpido üstü tesisata, kızdırma direnci', 'Glow plug lead: bus bar to the firewall harness, glow resistor'],
@@ -143,7 +143,8 @@ export const ENGINE_PARTS = [
   ['oilSwitch', 'Yağ basınç müşiri: filtre braketinin önünde, basınç düşünce lambayı yakar; kablosu', 'Oil pressure switch ahead of the filter bracket, lights the lamp when the pressure falls; its wire'],
   ['fuelCutSolenoid', 'Yakıt kesme solenoidi: pompanın dağıtıcı başında, kontak kapanınca yakıtı keser; kablosu', "Fuel cut solenoid on the pump's distributor head, cuts the fuel with the key off; its wire"],
   ['sensorWires', 'Motor tesisatı: torpido duvarının üst kenarı boyunca sigorta kutusuna; müşir kablolarını toplar', "Engine harness along the firewall's top edge to the fuse box; gathers the sender wires"],
-  ['fuseBox', 'Sigorta-röle kutusu (sağ çamurluk, akünün arkasında) ve kızdırma rölesi', 'Fuse & relay box (right fender, behind the battery) & glow relay'],
+  ['fuseBox', 'Röle bloğu No.2 gövdesi ve çamurluk braketi (sağ çamurluk, akünün arkasında); sigortaları, eriyen bağlantıları ve röleleri SİGORTA listesinde', 'Relay block No.2 body & apron bracket (right apron, behind the battery); its fuses, links and relays in the FUSES list'],
+  ['glowRelay', 'Kızdırma rölesi (sağ çamurluk, röle bloğunun iç yanında; 28610-54370 → -64110 → -67010 ya da 28610-54280 / -54300 ?) ve braketi', 'Glow relay (right apron inboard of the relay block; 28610-54370 → -64110 → -67010 or 28610-54280 / -54300 ?) & bracket'],
 ];
 const rows = (keys) => keys.map((k) => ENGINE_PARTS.find((r) => r[0] === k));
 /** the ALTERNATÖR view's list: the alternator pulley to brushes, the vacuum pump on its back, its bracket, belt and lead */
@@ -964,7 +965,7 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
       place(hexY(hp, 0.004, 0.004), 0.19, 0.777, z);
     }
     // the battery on the right inner fender's tray at the front corner (photographs: RHD; LHD not verified), its cables
-    const BC = [0.58, 0.905, 1.83];
+    const BC = [0.58, 0.905, 1.69]; // behind the washer jar, ahead of relay block No.2 (the 1995 LN106 LHD and the RHD photos)
     const bt = part('battery', root, [0.4, 0.3, 0.2], [BC[0], BC[1] + 0.1, BC[2]]);
     box(bt, 0.173, 0.2, 0.26, M.enBatt, ...BC); // the case 80D26R: 173 × 225 × 260 mm
     box(bt, 0.165, 0.004, 0.25, M.gbPlastic, BC[0], BC[1] + 0.102, BC[2]); // the lid
@@ -980,22 +981,22 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     box(bt, 0.03, 0.022, 0.03, M.enRed, BC[0] - 0.045, BC[1] + 0.122, BC[2] - 0.1); // the positive terminal's cover
     const bc = part('battCables', root, [0.2, 0.5, -0.1], [0.3, 0.95, 1.1]);
     const T30 = STARTER.T30;
-    const CP = [[0.535, 1.03, 1.735], [0.5, 0.99, 1.64], [0.48, 0.93, 1.42], [0.47, 0.9, 1.1], [0.4, 0.9, 0.99], [0.0, 0.9, 0.985], [-0.2, 0.9, 0.99], [-0.27, 0.78, 0.99], [-0.32, 0.66, 0.92], [-0.29, 0.6, 0.87], [-0.23, 0.55, 0.83], [-0.185, 0.528, 0.818], T30]; // dash.js traces the same route
+    const CP = [[0.535, 1.03, 1.595], [0.5, 0.99, 1.5], [0.48, 0.93, 1.36], [0.47, 0.9, 1.1], [0.4, 0.9, 0.99], [0.0, 0.9, 0.985], [-0.2, 0.9, 0.99], [-0.27, 0.78, 0.99], [-0.32, 0.66, 0.92], [-0.29, 0.6, 0.87], [-0.23, 0.55, 0.83], [-0.185, 0.528, 0.818], T30]; // dash.js traces the same route
     tube(bc, CP, 0.0065, M.enWire, 8); // the positive cable: along the fender, across behind the engine in front of the firewall, down outboard of the clutch release cylinder and over the starter's end cover to the magnet switch's terminal 30
-    box(bc, 0.03, 0.02, 0.03, M.steelDark, 0.535, 1.025, 1.73); // the positive clamp
+    box(bc, 0.03, 0.02, 0.03, M.steelDark, 0.535, 1.025, 1.59); // the positive clamp
     place(add(bc, cylZ(0.009, 0.014, 0.009, 12), M.enRed), T30[0], T30[1], T30[2] - 0.004); // the red boot over the terminal
-    tube(bc, [[0.625, 1.03, 1.735], [0.6, 0.95, 1.8], [0.45, 0.78, 1.8], [0.43, 0.72, 1.64], [0.37, 0.67, 1.5], [0.2, 0.56, 1.47]], 0.0065, M.enWire, 8); // the negative cable over the frame rail, behind the power steering hose and the vacuum hose, to the block's right face under the oil cooler
-    box(bc, 0.03, 0.02, 0.03, M.steelDark, 0.625, 1.025, 1.73); // the negative clamp
+    tube(bc, [[0.625, 1.03, 1.595], [0.6, 0.95, 1.66], [0.45, 0.78, 1.66], [0.43, 0.72, 1.56], [0.37, 0.67, 1.5], [0.2, 0.56, 1.47]], 0.0065, M.enWire, 8); // the negative cable over the frame rail, behind the power steering hose and the vacuum hose, to the block's right face under the oil cooler
+    box(bc, 0.03, 0.02, 0.03, M.steelDark, 0.625, 1.025, 1.59); // the negative clamp
     place(hexX(bc, 0.006, 0.006), 0.155, 0.56, 1.47); // its bolt on the block
-    bar(bc, [0.625, 1.03, 1.735], [0.68, 0.9, 1.75], 0.004, M.enWire, 6); // the earth strap to the fender
-    place(hexX(bc, 0.006, 0.006), 0.683, 0.9, 1.75);
+    bar(bc, [0.625, 1.03, 1.595], [0.68, 0.9, 1.61], 0.004, M.enWire, 6); // the earth strap to the fender
+    place(hexX(bc, 0.006, 0.006), 0.683, 0.9, 1.61);
     // the alternator's B lead to the external regulator on the inner fender (27700A: the regulator is not on the alternator), on to the fuse box
     const aw = part('altWire', root, [0.5, 0.1, 0], [0.5, 0.8, 1.5]);
-    tube(aw, [[0.3, 0.578, 1.6], [0.33, 0.64, 1.58], [0.42, 0.74, 1.54], [0.5, 0.8, 1.5], [0.6, 0.86, 1.44], [0.625, 0.9, 1.4]], 0.0045, M.enWire, 6); // up over the frame rail's top flange
-    box(aw, 0.05, 0.04, 0.09, M.gbPlastic, 0.63, 0.92, 1.38); // the regulator's box
-    box(aw, 0.056, 0.01, 0.096, M.steelDark, 0.63, 0.945, 1.38); // its lid
-    for (const z of [1.345, 1.415]) place(hexX(aw, 0.004, 0.004), 0.657, 0.905, z); // its screws to the fender
-    tube(aw, [[0.64, 0.945, 1.42], [0.66, 0.94, 1.5], [0.655, 0.96, 1.57], [0.63, 0.975, 1.572]], 0.0045, M.enWire, 6); // to the fuse box
+    tube(aw, [[0.3, 0.578, 1.6], [0.33, 0.64, 1.55], [0.42, 0.74, 1.45], [0.5, 0.8, 1.33], [0.6, 0.86, 1.2], [0.625, 0.9, 1.14]], 0.0045, M.enWire, 6); // up over the frame rail's top flange
+    box(aw, 0.05, 0.04, 0.09, M.gbPlastic, 0.63, 0.92, 1.12); // the regulator's box, on the apron behind the power steering reservoir (no photo shows it; the EPC lists it)
+    box(aw, 0.056, 0.01, 0.096, M.steelDark, 0.63, 0.945, 1.12); // its lid
+    for (const z of [1.085, 1.155]) place(hexX(aw, 0.004, 0.004), 0.657, 0.905, z); // its screws to the fender
+    tube(aw, [[0.64, 0.945, 1.16], [0.66, 0.94, 1.25], [0.655, 0.96, 1.38], [0.63, 0.975, 1.405]], 0.0045, M.enWire, 6); // to the relay block
     // the glow lead: bus bar rear end → the glow resistor on the manifold (fitted on some variants) → the harness along the firewall
     const gw = part('glowWire', root, [-0.5, 0.6, 0], [-0.22, 1.0, 1.1]);
     tube(gw, [[-0.178, 0.962, CZ[3] - 0.04], [-0.21, 0.975, 1.13], [-0.235, 0.995, 1.168]], 0.0035, M.enWire, 6);
@@ -1016,14 +1017,19 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     place(add(fc, cylY(0.004, 0.01, 0.004, 8), M.brass), -0.235, 0.875, 1.32); // its terminal
     tube(fc, [[-0.235, 0.88, 1.32], [-0.3, 0.9, 1.25], [-0.33, 1.0, 1.1], [-0.25, 1.05, 1.02], [-0.21, 1.07, 1.03]], 0.003, M.enWire, 6);
     const sw = part('sensorWires', root, [0, 0.7, 0], [0.2, 1.1, 0.975]);
-    tube(sw, [[-0.21, 1.065, 1.0], [-0.1, 1.095, 0.975], [0.2, 1.095, 0.97], [0.45, 1.08, 0.975], [0.6, 1.03, 1.05], [0.66, 0.99, 1.2], [0.66, 0.98, 1.5], [0.645, 0.98, 1.58]], 0.006, M.enWire, 8); // the engine harness
+    tube(sw, [[-0.21, 1.065, 1.0], [-0.1, 1.095, 0.975], [0.2, 1.095, 0.97], [0.45, 1.08, 0.975], [0.6, 1.03, 1.05], [0.66, 0.99, 1.2], [0.66, 0.98, 1.38], [0.645, 0.98, 1.44]], 0.006, M.enWire, 8); // the engine harness
     for (const [x, y] of [[0.0, 1.1], [0.35, 1.09]]) box(sw, 0.014, 0.014, 0.006, M.kFrame, x, y - 0.004, ZW + 0.013); // its clips on the firewall
     // the fuse and relay box on the right inner fender behind the battery, the glow relay beside it
-    const fb = part('fuseBox', root, [0.5, 0.4, 0], [0.6, 1.0, 1.615]);
-    box(fb, 0.09, 0.05, 0.09, M.gbPlastic, 0.6, 0.975, 1.615); // the relay block
-    box(fb, 0.094, 0.01, 0.094, M.enBatt, 0.6, 1.005, 1.615); // its lid
-    box(fb, 0.035, 0.03, 0.04, M.enBatt, 0.545, 0.975, 1.615); // the glow plug relay on its inboard side
-    box(fb, 0.02, 0.05, 0.03, M.kFrame, 0.655, 0.955, 1.615); // the bracket to the fender
+    const fb = part('fuseBox', root, [0.5, 0.4, 0], [0.6, 1.0, 1.465]);
+    box(fb, 0.09, 0.05, 0.13, M.gbPlastic, 0.6, 0.975, 1.465); // the relay block's body (fusebox.js stands its fuses, links and relays on the top and lifts the lid)
+    box(fb, 0.02, 0.05, 0.03, M.kFrame, 0.655, 0.955, 1.465); // the bracket to the fender
+    // the glow plug relay: a separate square relay bolted to the apron inboard of the block (the 1995 LN106 LHD photo shows a large relay there; the 3L forums put it ahead of the starter relay)
+    const gr = part('glowRelay', root, [0.3, 0.4, 0.1], [0.53, 1.0, 1.49]);
+    box(gr, 0.035, 0.03, 0.04, M.enBatt, 0.53, 0.975, 1.49); // the relay
+    box(gr, 0.03, 0.004, 0.05, M.kFrame, 0.53, 0.958, 1.49); // its bracket plate
+    place(hexY(gr, 0.003, 0.004), 0.53, 0.962, 1.517);
+    for (const dx of [-0.009, 0, 0.009]) box(gr, 0.005, 0.004, 0.0015, M.brass, 0.53 + dx, 0.992, 1.49); // the spade terminals on top
+    tube(gr, [[0.545, 0.985, 1.49], [0.556, 0.985, 1.49]], 0.004, M.enWire, 6); // its lead into the block's side
     // the heater's coolant trace: head → valve → (core, off the model) → return → pipe → pump inlet
     flows.add('coolant', [[0.07, 0.94, 1.01], ...HS, [0.41, 0.97, 0.93], ...HR, ...HP.slice(1), [0.11, 0.69, 1.65]], {n: 36, r: 0.0045, speed: 0.07});
   }

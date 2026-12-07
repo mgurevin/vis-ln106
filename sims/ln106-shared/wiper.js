@@ -1,6 +1,6 @@
 // The LN106's windshield wiper and washer, part by part (LHD: the driver on the left, x negative): the wiper lever on the
 // combination switch (the column's right stalk), the switch body under the column covers with its lead down to the
-// junction block, the WIPER 20 A fuse there, the motor wire out through the cowl grommet and along the firewall top to
+// junction block, the WIPER 20 A fuse there (fusebox.js draws it), the motor wire out through the cowl grommet and along the firewall top to
 // the two-speed motor bolted to the passenger-side firewall under the cowl, its earth, the crank arm, the two link rods
 // to the two pivot shafts in the cowl panel, the arms and blades on the glass; the washer jar and pump at the left
 // front (the battery has the right front corner), the pump's wire, the hose to the two cowl nozzles. Frame: the truck's (+x right, +y up, +z forward); the
@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import {ringZ, smoother} from './gearbox.js';
 import {flowSet} from './flow.js';
+import {JB_WIRE} from './fusebox.js';
 
 const V3 = THREE.Vector3;
 const X = new V3(1, 0, 0);
@@ -29,7 +30,6 @@ export const WIPER_PARTS = [
   ['stalk', 'Silecek kolu: kombine şalterin sağ kolu · KAPALI · ARALIKLI · YAVAŞ · HIZLI; kendine çek: yıkayıcı', 'Wiper lever: the combination switch\'s right stalk · OFF · INT · LOW · HIGH; pull toward you: washer'],
   ['combSwitch', 'Silecek-yıkayıcı şalteri (kombine şalter gövdesinde, kolon kapağı içinde) ve içindeki aralıklı silme rölesi', 'Wiper & washer switch (on the combination switch body, inside the column cover) & its built-in intermittent relay'],
   ['switchLead', 'Şalter soketi ve kablosu: kolon boyunca bağlantı bloğuna', 'Switch connector & lead: down the column to the junction block'],
-  ['wiperFuse', 'WIPER 20 A sigortası (bağlantı bloğu No.1\'de; kontak AÇIK ve MARŞ\'ta beslenir, yıkayıcıyı da besler)', 'WIPER 20 A fuse (in junction block No.1; fed with the key at ON and START, feeds the washer too)'],
   ['motorWire', 'Silecek motoru kablosu: bağlantı bloğundan geçiş lastiğiyle motor bölmesine, torpido duvarı üstünden motora', 'Wiper motor wire: junction block, out through the cowl grommet, along the firewall top to the motor'],
   ['motor', 'Silecek motoru: iki hızlı DC motor, sonsuz vidalı redüktör ve park kontağı (torpido duvarı, sağ, kaput arkası altında)', 'Wiper motor: two-speed DC motor, worm reduction gear & park contact (firewall, right, under the cowl)'],
   ['ground', 'Motor topraklaması: gövde cıvatası ve toprak kablosu (torpido duvarı, sağ)', 'Motor earth: body bolt & earth wire (firewall, right)'],
@@ -42,9 +42,9 @@ export const WIPER_PARTS = [
   ['armL', 'Sol (sürücü) silecek kolu, başlık kapağı ve somunu', 'Left (driver\'s) wiper arm, head cap & nut'],
   ['bladeR', 'Sağ süpürge: çerçeve ve lastiği (425 mm)', 'Right wiper blade: frame & rubber (425 mm)'],
   ['bladeL', 'Sol süpürge: çerçeve ve lastiği (425 mm)', 'Left wiper blade: frame & rubber (425 mm)'],
-  ['washerTank', 'Yıkayıcı deposu (jar), kapağı ve pompası (motor bölmesi, sol ön; yeri doğrulanmadı)', 'Washer jar, cap & motor-pump (engine room, left front; place not verified)'],
-  ['washerWire', 'Yıkayıcı pompası kablosu: şalterin W ucundan motor bölmesi tesisatıyla pompaya', 'Washer pump wire: from the switch\'s W terminal with the engine room wire to the pump'],
-  ['washerHose', 'Yıkayıcı hortumları ve T bağlantısı: pompadan kaput arkası memelerine', 'Washer hoses & 3-way joint: pump to the cowl nozzles'],
+  ['washerTank', 'Yıkayıcı deposu (jar), kapağı ve pompası (motor bölmesi sağ ön köşe, akünün önünde; 1995 LN106 LHD fotoğrafı)', 'Washer jar, cap & motor-pump (engine room right front corner, ahead of the battery; 1995 LN106 LHD photo)'],
+  ['washerWire', 'Yıkayıcı pompası kablosu: şalterin W ucundan geçiş lastiği, torpido duvarı ve sağ çamurluk boyunca pompaya', 'Washer pump wire: from the switch\'s W terminal through the grommet, along the firewall and the right apron to the pump'],
+  ['washerHose', 'Yıkayıcı hortumları ve T bağlantısı: pompadan sağ çamurluk boyunca kaput arkası memelerine', 'Washer hoses & 3-way joint: pump along the right apron to the cowl nozzles'],
   ['nozzles', 'Yıkayıcı memeleri (2, kaput arkası panelde)', 'Washer nozzles (2, on the cowl panel)'],
 ];
 export const WIPER_MODES = ['OFF', 'INT', 'LO', 'HI'];
@@ -140,7 +140,7 @@ export function buildWiper({M, add, aoSkip, L}) {
   const U = F.clone().sub(W).normalize();
   const along = (s) => W.clone().addScaledVector(U, s);
   const theta = Math.atan2(-U.y, U.z); // the column's pitch about x
-  const J = new V3(-0.56, 1.19, 0.72); // the cowl wire's junction block behind the cluster (dash.js)
+  const J = new V3(...JB_WIRE); // junction block No.1's connectors at the left kick panel (fusebox.js)
   const G = new V3(-0.58, 1.12, 0.95); // the cowl grommet (dash.js)
   // the glass frame: origin at the windshield's base line on the centreline (truck.js's cab profile: the cowl at the
   // dash deck's height, the glass up to the roof at z 0.5, y 1.6), u across, v up the glass, n out of it
@@ -213,18 +213,15 @@ export function buildWiper({M, add, aoSkip, L}) {
     const cn = box(sl, 0.02, 0.012, 0.016, M.gbPlastic, 0, 0, 0);
     cn.position.copy(SC);
     cn.rotation.x = theta;
-    SW_LEAD = [SC.toArray(), along(0.2).add(new V3(-0.02, 0.05, 0)).toArray(), [-0.5, 1.08, 0.63], [-0.545, 1.165, 0.7], J.toArray()]; // the lead down the column's upper left to the block
+    SW_LEAD = [SC.toArray(), along(0.2).add(new V3(-0.02, 0.05, 0)).toArray(), [-0.5, 1.08, 0.63], [-0.6, 1.05, 0.7], [-0.67, 1.065, 0.76], J.toArray()]; // the lead down the column's upper left to the block
     tube(sl, SW_LEAD, 0.0045);
   }
 
   // ============================================================ the fuse at the junction block, the motor wire, the earth
-  const MW = [J.toArray(), [-0.565, 1.19, 0.78], [-0.575, 1.16, 0.86], [-0.58, 1.126, 0.925], [-0.58, 1.124, 0.953], [-0.57, 1.132, 0.962], [-0.5, 1.122, 0.975], [-0.3, 1.112, 0.978], [-0.21, 1.077, 1.0], [-0.1, 1.107, 0.975], [0.2, 1.107, 0.97], [0.42, 1.1, 0.975], gw(0.47, -0.068, -0.024)]; // to the connector on the gear housing's front
+  const MW = [J.toArray(), [-0.69, 1.095, 0.86], [-0.625, 1.115, 0.925], [-0.58, 1.124, 0.953], [-0.57, 1.132, 0.962], [-0.5, 1.122, 0.975], [-0.3, 1.112, 0.978], [-0.21, 1.077, 1.0], [-0.1, 1.107, 0.975], [0.2, 1.107, 0.97], [0.42, 1.1, 0.975], gw(0.47, -0.068, -0.024)]; // to the connector on the gear housing's front
   const GB = [0.56, 1.04, 0.955]; // the earth bolt on the firewall
   const GND = [gw(0.52, -0.138, -0.03), [0.55, 1.045, 0.99], [GB[0], GB[1], GB[2] + 0.004]];
   {
-    const fu = part('wiperFuse', root, [-0.1, 0.3, 0.1], [J.x + 0.012, J.y + 0.02, J.z + 0.006]);
-    box(fu, 0.012, 0.012, 0.005, M.wpFuse, J.x + 0.012, J.y + 0.017, J.z + 0.006); // the 20 A blade fuse standing in the block's top
-    box(fu, 0.01, 0.004, 0.0015, M.steel, J.x + 0.012, J.y + 0.0105, J.z + 0.006);
     const mw = part('motorWire', root, [0, 0.4, 0.1], [0.05, 1.12, 0.975]);
     tube(mw, MW, 0.004);
     for (const [p, dir] of [[[-0.4, 1.127, 0.977], [1, 0.05, -0.1]], [[0.05, 1.107, 0.972], [1, 0, 0]], [[0.33, 1.1, 0.973], [1, -0.1, 0]]]) ringAt(mw, p, dir, 0.005, 0.005, 0.0025, M.kFrame); // clips to the harness
@@ -302,25 +299,25 @@ export function buildWiper({M, add, aoSkip, L}) {
   pivot('pivotL', PL, 'L');
 
   // ============================================================ the washer: jar and pump, wire, hoses, nozzles
-  const PUMP = [-0.62, 0.855, 1.967]; // the jar at the left front: the battery has the right front corner (engine.js)
-  const WW = [J.toArray(), [-0.565, 1.2, 0.78], [-0.575, 1.17, 0.86], [-0.58, 1.13, 0.925], [-0.58, 1.128, 0.953], [-0.57, 1.14, 0.962], [-0.61, 1.12, 1.0], [-0.67, 1.06, 1.3], [-0.7, 1.0, 1.6], [-0.69, 0.95, 1.85], [-0.625, 0.885, 1.98]];
-  const HOSE = [[-0.644, 0.85, 1.975], [-0.67, 0.86, 1.97], [-0.705, 0.9, 1.87], [-0.725, 0.95, 1.6], [-0.725, 0.985, 1.3], [-0.71, 1.02, 1.08], [-0.65, 1.09, 1.03], [-0.5, 1.13, 1.02], [0, 1.13, 1.02]];
+  const PUMP = [0.6, 0.855, 1.967]; // the jar at the right front corner ahead of the battery (engine.js), as the 1995 LN106 LHD and the RHD photos show
+  const WW = [J.toArray(), [-0.69, 1.09, 0.86], [-0.625, 1.11, 0.925], [-0.58, 1.12, 0.953], [-0.57, 1.128, 0.962], [-0.3, 1.104, 0.978], [-0.1, 1.099, 0.975], [0.2, 1.099, 0.97], [0.45, 1.084, 0.975], [0.6, 1.034, 1.05], [0.67, 0.994, 1.2], [0.69, 0.955, 1.45], [0.69, 0.945, 1.7], [0.67, 0.91, 1.88], [0.625, 0.885, 1.98]]; // with the cowl wire to the grommet, along the firewall with the main wire, forward along the right apron outboard of the battery
+  const HOSE = [[0.644, 0.85, 1.975], [0.67, 0.86, 1.97], [0.705, 0.9, 1.87], [0.725, 0.95, 1.6], [0.725, 0.985, 1.3], [0.71, 1.02, 1.08], [0.65, 1.09, 1.03], [0.5, 1.13, 1.02], [0, 1.13, 1.02]];
   const TJ = [0, 1.13, 1.02]; // the 3-way joint under the cowl
   const NZ = [-0.3, 0.3].map((u) => ({u, w: gw(u, PV, 0.033)}));
   {
-    const wt = part('washerTank', root, [-0.3, 0.2, 0.3], [-0.62, 0.98, 1.9]);
-    box(wt, 0.08, 0.13, 0.1, M.wpTank, -0.62, 0.905, 1.9, false); // the jar
-    box(wt, 0.07, 0.085, 0.09, M.wpFluid, -0.62, 0.885, 1.9, false); // the fluid in it
-    place(add(wt, new THREE.CylinderGeometry(0.016, 0.016, 0.012, 20), M.wpTank), -0.6, 0.976, 1.87); // the neck
-    place(add(wt, new THREE.CylinderGeometry(0.02, 0.02, 0.008, 20), M.gbPlastic), -0.6, 0.986, 1.87); // the cap
+    const wt = part('washerTank', root, [0.3, 0.2, 0.3], [0.62, 0.98, 1.9]);
+    box(wt, 0.08, 0.13, 0.1, M.wpTank, 0.62, 0.905, 1.9, false); // the jar
+    box(wt, 0.07, 0.085, 0.09, M.wpFluid, 0.62, 0.885, 1.9, false); // the fluid in it
+    place(add(wt, new THREE.CylinderGeometry(0.016, 0.016, 0.012, 20), M.wpTank), 0.64, 0.976, 1.87); // the neck
+    place(add(wt, new THREE.CylinderGeometry(0.02, 0.02, 0.008, 20), M.gbPlastic), 0.64, 0.986, 1.87); // the cap
     const pm = add(wt, new THREE.CylinderGeometry(0.013, 0.013, 0.034, 16), M.gbPlastic); // the motor-pump on the jar's front
     pm.rotation.x = Math.PI / 2;
     pm.position.set(...PUMP);
-    bar(wt, [-0.632, 0.85, 1.975], [-0.646, 0.85, 1.975], 0.004, M.gbPlastic, 10); // its outlet nipple
-    box(wt, 0.014, 0.01, 0.012, M.gbPlastic, -0.625, 0.874, 1.982); // its connector
-    const ww = part('washerWire', root, [-0.1, 0.45, 0.2], [-0.68, 1.0, 1.5]);
+    bar(wt, [0.612, 0.85, 1.975], [0.646, 0.85, 1.975], 0.004, M.gbPlastic, 10); // its outlet nipple
+    box(wt, 0.014, 0.01, 0.012, M.gbPlastic, 0.625, 0.874, 1.982); // its connector
+    const ww = part('washerWire', root, [0.1, 0.45, 0.2], [0.68, 1.0, 1.5]);
     tube(ww, WW, 0.003);
-    const wh = part('washerHose', root, [-0.15, 0.3, 0.3], [-0.72, 0.97, 1.4]);
+    const wh = part('washerHose', root, [0.15, 0.3, 0.3], [0.72, 0.97, 1.4]);
     tube(wh, HOSE, 0.0035, M.wpHose);
     tube(wh, [TJ, [0.3, 1.13, 1.02], [0.3, 1.15, 1.013], NZ[1].w], 0.0035, M.wpHose); // the branch under the cowl to the right nozzle
     tube(wh, [TJ, [-0.3, 1.13, 1.02], [-0.3, 1.15, 1.013], NZ[0].w], 0.0035, M.wpHose); // and to the left one
