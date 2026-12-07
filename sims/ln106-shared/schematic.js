@@ -11,32 +11,34 @@ import {tx} from './i18n.js';
 import {LIGHT_SPEC} from './lights.js';
 
 export const SCHEM_CSS = `
-.schem{position:absolute;inset:0;background:rgba(18,20,24,.975);display:none;pointer-events:auto;z-index:78;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+.schem{position:absolute;inset:0;background:rgba(18,20,24,.975);display:none;pointer-events:auto;z-index:78;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;touch-action:none;cursor:grab;overflow:hidden}
 .schem.on{display:block}
+.schem.drag{cursor:grabbing}
 .schem svg{position:absolute;inset:0;width:100%;height:100%}
-.schem text{fill:#c9ccd0;font-size:10.5px;font-weight:500;letter-spacing:.3px}
-.schem .ttl{fill:#fff;font-size:17px;font-weight:800;letter-spacing:-.3px}
-.schem .sub{fill:#8b8f95;font-size:9.5px;font-weight:600;letter-spacing:1px}
-.schem .hd{fill:#fff;font-size:10.5px;font-weight:700;letter-spacing:.8px}
-.schem .wc{fill:#8b8f95;font-size:8px;font-weight:600;letter-spacing:.2px}
+.schem text{fill:#c9ccd0;font-size:13px;font-weight:500;letter-spacing:.3px}
+.schem .ttl{fill:#fff;font-size:24px;font-weight:800;letter-spacing:-.3px}
+.schem .sub{fill:#8b8f95;font-size:12px;font-weight:600;letter-spacing:1.2px}
+.schem .hd{fill:#fff;font-size:13.5px;font-weight:700;letter-spacing:1px}
+.schem .wc{fill:#8b8f95;font-size:10px;font-weight:600;letter-spacing:.2px}
 .schem .wc.on{fill:#ffd23f}
-.schem .w{stroke:#555a62;stroke-width:1.4;fill:none}
-.schem .w.on{stroke:#ffd23f;stroke-width:2.6}
-.schem .bus{stroke:#6a6f78;stroke-width:2.2;fill:none}
-.schem .bus.on{stroke:#ffd23f;stroke-width:3}
-.schem .nd{fill:#1f2227;stroke:#8b8f95;stroke-width:1.2}
+.schem .w{stroke:#555a62;stroke-width:1.8;fill:none}
+.schem .w.on{stroke:#ffd23f;stroke-width:3.2}
+.schem .bus{stroke:#6a6f78;stroke-width:2.8;fill:none}
+.schem .bus.on{stroke:#ffd23f;stroke-width:3.8}
+.schem .nd{fill:#1f2227;stroke:#8b8f95;stroke-width:1.5}
 .schem .nd.on{fill:#3a3410;stroke:#ffd23f}
-.schem .lamp{fill:#1f2227;stroke:#8b8f95;stroke-width:1.2}
+.schem .lamp{fill:#1f2227;stroke:#8b8f95;stroke-width:1.5}
 .schem .lamp.on{fill:#ffd23f;stroke:#fff3b0}
 .schem .lamp.on.red{fill:#ff3b3b;stroke:#ffb0b0}
 .schem .lamp.on.amber{fill:#ffa21f;stroke:#ffd9a0}
 .schem .lamp.on.blue{fill:#4f9cff;stroke:#bcd8ff}
-.schem .gnd{stroke:#8b8f95;stroke-width:1.4;fill:none}
+.schem .gnd{stroke:#8b8f95;stroke-width:1.8;fill:none}
 .schem .gnd.on{stroke:#ffd23f}
-.schem .tbl text{font-size:9px}
+.schem .tbl text{font-size:11.5px}
 .schem .tbl .on{fill:#ffd23f}
 .schem .close{position:absolute;right:18px;top:14px;padding:6px 12px;border:1px solid #8b8f95;color:#fff;font-size:10px;font-weight:700;letter-spacing:1px;cursor:pointer;background:transparent}
 .schem .close:hover{border-color:#fff}
+.schem .zoom{position:absolute;right:18px;top:44px;color:#8b8f95;font-size:9px;font-weight:600;letter-spacing:1px;text-align:right;pointer-events:none}
 `;
 
 const live = (s) => s.d.ign !== 'LOCK';
@@ -70,7 +72,7 @@ export const RELAY_TABLE = [
   [['Kuyruk lambası rölesi 90987-01003', 'Tail lamp relay 90987-01003'], ['J/B No.1 B, sol diz paneli', 'J/B No.1 B, left kick panel']],
   [['Korna rölesi 90987-01003', 'Horn relay 90987-01003'], ['J/B No.1 C', 'J/B No.1 C']],
   [['Marş rölesi S41 28300-54070', 'Starter relay S41 28300-54070'], ['Sağ çamurluk, bloğun yanı ?', 'Right apron beside the block ?']],
-  [['Kızdırma rölesi 28610-54370 → -67010 / 28610-54280 ?', 'Glow relay 28610-54370 → -67010 / 28610-54280 ?'], ['Sağ çamurluk, bloğun iç yanı', 'Right apron inboard of the block']],
+  [['Kızdırma rölesi 28610-54370 → -67010', 'Glow relay 28610-54370 → -67010'], ['Sağ çamurluk, bloğun iç yanı (ya da -54280 ?)', 'Right apron inboard of the block (or -54280 ?)']],
   [['Yakıt ısıtıcı rölesi 90987-02004', 'Fuel heater relay 90987-02004'], ['R/B No.2', 'R/B No.2']],
   [['Sinyal flaşörü 81980-12070', 'Turn flasher 81980-12070'], ['Pano arkası (yeri ?)', 'Behind the dash (place ?)']],
   [['Aralıklı silecek rölesi', 'Intermittent wiper relay'], ['Silecek şalterinin içinde', 'Inside the wiper switch']],
@@ -110,9 +112,9 @@ export const CIRCUITS = [
       [{t: 'lamp', l: ['Kızdırma lambası', 'Glow lamp'], cls: 'amber', on: glowing}],
     ]},
   ]},
-  {id: 'meter', src: 'IG1', span: 2, l: ['GÖSTERGE · MÜŞİRLER', 'METER · SENDERS'], items: [
+  {id: 'meter', src: 'IG1', span: 3, l: ['GÖSTERGE · MÜŞİRLER', 'METER · SENDERS'], items: [
     {t: 'fuse', l: ['GAUGE 10 A', 'GAUGE 10 A'], on: live},
-    {t: 'load', l: ['Gösterge grubu (soketler B · C · D)', 'Combination meter (connectors B · C · D)'], on: live},
+    {t: 'load', l: ['Gösterge grubu\n(soketler B · C · D)', 'Combination meter\n(connectors B · C · D)'], on: live},
     {par: [
       [{t: 'sw', l: ['Yakıt\nşamandırası', 'Fuel\nsender'], on: live}],
       [{t: 'sw', l: ['Hararet\nmüşiri', 'Temp\nsender'], on: live}],
@@ -131,13 +133,13 @@ export const CIRCUITS = [
     ]},
   ]},
   {id: 'head', src: 'B', span: 1, l: ['FARLAR', 'HEADLAMPS'], items: [
-    {t: 'relay', l: ['Far rölesi 3→4\nbobin ← anahtar FAR · selektör', 'Headlight relay 3→4\ncoil ← switch HEAD · flash'], w: ['MAIN FL · R-L', 'MAIN FL · R-L'], on: (s) => s.lt.head !== 'OFF'},
+    {t: 'relay', l: ['Far rölesi 3→4\nbobin ← anahtar\nFAR · selektör', 'Headlight relay 3→4\ncoil ← switch\nHEAD · flash'], w: ['MAIN FL · R-L', 'MAIN FL · R-L'], on: (s) => s.lt.head !== 'OFF'},
     {par: [
       [{t: 'fuse', l: ['HEAD LH 10 A', 'HEAD LH 10 A'], w: ['R-G', 'R-G'], on: (s) => s.lt.head !== 'OFF'}, {t: 'lamp', l: ['Sol H4', 'Left H4'], w: ['R-W', 'R-W'], on: (s) => s.lt.head !== 'OFF'}],
       [{t: 'fuse', l: ['HEAD RH 10 A', 'HEAD RH 10 A'], w: ['R-G', 'R-G'], on: (s) => s.lt.head !== 'OFF'}, {t: 'lamp', l: ['Sağ H4', 'Right H4'], w: ['R-B', 'R-B'], on: (s) => s.lt.head !== 'OFF'}],
     ], join: true},
-    {t: 'sw', l: ['Dimmer: B-6 kısa · B-5 uzun → B-13', 'Dimmer: B-6 low · B-5 high → B-13'], w: ['R-G kısa · R-Y uzun', 'R-G low · R-Y high'], on: (s) => s.lt.head !== 'OFF'},
-    {t: 'lamp', l: ['Uzun far ikazı (kısa hat ↔ toprak)', 'High beam lamp (low line ↔ ground)'], cls: 'blue', on: (s) => s.lt.head === 'HI'},
+    {t: 'sw', l: ['Dimmer\nB-6 kısa · B-5 uzun → B-13', 'Dimmer\nB-6 low · B-5 high → B-13'], w: ['R-G kısa · R-Y uzun', 'R-G low · R-Y high'], on: (s) => s.lt.head !== 'OFF'},
+    {t: 'lamp', l: ['Uzun far ikazı\n(kısa hat ↔ toprak)', 'High beam lamp\n(low line ↔ ground)'], cls: 'blue', on: (s) => s.lt.head === 'HI'},
   ], gnd: 'IE'},
   {id: 'tail', src: 'B', span: 1, l: ['PARK · KUYRUK', 'TAIL · CLEARANCE'], items: [
     {t: 'relay', l: ['Kuyruk rölesi 2→3\nbobin ← anahtar PARK · FAR', 'Tail relay 2→3\ncoil ← switch TAIL · HEAD'], w: ['GEN FL · W', 'GEN FL · W'], on: (s) => s.lt.tail},
@@ -150,10 +152,10 @@ export const CIRCUITS = [
     ]},
   ]},
   {id: 'turn', src: 'IG1', span: 1, l: ['SİNYAL · DÖRTLÜ', 'TURN · HAZARD'], items: [
-    {t: 'fuse', l: ['TURN 10 A  ·  dörtlü: HAZ-HORN 15 A (B+)', 'TURN 10 A  ·  hazard: HAZ-HORN 15 A (B+)'], w: ['G-B · L-W', 'G-B · L-W'], on: (s) => live(s) || s.lt.hazard},
+    {t: 'fuse', l: ['TURN 10 A (IG1)\ndörtlü: HAZ-HORN 15 A (B+)', 'TURN 10 A (IG1)\nhazard: HAZ-HORN 15 A (B+)'], w: ['G-B · L-W', 'G-B · L-W'], on: (s) => live(s) || s.lt.hazard},
     {t: 'sw', l: ['Dörtlü şalteri 10→7 / 8→7', 'Hazard switch 10→7 / 8→7'], on: (s) => live(s) || s.lt.hazard},
     {t: 'relay', l: ['Flaşör B · L · E', 'Flasher B · L · E'], w: ['G → B', 'G → B'], on: (s) => s.lt.turn !== 'OFF' || s.lt.hazard},
-    {t: 'sw', l: ['Sinyal şalteri B-3 → B-9 sol · B-8 sağ\n(dörtlüde 9 → 5 · 6)', 'Turn switch B-3 → B-9 left · B-8 right\n(hazard: 9 → 5 · 6)'], w: ['L-R', 'L-R'], on: (s) => s.lt.blink && (s.lt.turn !== 'OFF' || s.lt.hazard)},
+    {t: 'sw', l: ['Sinyal şalteri\nB-3 → B-9 sol · B-8 sağ\n(dörtlüde 9 → 5 · 6)', 'Turn switch\nB-3 → B-9 left · B-8 right\n(hazard: 9 → 5 · 6)'], w: ['L-R', 'L-R'], on: (s) => s.lt.blink && (s.lt.turn !== 'OFF' || s.lt.hazard)},
     {par: [
       [{t: 'lamp', l: ['Sol: ön · yan ·\narka · gösterge', 'Left: front · side ·\nrear · meter'], w: ['G-B', 'G-B'], cls: 'amber', on: (s) => s.lt.indL}],
       [{t: 'lamp', l: ['Sağ: ön · yan ·\narka · gösterge', 'Right: front · side ·\nrear · meter'], w: ['G-Y', 'G-Y'], cls: 'amber', on: (s) => s.lt.indR}],
@@ -161,7 +163,7 @@ export const CIRCUITS = [
   ]},
   {id: 'horn', src: 'B', span: 1, l: ['KORNA', 'HORN'], items: [
     {t: 'fuse', l: ['HAZ-HORN 15 A\n(R/B No.2 5→6, sürekli)', 'HAZ-HORN 15 A\n(R/B No.2 5→6, always hot)'], w: ['MAIN FL · L-W → EB1-6', 'MAIN FL · L-W → EB1-6'], on: yes},
-    {t: 'relay', l: ['Korna rölesi H8 2→3 (J/B No.1 C)\nbobin 1 ← C16-5 korna şalteri ← ped', 'Horn relay H8 2→3 (J/B No.1 C)\ncoil 1 ← C16-5 horn sw ← pad'], w: ['G-R → bobin · O → kornalar', 'G-R → coil · O → horns'], on: (s) => !!s.lt.horn},
+    {t: 'relay', l: ['Korna rölesi H8 2→3\n(J/B No.1 C)\nbobin 1 ← C16-5 şalter ← ped', 'Horn relay H8 2→3\n(J/B No.1 C)\ncoil 1 ← C16-5 switch ← pad'], w: ['G-R bobin · O korna', 'G-R coil · O horn'], on: (s) => !!s.lt.horn},
     {t: 'load', l: ['Korna H4 86520\n(tek; I19 → IB3-11)', 'Horn H4 86520\n(one; I19 → IB3-11)'], on: (s) => !!s.lt.horn},
   ], gnd: 'EA'},
   {id: 'stop', src: 'B', span: 1, l: ['FREN LAMBASI', 'STOP LAMPS'], items: [
@@ -173,13 +175,20 @@ export const CIRCUITS = [
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-/** build the diagram over `app`; returns {frame(on, s), rebuild(), setOnClose(fn), shown} */
+/** build the diagram over `app`; returns {frame(on, s), rebuild(), setOnClose(fn), shown}. The drawing is a 2400×1350
+ * SVG fitted to the stage: the wheel zooms about the pointer (1–6×), a drag pans, two fingers pinch, a double click
+ * resets, so a dense ladder reads up close; the inventory tables sit to the right of the circuits */
 export function createSchematic(app) {
+  const W = 2400;
+  const H = 1350;
   const root = document.createElement('div');
   root.className = 'schem';
   app.appendChild(root);
   let onClose = null;
   let dyn = []; // [{el, on(s)}]
+  let vp = null; // the zoomed group
+  const Z = {k: 1, x: 0, y: 0};
+  const apply = () => vp && vp.setAttribute('transform', `translate(${Z.x.toFixed(1)} ${Z.y.toFixed(1)}) scale(${Z.k.toFixed(3)})`);
   const build = () => {
     dyn = [];
     const out = [];
@@ -192,25 +201,25 @@ export function createSchematic(app) {
       return `<text class="${cls}" x="${x}" y="${y0}" text-anchor="${anchor}" font-size="${size}">${lines.map((ln, i) => `<tspan x="${x}" dy="${i ? size * 1.15 : 0}">${esc(ln)}</tspan>`).join('')}</text>`;
     };
     // the power source, top left: battery → fusible links → B+ bus; AM1 → ignition switch → IG1 and ST buses
-    const BUS = {B: 150, IG1: 172, ST: 194};
-    o(`<text class="ttl" x="40" y="40">${esc(tx('ELEKTRİK ŞEMASI', 'ELECTRICAL DIAGRAM'))}</text>`);
-    o(`<text class="sub" x="40" y="58">${esc(tx('HILUX LN106 · 12 V · EKSİ ŞASİ · SARI: O AN AKIM TAŞIYAN HAT · LAMBALAR TOPRAK TARAFINDAN ANAHTARLANIR', 'HILUX LN106 · 12 V · NEGATIVE GROUND · YELLOW: THE LINE CARRYING CURRENT NOW · LAMPS ARE SWITCHED ON THE GROUND SIDE'))}</text>`);
-    o(`<text class="sub" x="40" y="72">${esc(tx('KAYNAK: 1993 PICKUP FSM BE-6…23 · 1995 N130 EWD (RENKLER) · EPC LN10# · "?" LN106 İÇİN DOĞRULANMADI', 'SOURCE: 1993 PICKUP FSM BE-6…23 · 1995 N130 EWD (COLOURS) · EPC LN10# · "?" NOT CONFIRMED FOR THE LN106'))}</text>`);
-    o(`<rect class="nd" ${dynEl(yes)} x="40" y="96" width="92" height="30" rx="2"/>${label(86, 115, tx('AKÜ 12 V', 'BATTERY 12 V'), 10.5)}`);
-    o(`<rect class="nd" ${dynEl(yes)} x="150" y="96" width="120" height="30" rx="2"/>${label(210, 109, tx('ERİYEN BAĞLANTILAR', 'FUSIBLE LINKS'), 10)}${label(210, 121, 'MAIN · GEN 80 · AM1 40 · AM2 30', 7.5, 'middle', 'wc')}`);
-    o(`<line class="w" ${dynEl(yes)} x1="132" y1="111" x2="150" y2="111"/>`);
-    o(`<line class="w" ${dynEl(yes)} x1="270" y1="111" x2="290" y2="111"/><line class="w" ${dynEl(yes)} x1="290" y1="111" x2="290" y2="${BUS.B}"/>`);
-    o(`<rect class="nd" ${dynEl(live)} x="320" y="96" width="150" height="30" rx="2"/>${label(395, 109, tx('KONTAK ŞALTERİ', 'IGNITION SWITCH'), 10.5)}${label(395, 121, 'AM1 (W-L) → ACC (L-R) · IG1 (B-Y) · ST', 7.5, 'middle', 'wc')}`);
-    o(`<line class="w" ${dynEl(yes)} x1="290" y1="111" x2="320" y2="111"/>`);
-    o(`<line class="w" ${dynEl(live)} x1="400" y1="126" x2="400" y2="${BUS.IG1}"/>`);
-    o(`<line class="w" ${dynEl(cranking)} x1="440" y1="126" x2="440" y2="${BUS.ST}"/>`);
+    const BUS = {B: 222, IG1: 254, ST: 286};
+    o(`<text class="ttl" x="60" y="56">${esc(tx('ELEKTRİK ŞEMASI', 'ELECTRICAL DIAGRAM'))}</text>`);
+    o(`<text class="sub" x="60" y="80">${esc(tx('HILUX LN106 · 12 V · EKSİ ŞASİ · SARI: O AN AKIM TAŞIYAN HAT · LAMBALAR TOPRAK TARAFINDAN ANAHTARLANIR', 'HILUX LN106 · 12 V · NEGATIVE GROUND · YELLOW: THE LINE CARRYING CURRENT NOW · LAMPS ARE SWITCHED ON THE GROUND SIDE'))}</text>`);
+    o(`<text class="sub" x="60" y="98">${esc(tx('KAYNAK: 1993 PICKUP FSM BE-6…23 · 1995 N130 EWD (RENKLER) · EPC LN10# · "?" LN106 İÇİN DOĞRULANMADI', 'SOURCE: 1993 PICKUP FSM BE-6…23 · 1995 N130 EWD (COLOURS) · EPC LN10# · "?" NOT CONFIRMED FOR THE LN106'))}</text>`);
+    o(`<rect class="nd" ${dynEl(yes)} x="60" y="132" width="130" height="42" rx="3"/>${label(125, 158, tx('AKÜ 12 V', 'BATTERY 12 V'), 13)}`);
+    o(`<rect class="nd" ${dynEl(yes)} x="210" y="132" width="180" height="42" rx="3"/>${label(300, 150, tx('ERİYEN BAĞLANTILAR', 'FUSIBLE LINKS'), 12.5)}${label(300, 167, 'MAIN · GEN 80 · AM1 40 · AM2 30', 9.5, 'middle', 'wc')}`);
+    o(`<line class="w" ${dynEl(yes)} x1="190" y1="153" x2="210" y2="153"/>`);
+    o(`<line class="w" ${dynEl(yes)} x1="390" y1="153" x2="420" y2="153"/><line class="w" ${dynEl(yes)} x1="420" y1="153" x2="420" y2="${BUS.B}"/>`);
+    o(`<rect class="nd" ${dynEl(live)} x="470" y="132" width="230" height="42" rx="3"/>${label(585, 150, tx('KONTAK ŞALTERİ', 'IGNITION SWITCH'), 13)}${label(585, 167, 'AM1 (W-L) → ACC (L-R) · IG1 (B-Y) · ST', 9.5, 'middle', 'wc')}`);
+    o(`<line class="w" ${dynEl(yes)} x1="420" y1="153" x2="470" y2="153"/>`);
+    o(`<line class="w" ${dynEl(live)} x1="560" y1="174" x2="560" y2="${BUS.IG1}"/>`);
+    o(`<line class="w" ${dynEl(cranking)} x1="630" y1="174" x2="630" y2="${BUS.ST}"/>`);
     for (const [k, y] of Object.entries(BUS)) {
-      o(`<line class="bus" ${dynEl(srcOn(k))} x1="290" y1="${y}" x2="1210" y2="${y}"/><text class="hd" x="1218" y="${y + 4}">${k === 'B' ? 'B+' : k}</text>`);
+      o(`<line class="bus" ${dynEl(srcOn(k))} x1="420" y1="${y}" x2="1770" y2="${y}"/><text class="hd" x="1780" y="${y + 5}">${k === 'B' ? 'B+' : k}</text>`);
     }
-    // the circuits: five columns a row, a circuit may span two
-    const X0 = 300;
-    const CW = 152; // six columns a row
-    const Y0 = [222, 548];
+    // the circuits: six columns a row, a circuit may span two; each column has room for a two-line box at full size
+    const X0 = 430;
+    const CW = 222;
+    const Y0 = [330, 790];
     const draw = (items, x, y, w, depth, ground = true) => {
       // draws a chain from (x, y) downward; returns the y it ends at
       let cy = y;
@@ -220,11 +229,11 @@ export function createSchematic(app) {
           const bw = w / n;
           const xs = it.par.map((_, i) => x - w / 2 + bw * (i + 0.5));
           const ends = it.par.map((br, i) => {
-            o(`<line class="w" ${dynEl(br[0].on)} x1="${x}" y1="${cy}" x2="${xs[i]}" y2="${cy + 10}"/>`);
-            return draw(br, xs[i], cy + 10, bw, depth + 1, !it.join);
+            o(`<line class="w" ${dynEl(br[0].on)} x1="${x}" y1="${cy}" x2="${xs[i]}" y2="${cy + 12}"/>`);
+            return draw(br, xs[i], cy + 12, bw, depth + 1, !it.join);
           });
           if (!it.join) return Math.max(...ends);
-          const jy = Math.max(...ends) + 8;
+          const jy = Math.max(...ends) + 10;
           it.par.forEach((br, i) => o(`<line class="w" ${dynEl(br[br.length - 1].on)} x1="${xs[i]}" y1="${ends[i]}" x2="${xs[i]}" y2="${jy}"/>`));
           o(`<line class="w" ${dynEl((s) => it.par.some((br) => br[br.length - 1].on(s)))} x1="${xs[0]}" y1="${jy}" x2="${xs[n - 1]}" y2="${jy}"/>`);
           cy = jy;
@@ -232,38 +241,38 @@ export function createSchematic(app) {
         }
         const lbl = tx(...it.l);
         const lines = lbl.split('\n');
-        const size = depth ? 8.5 : 9.6;
-        o(`<line class="w" ${dynEl(it.on)} x1="${x}" y1="${cy}" x2="${x}" y2="${cy + 12}"/>`);
-        if (it.w) o(`<text class="wc" ${dynEl(it.on)} x="${x + 4}" y="${cy + 9}">${esc(tx(...it.w))}</text>`);
-        cy += 12;
+        const size = depth ? 11 : 12.5;
+        o(`<line class="w" ${dynEl(it.on)} x1="${x}" y1="${cy}" x2="${x}" y2="${cy + 16}"/>`);
+        if (it.w) o(`<text class="wc" ${dynEl(it.on)} x="${x + 5}" y="${cy + 12}">${esc(tx(...it.w))}</text>`);
+        cy += 16;
         if (it.t === 'lamp') {
           const longest = Math.max(...lines.map((l) => l.length));
-          const fs = Math.min(size, Math.max(6.5, (w - 4) / (longest * 0.56)));
-          o(`<circle class="lamp ${it.cls || ''}" ${dynEl(it.on)} cx="${x}" cy="${cy + 9}" r="8"/>`);
-          o(label(x, cy + 30, lbl, fs));
-          cy += 30 + lines.length * fs * 1.15;
+          const fs = Math.min(size, Math.max(8, (w - 4) / (longest * 0.56)));
+          o(`<circle class="lamp ${it.cls || ''}" ${dynEl(it.on)} cx="${x}" cy="${cy + 11}" r="10"/>`);
+          o(label(x, cy + 36 + ((lines.length - 1) * fs * 1.15) / 2, lbl, fs));
+          cy += 40 + lines.length * fs * 1.15;
         } else {
           const longest = Math.max(...lines.map((l) => l.length));
-          const h = 14 + lines.length * size * 1.15;
+          const h = 18 + lines.length * size * 1.15;
           let fs = size;
-          let bw = longest * fs * 0.56 + 14;
+          let bw = longest * fs * 0.56 + 18;
           if (bw > w - 6) {
-            fs = Math.max(6.5, ((w - 6 - 14) / longest) * (1 / 0.56));
+            fs = Math.max(8, ((w - 6 - 18) / longest) * (1 / 0.56));
             bw = w - 6;
           }
-          bw = Math.max(bw, 54);
-          const rx = it.t === 'relay' ? 8 : 2;
+          bw = Math.max(bw, 70);
+          const rx = it.t === 'relay' ? 10 : 3;
           o(`<rect class="nd" ${dynEl(it.on)} x="${x - bw / 2}" y="${cy}" width="${bw}" height="${h}" rx="${rx}"/>`);
           o(label(x, cy + h / 2 + fs * 0.36, lbl, fs));
-          if (it.t === 'fuse') o(`<line class="w" x1="${x - bw / 2 + 4}" y1="${cy + 3}" x2="${x - bw / 2 + 10}" y2="${cy + 3}" opacity=".6"/><line class="w" x1="${x + bw / 2 - 10}" y1="${cy + 3}" x2="${x + bw / 2 - 4}" y2="${cy + 3}" opacity=".6"/>`);
+          if (it.t === 'fuse') o(`<line class="w" x1="${x - bw / 2 + 5}" y1="${cy + 4}" x2="${x - bw / 2 + 13}" y2="${cy + 4}" opacity=".6"/><line class="w" x1="${x + bw / 2 - 13}" y1="${cy + 4}" x2="${x + bw / 2 - 5}" y2="${cy + 4}" opacity=".6"/>`);
           cy += h;
         }
       }
       if (!ground) return cy;
       const last = items[items.length - 1].on;
-      o(`<line class="w" ${dynEl(last)} x1="${x}" y1="${cy}" x2="${x}" y2="${cy + 10}"/>`);
-      o(`<path class="gnd" ${dynEl(last)} d="M${x - 9} ${cy + 10} h18 M${x - 6} ${cy + 14} h12 M${x - 3} ${cy + 18} h6"/>`);
-      return cy + 20;
+      o(`<line class="w" ${dynEl(last)} x1="${x}" y1="${cy}" x2="${x}" y2="${cy + 12}"/>`);
+      o(`<path class="gnd" ${dynEl(last)} d="M${x - 12} ${cy + 12} h24 M${x - 8} ${cy + 17} h16 M${x - 4} ${cy + 22} h8"/>`);
+      return cy + 26;
     };
     let col = 0;
     let row = 0;
@@ -276,54 +285,146 @@ export function createSchematic(app) {
       const x = X0 + CW * col + w / 2;
       const y = Y0[row];
       o(`<text class="hd" x="${x}" y="${y}" text-anchor="middle">${esc(tx(...c.l))}</text>`);
-      o(`<text class="wc" x="${x}" y="${y + 12}" text-anchor="middle">${c.src === 'B' ? 'B+' : c.src}${c.gnd ? ` → ${c.gnd}` : ''}</text>`);
-      if (row === 0) o(`<line class="w" ${dynEl(srcOn(c.src))} x1="${x}" y1="${BUS[c.src]}" x2="${x}" y2="${y - 12}"/>`);
-      else o(`<circle class="nd" ${dynEl(srcOn(c.src))} cx="${x}" cy="${y - 20}" r="3"/><line class="w" ${dynEl(srcOn(c.src))} x1="${x}" y1="${y - 17}" x2="${x}" y2="${y - 12}"/>`);
-      draw(c.items, x, y + 16, w - 14, 0);
+      o(`<text class="wc" x="${x}" y="${y + 15}" text-anchor="middle">${c.src === 'B' ? 'B+' : c.src}${c.gnd ? ` → ${c.gnd}` : ''}</text>`);
+      if (row === 0) o(`<line class="w" ${dynEl(srcOn(c.src))} x1="${x}" y1="${BUS[c.src]}" x2="${x}" y2="${y - 16}"/>`);
+      else o(`<circle class="nd" ${dynEl(srcOn(c.src))} cx="${x}" cy="${y - 26}" r="4"/><line class="w" ${dynEl(srcOn(c.src))} x1="${x}" y1="${y - 22}" x2="${x}" y2="${y - 16}"/>`);
+      draw(c.items, x, y + 22, w - 16, 0);
       col += c.span;
     }
     // the inventory: fuses by block, relays, grounds, bulbs
-    const TX = 1262;
-    let ty = 100;
+    const TX = 1830;
+    let ty = 132;
     o(`<g class="tbl">`);
     o(`<text class="hd" x="${TX}" y="${ty}">${esc(tx('SİGORTALAR · J/B No.1 (SOL DİZ PANELİ)', 'FUSES · J/B No.1 (LEFT KICK PANEL)'))}</text>`);
     let block = 'JB';
     for (const [blk, n, a, src, feeds] of FUSE_TABLE) {
       if (blk !== block) {
         block = blk;
-        ty += 20;
+        ty += 28;
         o(`<text class="hd" x="${TX}" y="${ty}">${esc(tx('R/B No.2 (MOTOR BÖLMESİ SAĞ ÖN)', 'R/B No.2 (ENGINE ROOM RIGHT FRONT)'))}</text>`);
       }
-      ty += 13;
+      ty += 18;
       const on = src === 'B+' || src === 'FL' ? yes : src === 'RÖLE' ? (n.startsWith('HEAD') ? (s) => s.lt.head !== 'OFF' : (s) => s.lt.tail) : src === 'ACC' ? (s) => live(s) && s.d.ign !== 'LOCK' : live;
-      o(`<text ${dynEl(on)} x="${TX}" y="${ty}" font-weight="700">${esc(n)}</text><text x="${TX + 92}" y="${ty}">${esc(a)}</text><text class="wc" x="${TX + 150}" y="${ty}">${esc(src === 'RÖLE' ? tx('röle', 'relay') : src)}</text><text class="wc" x="${TX + 182}" y="${ty}">${esc(tx(...feeds))}</text>`);
+      o(`<text ${dynEl(on)} x="${TX}" y="${ty}" font-weight="700">${esc(n)}</text><text x="${TX + 128}" y="${ty}">${esc(a)}</text><text class="wc" x="${TX + 212}" y="${ty}">${esc(src === 'RÖLE' ? tx('röle', 'relay') : src)}</text><text class="wc" x="${TX + 256}" y="${ty}">${esc(tx(...feeds))}</text>`);
     }
-    ty += 24;
+    ty += 32;
     o(`<text class="hd" x="${TX}" y="${ty}">${esc(tx('RÖLELER', 'RELAYS'))}</text>`);
     for (const [n, where] of RELAY_TABLE) {
-      ty += 13;
-      o(`<text x="${TX}" y="${ty}" font-weight="700">${esc(tx(...n))}</text><text class="wc" x="${TX + 196}" y="${ty}">${esc(tx(...where))}</text>`);
+      ty += 18;
+      o(`<text x="${TX}" y="${ty}" font-weight="700">${esc(tx(...n))}</text><text class="wc" x="${TX + 300}" y="${ty}">${esc(tx(...where))}</text>`);
     }
-    ty += 24;
+    ty += 32;
     o(`<text class="hd" x="${TX}" y="${ty}">${esc(tx('TOPRAKLAR', 'GROUNDS'))}</text>`);
     for (const [n, what] of GROUND_TABLE) {
-      ty += 13;
-      o(`<text x="${TX}" y="${ty}" font-weight="700">${esc(n)}</text><text class="wc" x="${TX + 62}" y="${ty}">${esc(tx(...what))}</text>`);
+      ty += 18;
+      o(`<text x="${TX}" y="${ty}" font-weight="700">${esc(n)}</text><text class="wc" x="${TX + 96}" y="${ty}">${esc(tx(...what))}</text>`);
     }
-    ty += 24;
+    ty += 32;
     o(`<text class="hd" x="${TX}" y="${ty}">${esc(tx('AMPULLER', 'BULBS'))}</text>`);
     const BULB_TXT = {head: ['far', 'headlamp'], clearance: ['ön park', 'clearance'], frontTurn: ['ön sinyal', 'front turn'], side: ['yan tekrarlayıcı', 'side repeater'], tail: ['stop/kuyruk', 'stop/tail'], rearTurn: ['arka sinyal', 'rear turn'], backup: ['geri vites', 'back-up'], licence: ['plaka', 'licence']};
     for (const [k, val] of Object.entries(LIGHT_SPEC.bulbs)) {
-      ty += 12;
+      ty += 16;
       o(`<text class="wc" x="${TX}" y="${ty}">${esc(tx(...(BULB_TXT[k] || [k, k])))} · ${esc(val)}</text>`);
     }
     o(`</g>`);
-    o(`<text class="sub" x="40" y="884">${esc(tx('TUŞ / : ŞEMA · ESC: KAPAT · KATMANLAR › ŞEMA · RENKLER 1995 EWD (LN106 FARKLI OLABİLİR) · B SİYAH · R KIRMIZI · G YEŞİL · L MAVİ · W BEYAZ · Y SARI · O TURUNCU · İKİNCİ HARF ŞERİT', 'KEY / : DIAGRAM · ESC: CLOSE · OVERLAYS › DIAGRAM · COLOURS 1995 EWD (THE LN106 MAY DIFFER) · B BLACK · R RED · G GREEN · L BLUE · W WHITE · Y YELLOW · O ORANGE · SECOND LETTER STRIPE'))}</text>`);
-    root.innerHTML = `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet">${out.join('')}</svg><div class="close">${esc(tx('KAPAT', 'CLOSE'))}</div>`;
+    o(`<text class="sub" x="60" y="1318">${esc(tx('TEKERLEK: YAKINLAŞ · SÜRÜKLE: KAYDIR · ÇİFT TIKLA: SIFIRLA · TUŞ / : ŞEMA · ESC: KAPAT · RENKLER 1995 EWD (LN106 FARKLI OLABİLİR) · B SİYAH · R KIRMIZI · G YEŞİL · L MAVİ · W BEYAZ · Y SARI · O TURUNCU · İKİNCİ HARF ŞERİT', 'WHEEL: ZOOM · DRAG: PAN · DOUBLE CLICK: RESET · KEY / : DIAGRAM · ESC: CLOSE · COLOURS 1995 EWD (THE LN106 MAY DIFFER) · B BLACK · R RED · G GREEN · L BLUE · W WHITE · Y YELLOW · O ORANGE · SECOND LETTER STRIPE'))}</text>`);
+    root.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><g class="vp">${out.join('')}</g></svg><div class="close">${esc(tx('KAPAT', 'CLOSE'))}</div><div class="zoom"></div>`;
+    vp = root.querySelector('.vp');
+    apply();
     root.querySelector('.close').addEventListener('click', () => onClose && onClose());
     for (const el of root.querySelectorAll('[data-d]')) dyn[Number(el.dataset.d)].el = el;
   };
   build();
+
+  // ---- zoom and pan: the drawing is letterboxed with "meet", so a client point maps through the fitted scale
+  const toSvg = (cx, cy) => {
+    const r = root.getBoundingClientRect();
+    const s = Math.min(r.width / W, r.height / H);
+    return [(cx - r.left - (r.width - W * s) / 2) / s, (cy - r.top - (r.height - H * s) / 2) / s, s];
+  };
+  const clampZ = () => {
+    Z.k = Math.min(6, Math.max(1, Z.k));
+    Z.x = Math.min(0, Math.max(W * (1 - Z.k), Z.x));
+    Z.y = Math.min(0, Math.max(H * (1 - Z.k), Z.y));
+  };
+  const zoomHint = () => {
+    const el = root.querySelector('.zoom');
+    if (el) el.textContent = Z.k > 1.01 ? `${Z.k.toFixed(1)}×` : '';
+  };
+  const zoomAt = (cx, cy, f) => {
+    const [px, py] = toSvg(cx, cy);
+    const k0 = Z.k;
+    Z.k = Math.min(6, Math.max(1, Z.k * f));
+    const g = Z.k / k0;
+    Z.x = px - (px - Z.x) * g;
+    Z.y = py - (py - Z.y) * g;
+    clampZ();
+    apply();
+    zoomHint();
+  };
+  root.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0022));
+    },
+    {passive: false}
+  );
+  const P = new Map(); // pointerId → [x, y]
+  let pinch = null; // {d, k} at the second finger's touch
+  root.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.close')) return;
+    e.stopPropagation();
+    root.setPointerCapture(e.pointerId);
+    P.set(e.pointerId, [e.clientX, e.clientY]);
+    root.classList.add('drag');
+    if (P.size === 2) {
+      const [a, b] = [...P.values()];
+      pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: Z.k};
+    }
+  });
+  root.addEventListener('pointermove', (e) => {
+    const prev = P.get(e.pointerId);
+    if (!prev) return;
+    e.stopPropagation();
+    const cur = [e.clientX, e.clientY];
+    if (P.size === 2 && pinch) {
+      const pts = [...P.values()];
+      const pm = [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2];
+      P.set(e.pointerId, cur);
+      const [a, b] = [...P.values()];
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const s = toSvg(0, 0)[2];
+      Z.x += (m[0] - pm[0]) / s;
+      Z.y += (m[1] - pm[1]) / s;
+      const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      zoomAt(m[0], m[1], ((pinch.k * d) / Math.max(1, pinch.d)) / Z.k);
+      return;
+    }
+    const s = toSvg(0, 0)[2];
+    Z.x += (cur[0] - prev[0]) / s;
+    Z.y += (cur[1] - prev[1]) / s;
+    P.set(e.pointerId, cur);
+    clampZ();
+    apply();
+  });
+  const up = (e) => {
+    P.delete(e.pointerId);
+    if (P.size < 2) pinch = null;
+    if (!P.size) root.classList.remove('drag');
+  };
+  root.addEventListener('pointerup', up);
+  root.addEventListener('pointercancel', up);
+  root.addEventListener('dblclick', (e) => {
+    if (e.target.closest('.close')) return;
+    Z.k = 1;
+    Z.x = 0;
+    Z.y = 0;
+    apply();
+    zoomHint();
+  });
+
   let shown = false;
   const frame = (on, s) => {
     if (!!on !== shown) {
