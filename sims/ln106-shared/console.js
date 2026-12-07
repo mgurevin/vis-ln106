@@ -21,9 +21,10 @@ import {ALT_PARTS, ENGINE_PARTS, STARTER_PARTS} from './engine.js';
 import {EXHAUST_PARTS} from './exhaust.js';
 import {DASH_PARTS} from './dash.js';
 import {WIPER_PARTS, WIPER_MODES, WIPER_TXT} from './wiper.js';
+import {LIGHT_PARTS, WIRING_PARTS, LIGHT_TXT, TURN_TXT, BEAM_TXT} from './lights.js';
 
 export const C = {ink: '#16181b', mute: '#8b8f95', faint: '#c9ccd0', line: '#e1e3e6', panel: 'rgba(248,248,249,.94)', red: '#d6182b', blue: '#3d8fe0', grey: '#9ba0a6', green: '#2fa36b'};
-export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'alternator', 'starter', 'wiper'];
+export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'alternator', 'starter', 'wiper', 'lights', 'wiring'];
 export const CAM_TXT = {
   hero: ['GENEL', 'HERO'],
   side: ['YAN', 'SIDE'],
@@ -43,18 +44,20 @@ export const CAM_TXT = {
   fluids: ['SIVILAR', 'FLUIDS'],
   exhaust: ['EGZOZ', 'EXHAUST'],
   dash: ['GÖSTERGE', 'DASH'],
+  lights: ['IŞIK', 'LIGHTS'],
+  wiring: ['TESİSAT', 'WIRING'],
   alternator: ['ALTERNATÖR', 'ALTERNATOR'],
   starter: ['MARŞ', 'STARTER'],
   wiper: ['SİLECEK', 'WIPER'],
 };
 // the views whose parts list replaces the charts: the module's rows, the order hint and the sub-title
-export const LISTS = {wiper: WIPER_PARTS, engine: ENGINE_PARTS, alternator: ALT_PARTS, starter: STARTER_PARTS, clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front, rearDiff: CARRIER_PARTS, frontDiff: CARRIER_PARTS, pedals: PEDAL_PARTS, steering: STEERING_PARTS, handbrake: HANDBRAKE_PARTS, fluids: FLUID_PARTS, exhaust: EXHAUST_PARTS, dash: DASH_PARTS};
-const LIST_HINT = {wiper: ['KOLDAN SÜPÜRGEYE', 'LEVER TO BLADES'], engine: ['KARTERDEN FANA', 'PAN TO FAN'], alternator: ['KASNAKTAN FIRÇAYA', 'PULLEY TO BRUSHES'], starter: ['PİNYONDAN KAPAĞA', 'PINION TO END COVER'], clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], pedals: ['DUVARDAN AKSA', 'FIREWALL TO AXLE'], steering: ['SİMİTTEN ROTA', 'WHEEL TO TIE ROD'], handbrake: ['KOLDAN KAMPANAYA', 'LEVER TO DRUMS'], fluids: ['DEPODAN MOTORA', 'TANK TO ENGINE'], exhaust: ['HAVADAN KUYRUĞA', 'INLET TO TAIL PIPE'], dash: ['KONTAKTAN GÖSTERGEYE', 'KEY TO GAUGES'], rearDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS'], frontDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS']};
-const LIST_SUB = {wiper: ['2 HIZ · ARALIKLI · 20 A', '2-SPEED · INT · 20 A'], engine: ['3L · 2779 cc · 96×96', '3L · 2779 cc · 96×96'], alternator: ['40 / 55 A · HARİCİ REGÜLATÖR', '40 / 55 A · EXTERNAL REGULATOR'], starter: ['2.0 kW · REDÜKSİYONLU', '2.0 kW · GEAR REDUCTION'], clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9'], pedals: ['FREN · GAZ · DEBRİYAJ', 'BRAKE · THROTTLE · CLUTCH'], steering: ['HİDROLİK · DOLAŞAN BİLYE', 'POWER · RECIRCULATING BALL'], handbrake: ['TEL · EŞİTLEYİCİ', 'CABLE · EQUALIZER'], fluids: ['YAKIT · SOĞUTMA', 'FUEL · COOLANT'], exhaust: ['HAVA · EGZOZ', 'AIR · EXHAUST'], dash: ['KONTAK · MARŞ · MÜŞİRLER', 'IGNITION · STARTER · SENDERS'], rearDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION'], frontDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION']};
+export const LISTS = {lights: LIGHT_PARTS, wiring: WIRING_PARTS, wiper: WIPER_PARTS, engine: ENGINE_PARTS, alternator: ALT_PARTS, starter: STARTER_PARTS, clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front, rearDiff: CARRIER_PARTS, frontDiff: CARRIER_PARTS, pedals: PEDAL_PARTS, steering: STEERING_PARTS, handbrake: HANDBRAKE_PARTS, fluids: FLUID_PARTS, exhaust: EXHAUST_PARTS, dash: DASH_PARTS};
+const LIST_HINT = {lights: ['KOLDAN LAMBAYA', 'STALK TO LAMPS'], wiring: ['AKÜDEN TOPRAĞA', 'BATTERY TO GROUND'], wiper: ['KOLDAN SÜPÜRGEYE', 'LEVER TO BLADES'], engine: ['KARTERDEN FANA', 'PAN TO FAN'], alternator: ['KASNAKTAN FIRÇAYA', 'PULLEY TO BRUSHES'], starter: ['PİNYONDAN KAPAĞA', 'PINION TO END COVER'], clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], pedals: ['DUVARDAN AKSA', 'FIREWALL TO AXLE'], steering: ['SİMİTTEN ROTA', 'WHEEL TO TIE ROD'], handbrake: ['KOLDAN KAMPANAYA', 'LEVER TO DRUMS'], fluids: ['DEPODAN MOTORA', 'TANK TO ENGINE'], exhaust: ['HAVADAN KUYRUĞA', 'INLET TO TAIL PIPE'], dash: ['KONTAKTAN GÖSTERGEYE', 'KEY TO GAUGES'], rearDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS'], frontDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS']};
+const LIST_SUB = {lights: ['H4 · FLAŞÖR 85/DK · STOP', 'H4 · FLASHER 85/MIN · STOP'], wiring: ['12 V · EKSİ ŞASİ · ERİYEN BAĞLANTI', '12 V · NEGATIVE GROUND · FUSIBLE LINK'], wiper: ['2 HIZ · ARALIKLI · 20 A', '2-SPEED · INT · 20 A'], engine: ['3L · 2779 cc · 96×96', '3L · 2779 cc · 96×96'], alternator: ['40 / 55 A · HARİCİ REGÜLATÖR', '40 / 55 A · EXTERNAL REGULATOR'], starter: ['2.0 kW · REDÜKSİYONLU', '2.0 kW · GEAR REDUCTION'], clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9'], pedals: ['FREN · GAZ · DEBRİYAJ', 'BRAKE · THROTTLE · CLUTCH'], steering: ['HİDROLİK · DOLAŞAN BİLYE', 'POWER · RECIRCULATING BALL'], handbrake: ['TEL · EŞİTLEYİCİ', 'CABLE · EQUALIZER'], fluids: ['YAKIT · SOĞUTMA', 'FUEL · COOLANT'], exhaust: ['HAVA · EGZOZ', 'AIR · EXHAUST'], dash: ['KONTAK · MARŞ · MÜŞİRLER', 'IGNITION · STARTER · SENDERS'], rearDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION'], frontDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION']};
 export const CUTS = ['solid', 'glass', 'explode'];
 export const CUT_TXT = {solid: ['KATI', 'SOLID'], glass: ['CAM', 'GLASS'], explode: ['PATLATILMIŞ', 'EXPLODED']};
-export const OVERLAYS = ['labels', 'body', 'isolate', 'charts', 'brake', 'park', 'flow'];
-export const OV_TXT = {labels: ['ETİKET', 'LABELS'], body: ['GÖVDE', 'BODY'], isolate: ['İZOLE', 'ISOLATE'], charts: ['GRAFİK', 'CHARTS'], brake: ['FREN', 'BRAKE'], park: ['PARK', 'PARK'], flow: ['AKIŞ', 'FLOW']};
+export const OVERLAYS = ['labels', 'body', 'isolate', 'charts', 'brake', 'park', 'flow', 'schematic'];
+export const OV_TXT = {labels: ['ETİKET', 'LABELS'], body: ['GÖVDE', 'BODY'], isolate: ['İZOLE', 'ISOLATE'], charts: ['GRAFİK', 'CHARTS'], brake: ['FREN', 'BRAKE'], park: ['PARK', 'PARK'], flow: ['AKIŞ', 'FLOW'], schematic: ['ŞEMA', 'DIAGRAM']};
 export const WHEELS = ['FL', 'FR', 'RL', 'RR'];
 export const WHEEL_TXT = {FL: ['ÖN SOL', 'FRONT L'], FR: ['ÖN SAĞ', 'FRONT R'], RL: ['ARKA SOL', 'REAR L'], RR: ['ARKA SAĞ', 'REAR R']};
 const WHEEL_NAME = {FL: ['ÖN SOL', 'FRONT LEFT'], FR: ['ÖN SAĞ', 'FRONT RIGHT'], RL: ['ARKA SOL', 'REAR LEFT'], RR: ['ARKA SAĞ', 'REAR RIGHT']};
@@ -77,10 +80,10 @@ const CSS = `
 .call span{display:block;font-size:8.6px;font-weight:500;letter-spacing:1.4px;color:${C.mute};text-transform:uppercase;margin-top:2px}
 .cur{position:absolute;left:0;top:0;z-index:50;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
 .ring{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1.5px solid ${C.red};opacity:0;z-index:49}
-.flow{position:absolute;left:46px;width:226px;display:flex;align-items:center;height:18px;font-size:8.6px;letter-spacing:.9px;text-transform:uppercase;font-weight:600}
+.flow{position:absolute;left:46px;width:226px;display:flex;align-items:center;height:14px;font-size:8.2px;letter-spacing:.9px;text-transform:uppercase;font-weight:600}
 .flow i{display:block;width:7px;height:7px;border-radius:50%;margin-right:7px;flex:none}
 .flow em{font-style:normal;color:${C.mute};font-weight:500;margin-left:5px;font-size:7.6px}
-.flow b{margin-left:auto;font-weight:700;font-size:9.6px;font-variant-numeric:tabular-nums}
+.flow b{margin-left:auto;font-weight:700;font-size:9px;font-variant-numeric:tabular-nums}
 .plist{position:absolute;left:1322px;top:330px;width:238px;height:265px;overflow-y:auto;overflow-x:hidden;pointer-events:auto;scrollbar-width:thin}
 .prow{position:relative;height:13px;display:flex;align-items:center;font-size:8.2px;font-weight:600;letter-spacing:.2px;white-space:nowrap;overflow:hidden;padding-left:7px}
 .prow i{display:block;width:14px;flex:none;font-style:normal;font-family:'JetBrains Mono',monospace;font-size:7px;color:${C.mute}}
@@ -169,7 +172,7 @@ export function createConsole(app) {
   add(`<div style="position:absolute;left:46px;top:466px;font-size:8.4px;color:${C.mute};font-family:'JetBrains Mono',monospace">i = i<sub>${tx('vites', 'gear')}</sub> × i<sub>transfer</sub> × i<sub>${tx('dif', 'final')}</sub></div>`);
 
   // ------------------------------------------------------------ power flow
-  add(`<div class="pn" style="left:35px;top:490px;width:247px;height:170px"></div>`);
+  add(`<div class="pn" style="left:35px;top:490px;width:247px;height:150px"></div>`);
   add(`<div class="cp" style="position:absolute;left:46px;top:501px;font-weight:700">${tx('GÜÇ AKIŞI', 'POWER FLOW')}</div>`);
   add(`<div class="cp mu" style="position:absolute;right:${1600 - 271}px;top:501px;font-weight:500">${tx('D/DK', 'RPM')}</div>`);
   const FLOW = [
@@ -182,37 +185,41 @@ export function createConsole(app) {
     ['wheel', 'TEKERLEK', 'WHEELS'],
   ];
   const flowRows = FLOW.map(([k, a, b], i) => {
-    const n = add(`<div class="flow" style="top:${516 + i * 16}px"><i></i>${tx(a, b)}<b data-v></b></div>`);
+    const n = add(`<div class="flow" style="top:${514 + i * 14}px"><i></i>${tx(a, b)}<b data-v></b></div>`);
     return {k, n, dot: n.querySelector('i'), v: n.querySelector('[data-v]')};
   });
-  add(`<div style="position:absolute;left:46px;top:632px;width:226px;height:1px;background:${C.line}"></div>`);
-  const torqueLine = add(`<div class="cp" style="position:absolute;left:46px;top:638px;font-size:8.4px;font-weight:500;letter-spacing:1px;line-height:1.5"></div>`);
+  add(`<div style="position:absolute;left:46px;top:616px;width:226px;height:1px;background:${C.line}"></div>`);
+  const torqueLine = add(`<div class="cp" style="position:absolute;left:46px;top:621px;font-size:8.4px;font-weight:500;letter-spacing:1px;line-height:1.5"></div>`);
 
   // ------------------------------------------------------------ steering: the input and what the linkage makes of it; the wiper lever under it
-  add(`<div class="pn" style="left:35px;top:668px;width:247px;height:98px"></div>`);
-  add(`<div class="cp" style="position:absolute;left:46px;top:677px;font-weight:700">${tx('DÖNÜŞ · SİLECEK', 'STEERING · WIPER')}</div>`);
-  add(`<div class="cp mu" style="position:absolute;right:${1600 - 271}px;top:677px;font-weight:500">${tx('DİREKSİYON', 'INPUT')}</div>`);
-  for (const [i, k, a, b] of [[0, 'steerL', 'SOL', 'LEFT'], [1, 'steerC', 'DÜZ', 'STRAIGHT'], [2, 'steerR', 'SAĞ', 'RIGHT']]) btn[k] = add(`<div class="tb" style="left:${46 + i * 76}px;top:691px;width:72px;height:20px;font-size:8.6px">${tx(a, b)}</div>`);
-  const steerLine1 = add(`<div class="cp" style="position:absolute;left:46px;top:716px;font-size:7.6px;font-weight:500;letter-spacing:.9px;white-space:nowrap"></div>`);
-  const steerLine2 = add(`<div class="cp" style="position:absolute;left:46px;top:729px;font-size:7.6px;font-weight:500;letter-spacing:.9px;white-space:nowrap"></div>`);
+  add(`<div class="pn" style="left:35px;top:648px;width:247px;height:148px"></div>`);
+  add(`<div class="cp" style="position:absolute;left:46px;top:657px;font-weight:700">${tx('DÖNÜŞ · SİLECEK · IŞIK', 'STEERING · WIPER · LIGHTS')}</div>`);
+  add(`<div class="cp mu" style="position:absolute;right:${1600 - 271}px;top:657px;font-weight:500">${tx('DİREKSİYON', 'INPUT')}</div>`);
+  for (const [i, k, a, b] of [[0, 'steerL', 'SOL', 'LEFT'], [1, 'steerC', 'DÜZ', 'STRAIGHT'], [2, 'steerR', 'SAĞ', 'RIGHT']]) btn[k] = add(`<div class="tb" style="left:${46 + i * 76}px;top:671px;width:72px;height:20px;font-size:8.6px">${tx(a, b)}</div>`);
+  const steerLine1 = add(`<div class="cp" style="position:absolute;left:46px;top:695px;font-size:7.6px;font-weight:500;letter-spacing:.9px;white-space:nowrap"></div>`);
+  const steerLine2 = add(`<div class="cp" style="position:absolute;left:46px;top:707px;font-size:7.6px;font-weight:500;letter-spacing:.9px;white-space:nowrap"></div>`);
   // the wiper lever's positions and the washer (wiper.js), one notch per button
-  WIPER_MODES.forEach((k, i) => (btn[`wiper${k}`] = add(`<div class="tb" style="left:${46 + i * 48}px;top:744px;width:44px;height:18px;padding:0;font-size:7px;letter-spacing:.4px">${tx(...WIPER_TXT[k])}</div>`)));
-  btn.wash = add(`<div class="tb" style="left:${46 + 4 * 48}px;top:744px;width:44px;height:18px;padding:0;font-size:7px;letter-spacing:.4px">${tx('YIKA', 'WASH')}</div>`);
+  WIPER_MODES.forEach((k, i) => (btn[`wiper${k}`] = add(`<div class="tb" style="left:${46 + i * 48}px;top:721px;width:44px;height:18px;padding:0;font-size:7px;letter-spacing:.4px">${tx(...WIPER_TXT[k])}</div>`)));
+  btn.wash = add(`<div class="tb" style="left:${46 + 4 * 48}px;top:721px;width:44px;height:18px;padding:0;font-size:7px;letter-spacing:.4px">${tx('YIKA', 'WASH')}</div>`);
+  // the light switch (the left stalk's tip: OFF · TAIL · HEAD), the dimmer (LOW · HIGH), then the turn signal, the hazard switch and the flash-to-pass (lights.js)
+  for (const [i, k] of ['OFF', 'TAIL', 'HEAD'].entries()) btn[`light${k}`] = add(`<div class="tb" style="left:${46 + i * 48}px;top:745px;width:44px;height:18px;padding:0;font-size:7px;letter-spacing:.4px">${tx(...LIGHT_TXT[k])}</div>`);
+  for (const [i, k] of ['LO', 'HI'].entries()) btn[`beam${k}`] = add(`<div class="tb" style="left:${190 + i * 48}px;top:745px;width:44px;height:18px;padding:0;font-size:7px;letter-spacing:.4px">${tx(...BEAM_TXT[k])}</div>`);
+  for (const [i, k, w] of [[44, 'L', 38], [86, 'OFF', 38], [128, 'R', 38], [170, 'HAZARD', 50], [224, 'FLASH', 54]]) btn[`turn${k}`] = add(`<div class="tb" style="left:${i}px;top:769px;width:${w}px;height:18px;padding:0;font-size:7px;letter-spacing:.3px">${tx(...TURN_TXT[k])}</div>`);
 
   // ------------------------------------------------------------ transport
-  add(`<div class="pn" style="left:35px;top:774px;width:259px;height:111px"></div>`);
-  btn.pause = add(`<div class="tb" style="left:45px;top:782px;width:88px;height:26px;background:${C.red};color:#fff;border-color:${C.red};font-size:9.2px">❚❚ &nbsp;${tx('DURAKLAT', 'PAUSE')}</div>`);
-  btn.restart = add(`<div class="tb" style="left:137px;top:782px;width:58px;height:26px;font-size:9.2px">⟲ ${tx('BAŞA', 'RESTART')}</div>`);
-  btn.auto = add(`<div class="tb2" style="left:199px;top:782px;width:86px;height:26px"><b>${tx('OTOMATİK', 'AUTO DRIVE')}</b><i>${tx('SÜRÜŞ DÖNGÜSÜ', 'DRIVE CYCLE')}</i></div>`);
-  add(`<div class="cp" style="position:absolute;left:45px;top:818px;font-weight:500">${tx('MOTOR DEVRİ', 'ENGINE SPEED')}</div>`);
-  const speedVal = add(`<div class="cp" style="position:absolute;right:${1600 - 284}px;top:818px;font-weight:700"></div>`);
+  add(`<div class="pn" style="left:35px;top:804px;width:259px;height:88px"></div>`);
+  btn.pause = add(`<div class="tb" style="left:45px;top:812px;width:88px;height:26px;background:${C.red};color:#fff;border-color:${C.red};font-size:9.2px">❚❚ &nbsp;${tx('DURAKLAT', 'PAUSE')}</div>`);
+  btn.restart = add(`<div class="tb" style="left:137px;top:812px;width:58px;height:26px;font-size:9.2px">⟲ ${tx('BAŞA', 'RESTART')}</div>`);
+  btn.auto = add(`<div class="tb2" style="left:199px;top:812px;width:86px;height:26px"><b>${tx('OTOMATİK', 'AUTO DRIVE')}</b><i>${tx('SÜRÜŞ DÖNGÜSÜ', 'DRIVE CYCLE')}</i></div>`);
+  add(`<div class="cp" style="position:absolute;left:45px;top:844px;font-weight:500">${tx('MOTOR DEVRİ', 'ENGINE SPEED')}</div>`);
+  const speedVal = add(`<div class="cp" style="position:absolute;right:${1600 - 284}px;top:844px;font-weight:700"></div>`);
   const SL = {x: 46, w: 238};
-  add(`<div style="position:absolute;left:${SL.x}px;top:836px;width:${SL.w}px;height:2px;background:#e1e3e6"></div>`);
-  const speedKnob = add(`<div style="position:absolute;top:831px;width:9px;height:11px;margin-left:-4.5px;background:${C.red}"></div>`);
-  add(`<div class="cp" style="position:absolute;left:45px;top:851px;font-weight:500">${tx('OYNATMA', 'PLAYBACK')}</div>`);
-  const playVal = add(`<div class="cp" style="position:absolute;right:${1600 - 284}px;top:851px;font-weight:700"></div>`);
-  add(`<div style="position:absolute;left:${SL.x}px;top:869px;width:${SL.w}px;height:2px;background:#e1e3e6"></div>`);
-  const playKnob = add(`<div style="position:absolute;top:864px;width:9px;height:11px;margin-left:-4.5px;background:${C.red}"></div>`);
+  add(`<div style="position:absolute;left:${SL.x}px;top:858px;width:${SL.w}px;height:2px;background:#e1e3e6"></div>`);
+  const speedKnob = add(`<div style="position:absolute;top:853px;width:9px;height:11px;margin-left:-4.5px;background:${C.red}"></div>`);
+  add(`<div class="cp" style="position:absolute;left:45px;top:867px;font-weight:500">${tx('OYNATMA', 'PLAYBACK')}</div>`);
+  const playVal = add(`<div class="cp" style="position:absolute;right:${1600 - 284}px;top:867px;font-weight:700"></div>`);
+  add(`<div style="position:absolute;left:${SL.x}px;top:881px;width:${SL.w}px;height:2px;background:#e1e3e6"></div>`);
+  const playKnob = add(`<div style="position:absolute;top:876px;width:9px;height:11px;margin-left:-4.5px;background:${C.red}"></div>`);
 
   // ------------------------------------------------------------ legend, top centre; the language switch, top right
   add(`<div class="cp" style="position:absolute;left:0;right:0;top:36px;text-align:center;font-weight:500;font-size:9.2px">
@@ -422,8 +429,8 @@ export function createConsole(app) {
     buildParts,
     partsBox,
     selbar,
-    speedKnob: (v) => [knobX(v), 836],
-    playKnob: (v) => [knobX(v), 869],
+    speedKnob: (v) => [knobX(v), 858],
+    playKnob: (v) => [knobX(v), 881],
     timeline: (k) => [TL.x + k * TL.w, 827],
     TL,
     slotXY,
@@ -530,6 +537,13 @@ export function createConsole(app) {
         // the wiper lever and the washer
         for (const m of WIPER_MODES) onBtn(`wiper${m}`, (s.wiper ?? 'OFF') === m, m === 'OFF' ? C.ink : C.red);
         onBtn('wash', !!(s.wip && s.wip.washing), C.red);
+        // the lights (lights.js state in s.lt): the switch's position, the dimmer, the flasher's beat on the turn and hazard buttons
+        const lt = s.lt || {};
+        for (const k of ['OFF', 'TAIL', 'HEAD']) onBtn(`light${k}`, (s.light ?? 'OFF') === k, k === 'OFF' ? C.ink : C.red);
+        for (const k of ['LO', 'HI']) onBtn(`beam${k}`, (s.beam ?? 'LO') === k, k === 'HI' ? C.blue : C.ink);
+        for (const k of ['L', 'OFF', 'R']) onBtn(`turn${k}`, (s.turn ?? 'OFF') === k, k === 'OFF' ? C.ink : lt.blink ? C.green : C.grey);
+        onBtn('turnHAZARD', !!s.hazard, lt.blink ? C.red : C.grey);
+        onBtn('turnFLASH', !!lt.flash, C.blue);
         const lk = s.link || {dL: 0, dR: 0, wheel: 0};
         const tn = cs.turn || {R: Infinity, tied: false, scrub: 0};
         const deg = (r) => Math.abs(r) * (180 / Math.PI);
@@ -576,6 +590,19 @@ export function createConsole(app) {
           const md = tx(...(WIPER_TXT[wp.mode] || WIPER_TXT.OFF));
           const sw = `${Math.round((wp.sweep * 180) / Math.PI)}° ${tx('SÜPÜRME', 'SWEEP')}`;
           partsSub.textContent = wp.running ? `${md} · ${wp.rpm} ${tx('SÜPÜRME/DK', 'SWEEPS/MIN')} · ${tx('KOL', 'ARM')} ${Math.round((wp.alpha * 180) / Math.PI)}° · ${sw}` : `${md} · ${wp.live ? tx('PARKTA', 'PARKED') : tx('KONTAK KAPALI', 'KEY OFF')} · ${sw}`;
+        } else if (listId === 'lights' && s.lt) {
+          // the lights' live state: the switch, the beam, the signal and what is lit
+          const lt = s.lt;
+          const head = lt.head === 'HI' ? tx('UZUN FAR', 'HIGH BEAM') : lt.head === 'LO' ? tx('KISA FAR', 'LOW BEAM') : lt.tail ? tx('PARK', 'TAIL') : tx('IŞIK KAPALI', 'LIGHTS OFF');
+          const sig = lt.hazard ? tx('DÖRTLÜ', 'HAZARD') : lt.turn === 'L' ? tx('SİNYAL SOL', 'TURN LEFT') : lt.turn === 'R' ? tx('SİNYAL SAĞ', 'TURN RIGHT') : tx('SİNYAL KAPALI', 'TURN OFF');
+          const extra = [lt.stop ? tx('STOP', 'STOP') : '', lt.backup ? tx('GERİ', 'BACK-UP') : ''].filter(Boolean).join(' · ');
+          partsSub.textContent = `${head} · ${sig}${lt.turn !== 'OFF' || lt.hazard ? ` ${lt.rate}/${tx('DK', 'MIN')}` : ''}${extra ? ' · ' + extra : ''}`;
+        } else if (listId === 'wiring' && s.lt) {
+          // the electrical system as a whole: the battery's state and the loads on it
+          const lt = s.lt;
+          const loads = [lt.head !== 'OFF' ? tx('FAR', 'HEAD') : '', lt.tail ? tx('PARK', 'TAIL') : '', lt.turn !== 'OFF' || lt.hazard ? tx('FLAŞÖR', 'FLASHER') : '', lt.stop ? 'STOP' : '', s.wip && s.wip.running ? tx('SİLECEK', 'WIPER') : '', s.glow > 0.5 ? tx('KIZDIRMA', 'GLOW') : '', s.crank ? tx('MARŞ', 'STARTER') : ''].filter(Boolean);
+          const src = s.ign === 'LOCK' ? tx('KONTAK KAPALI', 'KEY OFF') : s.engineOn ? tx('ALTERNATÖR ŞARJDA', 'ALTERNATOR CHARGING') : tx('AKÜDEN', 'ON THE BATTERY');
+          partsSub.textContent = `12 V · ${src}${loads.length ? ' · ' + loads.join(' · ') : ''}`;
         } else partsSub.textContent = LISTS[listId] ? tx(...LIST_SUB[listId]) : tx(...(WHEEL_NAME[s.wheel] || ['', '']));
         const parts = s.parts || [];
         for (const k in partRows) {

@@ -226,6 +226,29 @@ const WIPE_SEG = [
 const WASH_SEG = [{t0: 20.8, t1: 22.3}];
 export const wiperAt = (tau) => WIPE_SEG.find((e) => tau >= e.t0 && tau < e.t1)?.mode ?? 'OFF';
 export const washAt = (tau) => WASH_SEG.some((e) => tau >= e.t0 && tau < e.t1);
+// the lights through the drive cycle (drive time): the tail lamps from the launch, the headlamps from the first shift,
+// a flash-to-pass in 2nd, high beam through the right curve, the right turn signal with the curve and the left with the
+// low-range crawl, the hazard flashers while braking to the stop and standing (lights.js)
+const LIGHT_SEG = [
+  {t0: 0.0, t1: 2.4, light: 'TAIL'},
+  {t0: 2.4, t1: 99, light: 'HEAD'},
+];
+const BEAM_SEG = [{t0: 9.2, t1: 11.6}];
+const FLASH_SEG = [{t0: 5.0, t1: 5.5}];
+const TURN_SEG = [
+  {t0: 7.0, t1: 12.2, turn: 'R'},
+  {t0: 19.4, t1: 26.9, turn: 'L'},
+];
+const HAZARD_SEG = [{t0: 15.6, t1: 19.2}];
+const inSeg = (segs, tau) => segs.find((e) => tau >= e.t0 && tau < e.t1);
+/** the light and signal controls at a drive time: light OFF/TAIL/HEAD, beam LO/HI, flash, turn L/OFF/R, hazard */
+export const lightsAt = (tau) => ({
+  light: inSeg(LIGHT_SEG, tau)?.light ?? 'OFF',
+  beam: inSeg(BEAM_SEG, tau) ? 'HI' : 'LO',
+  flash: !!inSeg(FLASH_SEG, tau),
+  turn: inSeg(TURN_SEG, tau)?.turn ?? 'OFF',
+  hazard: !!inSeg(HAZARD_SEG, tau),
+});
 const START_PHASES = [
   [0, {tr: 'KONTAK KAPALI · MOTOR DURUYOR', en: 'KEY OFF · ENGINE STOPPED'}],
   [START.on, {tr: 'KONTAK AÇIK · KIZDIRMA', en: 'KEY ON · GLOW'}],
@@ -259,7 +282,7 @@ const startAt = (tau) => {
   const engineOn = tau >= START.fire;
   const rpm = tau < START.crank ? 0 : tau < START.fire ? START.crankRpm * ss(START.crank, START.crank + 0.4, tau) : START.crankRpm + (900 - START.crankRpm) * ss(START.fire, START.fire + 1.2, tau);
   const glow = ign !== 'LOCK' && tau - START.on < START.glow ? 1 : 0;
-  const base = {range: '2H', hubs: 'FREE', rpm, kmh: 0, ign, engineOn, crank, glow, runT: engineOn ? tau - START.fire : 0, steer: 0, wiper: 'OFF', wash: false};
+  const base = {range: '2H', hubs: 'FREE', rpm, kmh: 0, ign, engineOn, crank, glow, runT: engineOn ? tau - START.fire : 0, steer: 0, wiper: 'OFF', wash: false, light: 'OFF', beam: 'LO', flash: false, turn: 'OFF', hazard: false, braking: tau >= START.on};
   const tShift = START.dur - SHIFT;
   if (tau >= tShift) return {...base, gear: 1, clutch: 0, shift: {from: 'N', to: 1, k: (tau - tShift) / SHIFT}};
   return {...base, gear: 'N', clutch: 1, shift: null};
@@ -269,7 +292,7 @@ export const cycleAt = (tau) => {
   tau = Math.max(0, Math.min(CYCLE_DUR, tau));
   if (tau < START.dur) return startAt(tau);
   const d = driveAt(tau - START.dur);
-  return {...d, steer: steerAt(tau - START.dur), wiper: wiperAt(tau - START.dur), wash: washAt(tau - START.dur), ign: 'ON', engineOn: true, crank: false, glow: tau - START.on < START.glow ? 1 : 0, runT: tau - START.fire};
+  return {...d, steer: steerAt(tau - START.dur), wiper: wiperAt(tau - START.dur), wash: washAt(tau - START.dur), ...lightsAt(tau - START.dur), ign: 'ON', engineOn: true, crank: false, glow: tau - START.on < START.glow ? 1 : 0, runT: tau - START.fire};
 };
 const driveAt = (tau) => {
   tau = Math.max(0, Math.min(DRIVE_DUR, tau));
@@ -291,11 +314,11 @@ const driveAt = (tau) => {
   };
   if (ev.launch) {
     // standing, clutch out, the engine at a fast idle
-    return {gear: g, range: r, hubs: ev.hubs, clutch: 0, rpm: ev.rpm, kmh: 0, shift: null, launching: false};
+    return {gear: g, range: r, hubs: ev.hubs, clutch: 0, rpm: ev.rpm, kmh: 0, shift: null, launching: false, braking: u < 0.3};
   }
   if (ev.stop) {
     // standing in 4L 1st, clutch out, engine settling to the fast idle
-    return {gear: g, range: r, hubs: ev.hubs, clutch: 0, rpm: ev.rpm, kmh: 0, shift: null};
+    return {gear: g, range: r, hubs: ev.hubs, clutch: 0, rpm: ev.rpm, kmh: 0, shift: null, braking: true};
   }
   if (ev.brake) {
     // braking to a stop in gear; the clutch comes out once the engine would fall under 1,000 rpm and the engine
@@ -316,7 +339,7 @@ const driveAt = (tau) => {
     const uOut = (lo + hi) / 2;
     const out = u >= uOut;
     const rpm = out ? ev.rpm + (1000 - ev.rpm) * Math.exp(-(u - uOut) / 0.45) : rpmIn;
-    return {gear: g, range: r, hubs: ev.hubs, clutch: out ? 0 : 1, rpm, kmh, shift: null};
+    return {gear: g, range: r, hubs: ev.hubs, clutch: out ? 0 : 1, rpm, kmh, shift: null, braking: true};
   }
   const vIn = prev && prev.launch ? 0 : prev && prev.stop ? 0 : speedOf(prev.rpm, prev.gear, prev.range);
   // a gear change or a high/low range change needs the clutch; 2H <-> 4H shifts on the fly
@@ -370,5 +393,7 @@ export const PARTS = {
   exhaust: {tr: 'Hava girişi ve egzoz', en: 'Air intake & exhaust'},
   dash: {tr: 'Gösterge paneli ve kontak', en: 'Dash & ignition'},
   wiper: {tr: 'Silecek ve yıkayıcı', en: 'Wiper & washer'},
+  lights: {tr: 'Aydınlatma ve sinyal', en: 'Lighting & signals'},
+  wiring: {tr: 'Elektrik tesisatı', en: 'Electrical system'},
 };
 export const RANGE_LABEL = {'2H': {tr: 'ARKA ÇEKİŞ', en: 'REAR DRIVE'}, '4H': {tr: '4×4 YÜKSEK', en: '4WD HIGH'}, '4L': {tr: '4×4 DÜŞÜK', en: '4WD LOW'}};

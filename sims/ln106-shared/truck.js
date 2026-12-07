@@ -25,6 +25,7 @@ import {buildEngine} from './engine.js';
 import {buildExhaust} from './exhaust.js';
 import {buildDash} from './dash.js';
 import {buildWiper} from './wiper.js';
+import {buildLights} from './lights.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -405,6 +406,14 @@ export function buildTruck() {
   const WPX = {wp: wpx};
   anchor(wiper, 'wiper', -0.1, 1.3, 0.75);
 
+  // ============================================================ lighting and signals (lights.js: the left stalk, the switches, fuses, flasher and relays, the harnesses to the lamps, the grounds)
+  const lights = (S.lights = new THREE.Group());
+  root.add(lights);
+  const ltx = buildLights({M, add, aoSkip, L});
+  lights.add(ltx.root);
+  const LTX = {lt: ltx};
+  anchor(lights, 'lights', 0, 0.9, 0);
+
   // ============================================================ wheel ends: wheel, hub, bearings, brake, lock, axle end
   const wheels = (S.wheels = new THREE.Group());
   root.add(wheels);
@@ -481,7 +490,7 @@ export function buildTruck() {
   );
   root.traverse((m) => m.isMesh && (m.userData.mat0 = m.material));
   const ghosted = new Set();
-  const SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
+  const SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
   // the power-flow glow: an emissive tint on every turning member of the active path (set per frame)
   const flowMats = [M.gear, M.steel, M.steelDark, M.brass];
   const base = new Map(flowMats.map((m) => [m, m.emissive.clone()]));
@@ -546,6 +555,7 @@ export function buildTruck() {
     S.steering.position.set(0, 0.45 * lay(0.15), 0.2 * lay(0.15)); // the steering rises with the body, a little forward
     S.dash.position.set(0, 0.45 * lay(0.15), 0.2 * lay(0.15)); // the dash with it
     S.wiper.position.set(0, 0.45 * lay(0.15), 0.2 * lay(0.15)); // and the wiper on the cowl and column
+    S.lights.position.set(0, 0.6 * lay(0.1), 0); // the lamps and harnesses rise between the body and the dash
     S.handbrake.position.set(0, -0.3 * lay(0.2), 0); // the parking brake drops below the frame
     S.fluids.position.set(0.3 * lay(0.15), 0.3 * lay(0.15), 0); // the tank and radiator leave up and to the right
     S.exhaust.position.set(0, -0.4 * lay(0.12), 0); // the air cleaner and the exhaust drop below the frame
@@ -578,8 +588,11 @@ export function buildTruck() {
     HBX.hb.update({park: st.park ?? 0, explode: st.hbExplode ?? 0});
     FLX.fl.update({explode: st.flExplode ?? 0, ...FL});
     EXX.ex.update({explode: st.exExplode ?? 0, ...FL});
-    // ---- dash: the key, lamps and needles from the driver's ignition state; the live wires' traces
-    DSX.ds.update({driver: st.driver, gear: st.gear, range: st.range, park: st.park ?? 0, brake: st.brake ?? 0, explode: st.dsExplode ?? 0, ...FL});
+    // ---- lights: the stalk, the lamps and the flasher from the driver's switches, the stop lamps from the pedal, the back-up lamps from the gear; the live wires' traces
+    LTX.lt.update({driver: st.driver, gear: st.gear, brake: st.brake ?? 0, explode: st.ltExplode ?? 0, ...FL});
+    const LS = ltx.state();
+    // ---- dash: the key, lamps and needles from the driver's ignition state (the turn and beam lamps from the lights); the live wires' traces
+    DSX.ds.update({driver: st.driver, gear: st.gear, range: st.range, park: st.park ?? 0, brake: st.brake ?? 0, explode: st.dsExplode ?? 0, lights: LS, ...FL});
     // ---- wiper: the stalk, the motor and linkage, the arms, the pump and spray from the driver's lever; the live wires' traces
     WPX.wp.update({driver: st.driver, explode: st.wpExplode ?? 0, ...FL});
 
@@ -675,6 +688,19 @@ export function buildTruck() {
         }
       });
     }
+    // a set of full keys to keep solid (the TESİSAT view: every electrical part): the rest of the truck steps back to a faint ghost
+    const only = st.only ?? null;
+    const onlyK = only ? Math.min(1, Math.max(0, st.onlyK ?? 1)) : 0;
+    if (only && onlyK > 0.01) {
+      for (const [m, gm] of GHOST) gm.opacity = (m.transparent ? m.opacity : 1) * (1 - 0.88 * onlyK);
+      root.traverse((m) => {
+        if (!m.isMesh || !GHOST.has(m.userData.mat0)) return;
+        const pk = m.userData.part;
+        if (pk ? only.has(pk) : m.userData.mat0 !== M.frame) return;
+        m.material = GHOST.get(m.userData.mat0);
+        ghosted.add(m);
+      });
+    }
     // the clicked drivetrain parts glow red (wheel-end parts light inside their own wheel end)
     const pks = st.parts ?? (st.part ? [st.part] : []);
     for (const pk of pks) {
@@ -743,5 +769,5 @@ export function buildTruck() {
     o.getWorldPosition(tmp);
     return [tmp.x, tmp.y, tmp.z];
   };
-  return {root, update, link: LINK, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, DSX, WPX, PSX, RAX, FAX, E, cylZ, deck, wiperState: wpx.state, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
+  return {root, update, link: LINK, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, DSX, WPX, LTX, PSX, RAX, FAX, E, cylZ, deck, wiperState: wpx.state, lightsState: ltx.state, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
 }

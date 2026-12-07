@@ -485,8 +485,8 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
       brake: s.live && (!run || s.park > 0.5),
       fwd: s.live && s.range !== '2H',
       water: false,
-      turn: false,
-      beam: false,
+      turn: !!(st.lights && (st.lights.indL || st.lights.indR)), // the flasher's beat, from lights.js
+      beam: !!(st.lights && st.lights.head === 'HI'),
     };
     for (const key in lamps) lamps[key].mat.color.set(lit[key] ? lamps[key].col : LAMP_OFF);
     // the traces, gated by what is live, faded with the set-apart like the fluids

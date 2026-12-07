@@ -2,8 +2,8 @@
 // combination switch (the column's right stalk), the switch body under the column covers with its lead down to the
 // junction block, the WIPER 20 A fuse there, the motor wire out through the cowl grommet and along the firewall top to
 // the two-speed motor bolted to the passenger-side firewall under the cowl, its earth, the crank arm, the two link rods
-// to the two pivot shafts in the cowl panel, the arms and blades on the glass; the washer jar and pump at the right
-// front, the pump's wire, the hose to the two cowl nozzles. Frame: the truck's (+x right, +y up, +z forward); the
+// to the two pivot shafts in the cowl panel, the arms and blades on the glass; the washer jar and pump at the left
+// front (the battery has the right front corner), the pump's wire, the hose to the two cowl nozzles. Frame: the truck's (+x right, +y up, +z forward); the
 // mechanism is built in a "glass frame" GF whose axes are u = x across, v = up the windshield, n = out of the glass, so
 // the pivots turn about n like the real shafts. update(st) runs the four-bar from st.driver (ign, wiper, washT): the
 // crank turns at the motor's speed, the right pivot lever rocks through ~94°, the parallel rod carries the left pivot
@@ -42,7 +42,7 @@ export const WIPER_PARTS = [
   ['armL', 'Sol (sürücü) silecek kolu, başlık kapağı ve somunu', 'Left (driver\'s) wiper arm, head cap & nut'],
   ['bladeR', 'Sağ süpürge: çerçeve ve lastiği (425 mm)', 'Right wiper blade: frame & rubber (425 mm)'],
   ['bladeL', 'Sol süpürge: çerçeve ve lastiği (425 mm)', 'Left wiper blade: frame & rubber (425 mm)'],
-  ['washerTank', 'Yıkayıcı deposu (jar), kapağı ve pompası (motor bölmesi, sağ ön)', 'Washer jar, cap & motor-pump (engine room, right front)'],
+  ['washerTank', 'Yıkayıcı deposu (jar), kapağı ve pompası (motor bölmesi, sol ön; yeri doğrulanmadı)', 'Washer jar, cap & motor-pump (engine room, left front; place not verified)'],
   ['washerWire', 'Yıkayıcı pompası kablosu: şalterin W ucundan motor bölmesi tesisatıyla pompaya', 'Washer pump wire: from the switch\'s W terminal with the engine room wire to the pump'],
   ['washerHose', 'Yıkayıcı hortumları ve T bağlantısı: pompadan kaput arkası memelerine', 'Washer hoses & 3-way joint: pump to the cowl nozzles'],
   ['nozzles', 'Yıkayıcı memeleri (2, kaput arkası panelde)', 'Washer nozzles (2, on the cowl panel)'],
@@ -302,28 +302,28 @@ export function buildWiper({M, add, aoSkip, L}) {
   pivot('pivotL', PL, 'L');
 
   // ============================================================ the washer: jar and pump, wire, hoses, nozzles
-  const PUMP = [0.66, 0.855, 1.997];
-  const WW = [J.toArray(), [-0.565, 1.2, 0.78], [-0.575, 1.17, 0.86], [-0.58, 1.13, 0.925], [-0.58, 1.128, 0.953], [-0.57, 1.14, 0.962], [-0.5, 1.13, 0.975], [-0.3, 1.12, 0.978], [-0.21, 1.085, 1.0], [-0.1, 1.115, 0.975], [0.2, 1.115, 0.97], [0.42, 1.108, 0.975], [0.55, 1.095, 1.02], [0.69, 1.0, 1.3], [0.72, 0.975, 1.7], [0.71, 0.94, 1.95], [0.665, 0.885, 2.01]];
-  const HOSE = [[0.684, 0.85, 2.005], [0.71, 0.86, 2.0], [0.735, 0.9, 1.9], [0.745, 0.95, 1.6], [0.745, 0.975, 1.3], [0.73, 1.0, 1.08], [0.68, 1.09, 1.03], [0.5, 1.13, 1.02], [0.3, 1.13, 1.02]];
-  const TJ = [0.3, 1.13, 1.02]; // the 3-way joint under the cowl
+  const PUMP = [-0.62, 0.855, 1.967]; // the jar at the left front: the battery has the right front corner (engine.js)
+  const WW = [J.toArray(), [-0.565, 1.2, 0.78], [-0.575, 1.17, 0.86], [-0.58, 1.13, 0.925], [-0.58, 1.128, 0.953], [-0.57, 1.14, 0.962], [-0.61, 1.12, 1.0], [-0.67, 1.06, 1.3], [-0.7, 1.0, 1.6], [-0.69, 0.95, 1.85], [-0.625, 0.885, 1.98]];
+  const HOSE = [[-0.644, 0.85, 1.975], [-0.67, 0.86, 1.97], [-0.705, 0.9, 1.87], [-0.725, 0.95, 1.6], [-0.725, 0.985, 1.3], [-0.71, 1.02, 1.08], [-0.65, 1.09, 1.03], [-0.5, 1.13, 1.02], [0, 1.13, 1.02]];
+  const TJ = [0, 1.13, 1.02]; // the 3-way joint under the cowl
   const NZ = [-0.3, 0.3].map((u) => ({u, w: gw(u, PV, 0.033)}));
   {
-    const wt = part('washerTank', root, [0.3, 0.2, 0.3], [0.66, 0.98, 1.93]);
-    box(wt, 0.08, 0.13, 0.1, M.wpTank, 0.66, 0.905, 1.93, false); // the jar
-    box(wt, 0.07, 0.085, 0.09, M.wpFluid, 0.66, 0.885, 1.93, false); // the fluid in it
-    place(add(wt, new THREE.CylinderGeometry(0.016, 0.016, 0.012, 20), M.wpTank), 0.64, 0.976, 1.9); // the neck
-    place(add(wt, new THREE.CylinderGeometry(0.02, 0.02, 0.008, 20), M.gbPlastic), 0.64, 0.986, 1.9); // the cap
+    const wt = part('washerTank', root, [-0.3, 0.2, 0.3], [-0.62, 0.98, 1.9]);
+    box(wt, 0.08, 0.13, 0.1, M.wpTank, -0.62, 0.905, 1.9, false); // the jar
+    box(wt, 0.07, 0.085, 0.09, M.wpFluid, -0.62, 0.885, 1.9, false); // the fluid in it
+    place(add(wt, new THREE.CylinderGeometry(0.016, 0.016, 0.012, 20), M.wpTank), -0.6, 0.976, 1.87); // the neck
+    place(add(wt, new THREE.CylinderGeometry(0.02, 0.02, 0.008, 20), M.gbPlastic), -0.6, 0.986, 1.87); // the cap
     const pm = add(wt, new THREE.CylinderGeometry(0.013, 0.013, 0.034, 16), M.gbPlastic); // the motor-pump on the jar's front
     pm.rotation.x = Math.PI / 2;
     pm.position.set(...PUMP);
-    bar(wt, [0.672, 0.85, 2.005], [0.686, 0.85, 2.005], 0.004, M.gbPlastic, 10); // its outlet nipple
-    box(wt, 0.014, 0.01, 0.012, M.gbPlastic, 0.665, 0.874, 2.012); // its connector
-    const ww = part('washerWire', root, [0.1, 0.45, 0.2], [0.7, 0.99, 1.5]);
+    bar(wt, [-0.632, 0.85, 1.975], [-0.646, 0.85, 1.975], 0.004, M.gbPlastic, 10); // its outlet nipple
+    box(wt, 0.014, 0.01, 0.012, M.gbPlastic, -0.625, 0.874, 1.982); // its connector
+    const ww = part('washerWire', root, [-0.1, 0.45, 0.2], [-0.68, 1.0, 1.5]);
     tube(ww, WW, 0.003);
-    const wh = part('washerHose', root, [0.15, 0.3, 0.3], [0.745, 0.97, 1.4]);
+    const wh = part('washerHose', root, [-0.15, 0.3, 0.3], [-0.72, 0.97, 1.4]);
     tube(wh, HOSE, 0.0035, M.wpHose);
-    tube(wh, [TJ, [0.3, 1.15, 1.013], NZ[1].w], 0.0035, M.wpHose); // the branch to the right nozzle
-    tube(wh, [TJ, [0, 1.13, 1.02], [-0.3, 1.13, 1.02], [-0.3, 1.15, 1.013], NZ[0].w], 0.0035, M.wpHose); // the run under the cowl to the left one
+    tube(wh, [TJ, [0.3, 1.13, 1.02], [0.3, 1.15, 1.013], NZ[1].w], 0.0035, M.wpHose); // the branch under the cowl to the right nozzle
+    tube(wh, [TJ, [-0.3, 1.13, 1.02], [-0.3, 1.15, 1.013], NZ[0].w], 0.0035, M.wpHose); // and to the left one
     box(wh, 0.012, 0.012, 0.012, M.gbPlastic, ...TJ); // the 3-way joint
     const nz = part('nozzles', GF, [0, 0.12, 0.25], [0.3, PV + 0.01, 0.05]);
     for (const {u} of NZ) {

@@ -16,6 +16,8 @@ import {I18N, langFromBrowser, rememberLang, setLang, tx} from './i18n.js';
 import {cascade, cycleAt, GEARS, PLAY, RANGES, rpmOf, RPM_MAX, SHIFT, SPEC, speedOf, START} from './kin.js';
 import {createTruckStage} from './stage.js';
 import {WIPER_MODES} from './wiper.js';
+import {LIGHT_MODES, WIRING_KEYS} from './lights.js';
+import {createSchematic, SCHEM_CSS} from './schematic.js';
 
 const W = 1600;
 const H = 900;
@@ -24,7 +26,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 const PLAYS = [1 / 40, 1 / 20, 1 / 10, 1 / 5, 1 / 2, 1];
 const playText = (p) => (p >= 1 ? tx('1× HIZ', '1× SPEED') : tx(`1 / ${Math.round(1 / p)} HIZ`, `1 / ${Math.round(1 / p)} SPEED`));
-const ALL_SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
+const ALL_SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
 
 const CSS = (top) => `
 html,body{background:#eceef0;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
@@ -42,6 +44,7 @@ html,body{background:#eceef0;overflow:hidden;overscroll-behavior:none;-webkit-te
 .tourchip.on i{animation:blink 1.2s steps(2) infinite}
 @keyframes blink{50%{opacity:.15}}
 ${DETAIL_CSS}
+${SCHEM_CSS}
 ${MOBILE_CSS}
 `;
 
@@ -73,6 +76,7 @@ export function runLive() {
   let tier = light ? 2 : 0;
   let scale = 1;
   let detail = null;
+  let schem = null; // the ŞEMA overlay: the electrical system as a line diagram (schematic.js)
   // ------------------------------------------------------------ a phone: the stage covers the screen, the console gives way to the phone chrome
   const Q = new URLSearchParams(location.search);
   const isMobile = () => (Q.has('desktop') ? false : Q.has('mobile') ? true : coarse && Math.min(innerWidth, innerHeight) <= 600);
@@ -138,8 +142,8 @@ export function runLive() {
   let camTgt = null; // the camera target the last frame headed to, for the pan and zoom maths
   const cam = {...VIEW_FN.hero(0)};
   let cut = 'solid';
-  const look = {glass: 0, explode: 0, body: 1, fade: 0, wide: 1, wexplode: 0, brake: 0, park: 0, flow: 1, mod: Object.fromEntries(Object.keys(MODS).map((k) => [k, 0]))};
-  const ov = {labels: 1, body: 1, frame: 1, isolate: 0, charts: 1, brake: 0, park: 0, flow: 1};
+  const look = {glass: 0, explode: 0, body: 1, fade: 0, wide: 1, wexplode: 0, brake: 0, park: 0, flow: 1, only: 0, mod: Object.fromEntries(Object.keys(MODS).map((k) => [k, 0]))};
+  const ov = {labels: 1, body: 1, frame: 1, isolate: 0, charts: 1, brake: 0, park: 0, flow: 1, schematic: 0};
   let wheel = 'FL'; // the picked wheel end
   let selected = []; // the picked parts, full keys, in the order picked
   let lit = null; // the part the card shows (the last one picked)
@@ -152,7 +156,7 @@ export function runLive() {
   let ring = {t: -9, x: 0, y: 0};
   // steer: the wheel's target, −1 full left, 0 straight, +1 full right; steerK follows it at the rate a driver turns
   // the wheel, centre to lock in STEER_T seconds
-  const drv = {gear: 1, range: '2H', hubs: 'FREE', rpm: 900, rpmTarget: 900, kmh: 0, clutch: 1, shiftT: -9, shiftFrom: null, shiftRpm0: 0, ign: 'ON', engineOn: true, onT: -99, startT: -99, fireT: -99, steer: 0, steerK: 0, wiper: 'OFF', washT: -99};
+  const drv = {gear: 1, range: '2H', hubs: 'FREE', rpm: 900, rpmTarget: 900, kmh: 0, clutch: 1, shiftT: -9, shiftFrom: null, shiftRpm0: 0, ign: 'ON', engineOn: true, onT: -99, startT: -99, fireT: -99, steer: 0, steerK: 0, wiper: 'OFF', washT: -99, light: 'OFF', beam: 'LO', turn: 'OFF', hazard: false, flashT: -99};
   const STEER_T = 1.4;
   let acc = newAngles();
   const playScale = () => PLAYS[playI] * PLAY;
@@ -178,7 +182,7 @@ export function runLive() {
   const groupOf = (v) => (v === 'wheel' ? [`w:${wheel}`] : soloFor(v, wheel) || ALL_SUBS);
   const selectGroup = () => {
     const m = MODS[view];
-    selected = m && m.sub ? m.list.map(([k]) => m.pre + k) : st.truck.keysOf(groupOf(view));
+    selected = m && m.keys ? m.keys.slice() : m && m.sub ? m.list.map(([k]) => m.pre + k) : st.truck.keysOf(groupOf(view));
     lit = selected[0] || null;
     if (detail && detail.open) detail.refresh(selected);
   };
@@ -186,7 +190,7 @@ export function runLive() {
   const listPrefix = () => (view === 'wheel' ? `w:${wheel}:` : MODS[view] ? MODS[view].pre : null);
   const shortParts = () => {
     const pre = listPrefix();
-    return pre ? selected.filter((k) => k.startsWith(pre)).map((k) => k.slice(pre.length)) : [];
+    return pre != null ? selected.filter((k) => k.startsWith(pre)).map((k) => k.slice(pre.length)) : [];
   };
   const wheelPartsMap = () => {
     const m = {};
@@ -237,6 +241,11 @@ export function runLive() {
     drv.steerK = d.steer ?? 0;
     drv.wiper = d.wiper ?? 'OFF';
     drv.washT = d.wash ? T : -99;
+    drv.light = d.light ?? 'OFF';
+    drv.beam = d.beam ?? 'LO';
+    drv.turn = d.turn ?? 'OFF';
+    drv.hazard = !!d.hazard;
+    drv.flashT = d.flash ? T : -99;
     drv.steer = Math.abs(drv.steerK) < 0.5 ? 0 : Math.sign(drv.steerK);
     const A = anglesAt(tau, playScale());
     acc = newAngles();
@@ -277,6 +286,13 @@ export function runLive() {
   // the wiper lever: its four positions; the washer, a pull on the lever at T (wiper.js runs the pump 1.5 s)
   const setWiper = (k) => (drv.wiper = WIPER_MODES.includes(k) ? k : 'OFF');
   const wash = () => (drv.washT = T);
+  // the left stalk: the light switch at its tip, the dimmer, a pull for flash-to-pass at T (lights.js holds the high beams
+  // 0.7 s), the turn signal (the same side pressed again cancels), and the hazard switch on the dash
+  const setLight = (k) => (drv.light = LIGHT_MODES.includes(k) ? k : 'OFF');
+  const setBeam = (k) => (drv.beam = k === 'HI' ? 'HI' : 'LO');
+  const flash = () => (drv.flashT = T);
+  const setTurn = (k, toggle = false) => (drv.turn = k === 'L' || k === 'R' ? (toggle && drv.turn === k ? 'OFF' : k) : 'OFF');
+  const setHazard = (on) => (drv.hazard = on == null ? !drv.hazard : !!on);
   const shiftTo = (g) => {
     if (g === drv.gear) return;
     const dirChange = (g === 'R') !== (drv.gear === 'R') && drv.gear !== 'N' && g !== 'N';
@@ -348,6 +364,11 @@ export function runLive() {
       steer: drv.steerK,
       wiper: drv.wiper,
       washT: drv.washT,
+      light: drv.light,
+      beam: drv.beam,
+      turn: drv.turn,
+      hazard: drv.hazard,
+      flashT: drv.flashT,
     };
   };
 
@@ -461,6 +482,26 @@ export function runLive() {
     wash: () => {
       goManual();
       wash();
+    },
+    setLight: (k) => {
+      goManual();
+      setLight(k);
+    },
+    setBeam: (k) => {
+      goManual();
+      setBeam(k);
+    },
+    flash: () => {
+      goManual();
+      flash();
+    },
+    setTurn: (k) => {
+      goManual();
+      setTurn(k);
+    },
+    setHazard: () => {
+      goManual();
+      setHazard();
     },
     throttle: (k) => {
       goManual();
@@ -600,6 +641,34 @@ export function runLive() {
       pulseBtn('wash');
       wash();
     });
+    for (const k of LIGHT_MODES)
+      ui.btn[`light${k}`].addEventListener('click', () => {
+        goManual();
+        pulseBtn(`light${k}`);
+        setLight(k);
+      });
+    for (const k of ['LO', 'HI'])
+      ui.btn[`beam${k}`].addEventListener('click', () => {
+        goManual();
+        pulseBtn(`beam${k}`);
+        setBeam(k);
+      });
+    for (const k of ['L', 'OFF', 'R'])
+      ui.btn[`turn${k}`].addEventListener('click', () => {
+        goManual();
+        pulseBtn(`turn${k}`);
+        setTurn(k);
+      });
+    ui.btn.turnHAZARD.addEventListener('click', () => {
+      goManual();
+      pulseBtn('turnHAZARD');
+      setHazard();
+    });
+    ui.btn.turnFLASH.addEventListener('click', () => {
+      goManual();
+      pulseBtn('turnFLASH');
+      flash();
+    });
     ui.btn.lang.addEventListener('click', (e) => switchLang(e.target.dataset.l));
     // the H pattern: a slot per gear
     for (const g of GEARS) {
@@ -685,9 +754,15 @@ export function runLive() {
         if (!auto) goAuto(false);
       },
     );
+    if (schem) schem.rebuild();
   };
   buildUI();
   detail = createDetail(app, st.truck, st.scene.environment, describe, (k) => toggleSel(k));
+  schem = createSchematic(app);
+  schem.setOnClose(() => {
+    takeOver();
+    ov.schematic = 0;
+  });
   detail.setMobile(mobile);
   detail.setScale(scale);
 
@@ -733,6 +808,20 @@ export function runLive() {
     } else if (key === 'u') {
       goManual();
       wash();
+    } else if (key === 'j') {
+      // the light switch: a notch round each press, OFF → TAIL → HEAD → OFF
+      goManual();
+      setLight(LIGHT_MODES[(LIGHT_MODES.indexOf(drv.light) + 1) % LIGHT_MODES.length]);
+    } else if (key === 'o') {
+      goManual();
+      setBeam(drv.beam === 'HI' ? 'LO' : 'HI');
+    } else if (key === 'q' || key === 't') {
+      // the turn signal: q left, t right; the same side again cancels
+      goManual();
+      setTurn(key === 'q' ? 'L' : 'R', true);
+    } else if (key === 'ş' || key === '/') {
+      takeOver();
+      ov.schematic = ov.schematic ? 0 : 1;
     } else if (key === 'f') {
       takeOver();
       ov.flow = ov.flow ? 0 : 1;
@@ -759,6 +848,11 @@ export function runLive() {
       ov.labels = ov.labels ? 0 : 1;
     } else if (key === 'escape') {
       if (detail.open) return;
+      if (ov.schematic) {
+        takeOver();
+        ov.schematic = 0;
+        return;
+      }
       takeOver();
       clearSel();
     } else if (key === 'd') {
@@ -1059,6 +1153,7 @@ export function runLive() {
       look.flow += ((ov.flow ? 1 : 0) - look.flow) * k;
       look.body += ((ov.body ? 1 : 0) - look.body) * k;
       look.fade += ((ov.isolate ? 1 : 0) - look.fade) * k;
+      look.only += ((view === 'wiring' ? 1 : 0) - look.only) * k;
       look.wide += ((CLOSE.has(view) ? 0 : 1) - look.wide) * (1 - Math.exp(-dt / 0.5));
       const solo = ov.isolate ? soloFor(view, wheel) : null;
       pose = {
@@ -1087,6 +1182,8 @@ export function runLive() {
         hubLock: d.hubs === 'LOCK' ? 1 : 0,
         steer: d.steer ?? 0,
         driver: d,
+        only: look.only > 0.01 ? WIRING_KEYS : null, // the TESİSAT view keeps the electrical parts solid, the rest fades
+        onlyK: look.only,
       };
       if (!solo && look.fade < 0.02) pose.solo = null;
       const rk = Math.max(0, 1 - (T - ring.t) / 0.55);
@@ -1106,6 +1203,7 @@ export function runLive() {
     detail.tick(dt);
 
     ui.root.style.display = hidden ? 'none' : '';
+    if (schem) schem.frame(ov.schematic && !AP.on, {d: pose.driver, gear: pose.gear, range: pose.range, park: (pose.park ?? 0) > 0.5, brake: (pose.brake ?? 0) > 0.5, lt: st.truck.lightsState(), wip: st.truck.wiperState()});
     frameConsole(T, {
       pose,
       cam: view,

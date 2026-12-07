@@ -21,6 +21,7 @@ import {ALT_PARTS, ENGINE_PARTS, STARTER_PARTS} from './engine.js';
 import {EXHAUST_PARTS} from './exhaust.js';
 import {DASH_PARTS} from './dash.js';
 import {WIPER_PARTS} from './wiper.js';
+import {LIGHT_PARTS, WIRING_PARTS} from './lights.js';
 import {EXTRA_NAMES, frontOf, INFO} from './parts-info.js';
 import {ps, tx} from './i18n.js';
 
@@ -45,6 +46,9 @@ export const MODS = {
   exhaust: {pre: 'x:', list: EXHAUST_PARTS, ev: 'xexplode', pose: 'exExplode'},
   dash: {pre: 'd:', list: DASH_PARTS, ev: 'dexplode', pose: 'dsExplode'},
   wiper: {pre: 'v:', list: WIPER_PARTS, ev: 'vexplode', pose: 'wpExplode'},
+  lights: {pre: 'a:', list: LIGHT_PARTS, ev: 'aexplode', pose: 'ltExplode'},
+  // the whole electrical system: a list of full keys across the modules (no set-apart of its own)
+  wiring: {pre: '', list: WIRING_PARTS, ev: 'wrexplode', pose: 'wrExplode', keys: WIRING_PARTS.map(([k]) => k)},
 };
 export const MOD_BY_PRE = Object.fromEntries(
   Object.entries(MODS)
@@ -163,7 +167,7 @@ const DRIVE_SCRIPT = [
 ];
 export const SCRIPT = [...START_SCRIPT, ...DRIVE_SCRIPT.map((e) => ({...e, t: Math.round((e.t + START.dur) * 100) / 100}))];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'wiring', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
@@ -254,6 +258,7 @@ export const VIEW_SOLO = {
   exhaust: ['exhaust', 'engine'],
   dash: ['dash', 'steering', 'pedals', 'handbrake', 'engine'],
   wiper: ['wiper', 'dash', 'steering'],
+  lights: ['lights', 'dash', 'steering', 'wiper'],
 };
 
 // ------------------------------------------------------------ the display state at film time t
@@ -308,7 +313,9 @@ const VIEW_FN_MODEL = {
   fluids: (u) => ({tx: 0.1, ty: 0.62, tz: 0.5, az: 62 - 2 * u, el: 17, d: 5.4, sx: 0, sy: 10}), // the whole right flank: tank and lines to the filter, radiator and hoses
   exhaust: (u) => ({tx: -0.05, ty: 0.45, tz: -0.1, az: -118 + 2 * u, el: 9, d: 6.0, sx: 0, sy: 6}), // the left flank, low: air cleaner and hose above, the centre pipe, muffler and tail pipe along the left rail
   wiper: (u) => ({tx: -0.05, ty: 1.3, tz: 0.75, az: 24 - 2 * u, el: 26, d: 3.0, sx: 0, sy: 2}), // from ahead and above, a little to the left: the arms on the glass, the motor and rods under the cowl, the stalk on the column behind
-  dash: (u) => ({tx: -0.45, ty: 1.12, tz: 0.62, az: -165 + 1.5 * u, el: 13, d: 1.2, sx: 0, sy: 0}), // from the driver's seat: the meter through the wheel, the key on the column's right, the handle at the dash edge
+  dash: (u) => ({tx: -0.45, ty: 1.12, tz: 0.62, az: -165 + 1.5 * u, el: 13, d: 1.2, sx: 0, sy: 0}),
+  lights: (u) => ({tx: 0, ty: 0.85, tz: 0.5, az: 34 + 2 * u, el: 13, d: 7.0, sx: 0, sy: 10}), // the whole truck from the left front, low: the headlamps and turn lamps lit, the rear lamps behind, the ghost body round them
+  wiring: (u) => ({tx: 0, ty: 0.8, tz: 0.3, az: 42 + 1.5 * u, el: 26, d: 7.2, sx: 0, sy: 10}), // from higher: every harness, fuse box, relay and lamp with the rest of the truck faded // from the driver's seat: the meter through the wheel, the key on the column's right, the handle at the dash edge
   // a wheel end from ahead (front) or behind (rear), the axis running across the screen so the exploded stack reads
   wheel: (u, sel = 'FL') => {
     const sx = sel.endsWith('L') ? -1 : 1;
@@ -416,6 +423,8 @@ export const LABELS = {
   exhaust: ['x:airInlet', 'x:airCleaner', 'x:airHose', 'e:intakeManifold', 'e:exhaustManifold', 'x:frontPipe', 'x:crossover', 'x:muffler', 'x:tailPipe', 'x:hangers', 'x:heatShields'],
   dash: ['d:key', 'd:ignSwitch', 'd:speedo', 'd:tacho', 'd:fuelGauge', 'd:tempGauge', 'd:warnLamps', 'd:glowTimer', 'd:ipHarness', 'd:parkSwitch', 's:wheel', 'h:lever'],
   wiper: ['v:stalk', 'v:combSwitch', 'v:wiperFuse', 'v:motorWire', 'v:motor', 'v:crank', 'v:linkRod1', 'v:pivotL', 'v:armL', 'v:bladeL', 'v:washerTank', 'v:nozzles'],
+  lights: ['a:lightStalk', 'a:lightFuses', 'a:flasher', 'a:hazardSwitch', 'a:headRelay', 'a:frontHarness', 'a:headlampL', 'a:frontTurnL', 'a:sideTurnL', 'a:rearHarness', 'a:rearLampL', 'a:licenceLamp'],
+  wiring: ['e:battery', 'd:fusibleLink', 'e:fuseBox', 'a:headRelay', 'd:ipHarness', 'd:ignSwitch', 'e:altWire', 'e:stMagnetSwitch', 'e:glowPlugs', 'a:lightFuses', 'a:headlampL', 'a:rearLampL'],
 };
 /** name and purpose of a part by its full key: 'w:FL:disc', 'gear:3' or a drivetrain key */
 export const describe = (key) => {
@@ -587,7 +596,12 @@ export function makeConsoleFrame(ui, st) {
       crank: !!d.crank,
       steer: d.steer ?? 0,
       wiper: d.wiper ?? 'OFF',
-      wip: st.truck.wiperState ? st.truck.wiperState() : null, // the wiper module's state (wiper.js): mode, running, rpm, arm angle, sweep
+      wip: st.truck.wiperState ? st.truck.wiperState() : null,
+      light: d.light ?? 'OFF',
+      beam: d.beam ?? 'LO',
+      turn: d.turn ?? 'OFF',
+      hazard: !!d.hazard,
+      lt: st.truck.lightsState ? st.truck.lightsState() : null, // the lights module's state (lights.js): what is lit, the flasher's beat // the wiper module's state (wiper.js): mode, running, rpm, arm angle, sweep
       link: st.truck.link, // the steering linkage's solve (truck.js): knuckle angles, pitman swing, wheel angle
       casc,
       auto: live ? live.auto : true,
@@ -600,7 +614,7 @@ export function makeConsoleFrame(ui, st) {
       paused: live ? live.paused : false,
       cam,
       cut: live ? live.cut : isExploded(pose) ? 'explode' : pose.glass > 0.5 ? 'glass' : 'solid',
-      overlays: live ? live.overlays : {labels: labelsOn > 0.5 ? 1 : 0, body: pose.body > 0.3 ? 1 : 0, frame: 1, isolate: pose.solo ? 1 : 0, charts: 1, brake: pose.brake > 0.5 ? 1 : 0, park: pose.park > 0.5 ? 1 : 0, flow: pose.flow > 0.5 ? 1 : 0},
+      overlays: live ? live.overlays : {labels: labelsOn > 0.5 ? 1 : 0, body: pose.body > 0.3 ? 1 : 0, frame: 1, isolate: pose.solo ? 1 : 0, charts: 1, brake: pose.brake > 0.5 ? 1 : 0, park: pose.park > 0.5 ? 1 : 0, flow: pose.flow > 0.5 ? 1 : 0, schematic: 0},
       lowBlocked: live ? live.lowBlocked : false,
       scale: live ? live.scale : 1,
       wheel: live ? live.wheel : pose.wheelSel,
