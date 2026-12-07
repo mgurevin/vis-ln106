@@ -20,9 +20,10 @@ import {FLUID_PARTS} from './fluids.js';
 import {ALT_PARTS, ENGINE_PARTS, STARTER_PARTS} from './engine.js';
 import {EXHAUST_PARTS} from './exhaust.js';
 import {DASH_PARTS} from './dash.js';
+import {WIPER_PARTS, WIPER_MODES, WIPER_TXT} from './wiper.js';
 
 export const C = {ink: '#16181b', mute: '#8b8f95', faint: '#c9ccd0', line: '#e1e3e6', panel: 'rgba(248,248,249,.94)', red: '#d6182b', blue: '#3d8fe0', grey: '#9ba0a6', green: '#2fa36b'};
-export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'alternator', 'starter'];
+export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'alternator', 'starter', 'wiper'];
 export const CAM_TXT = {
   hero: ['GENEL', 'HERO'],
   side: ['YAN', 'SIDE'],
@@ -44,11 +45,12 @@ export const CAM_TXT = {
   dash: ['GÖSTERGE', 'DASH'],
   alternator: ['ALTERNATÖR', 'ALTERNATOR'],
   starter: ['MARŞ', 'STARTER'],
+  wiper: ['SİLECEK', 'WIPER'],
 };
 // the views whose parts list replaces the charts: the module's rows, the order hint and the sub-title
-export const LISTS = {engine: ENGINE_PARTS, alternator: ALT_PARTS, starter: STARTER_PARTS, clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front, rearDiff: CARRIER_PARTS, frontDiff: CARRIER_PARTS, pedals: PEDAL_PARTS, steering: STEERING_PARTS, handbrake: HANDBRAKE_PARTS, fluids: FLUID_PARTS, exhaust: EXHAUST_PARTS, dash: DASH_PARTS};
-const LIST_HINT = {engine: ['KARTERDEN FANA', 'PAN TO FAN'], alternator: ['KASNAKTAN FIRÇAYA', 'PULLEY TO BRUSHES'], starter: ['PİNYONDAN KAPAĞA', 'PINION TO END COVER'], clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], pedals: ['DUVARDAN AKSA', 'FIREWALL TO AXLE'], steering: ['SİMİTTEN ROTA', 'WHEEL TO TIE ROD'], handbrake: ['KOLDAN KAMPANAYA', 'LEVER TO DRUMS'], fluids: ['DEPODAN MOTORA', 'TANK TO ENGINE'], exhaust: ['HAVADAN KUYRUĞA', 'INLET TO TAIL PIPE'], dash: ['KONTAKTAN GÖSTERGEYE', 'KEY TO GAUGES'], rearDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS'], frontDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS']};
-const LIST_SUB = {engine: ['3L · 2779 cc · 96×96', '3L · 2779 cc · 96×96'], alternator: ['40 / 55 A · HARİCİ REGÜLATÖR', '40 / 55 A · EXTERNAL REGULATOR'], starter: ['2.0 kW · REDÜKSİYONLU', '2.0 kW · GEAR REDUCTION'], clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9'], pedals: ['FREN · GAZ · DEBRİYAJ', 'BRAKE · THROTTLE · CLUTCH'], steering: ['HİDROLİK · DOLAŞAN BİLYE', 'POWER · RECIRCULATING BALL'], handbrake: ['TEL · EŞİTLEYİCİ', 'CABLE · EQUALIZER'], fluids: ['YAKIT · SOĞUTMA', 'FUEL · COOLANT'], exhaust: ['HAVA · EGZOZ', 'AIR · EXHAUST'], dash: ['KONTAK · MARŞ · MÜŞİRLER', 'IGNITION · STARTER · SENDERS'], rearDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION'], frontDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION']};
+export const LISTS = {wiper: WIPER_PARTS, engine: ENGINE_PARTS, alternator: ALT_PARTS, starter: STARTER_PARTS, clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front, rearDiff: CARRIER_PARTS, frontDiff: CARRIER_PARTS, pedals: PEDAL_PARTS, steering: STEERING_PARTS, handbrake: HANDBRAKE_PARTS, fluids: FLUID_PARTS, exhaust: EXHAUST_PARTS, dash: DASH_PARTS};
+const LIST_HINT = {wiper: ['KOLDAN SÜPÜRGEYE', 'LEVER TO BLADES'], engine: ['KARTERDEN FANA', 'PAN TO FAN'], alternator: ['KASNAKTAN FIRÇAYA', 'PULLEY TO BRUSHES'], starter: ['PİNYONDAN KAPAĞA', 'PINION TO END COVER'], clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], pedals: ['DUVARDAN AKSA', 'FIREWALL TO AXLE'], steering: ['SİMİTTEN ROTA', 'WHEEL TO TIE ROD'], handbrake: ['KOLDAN KAMPANAYA', 'LEVER TO DRUMS'], fluids: ['DEPODAN MOTORA', 'TANK TO ENGINE'], exhaust: ['HAVADAN KUYRUĞA', 'INLET TO TAIL PIPE'], dash: ['KONTAKTAN GÖSTERGEYE', 'KEY TO GAUGES'], rearDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS'], frontDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS']};
+const LIST_SUB = {wiper: ['2 HIZ · ARALIKLI · 20 A', '2-SPEED · INT · 20 A'], engine: ['3L · 2779 cc · 96×96', '3L · 2779 cc · 96×96'], alternator: ['40 / 55 A · HARİCİ REGÜLATÖR', '40 / 55 A · EXTERNAL REGULATOR'], starter: ['2.0 kW · REDÜKSİYONLU', '2.0 kW · GEAR REDUCTION'], clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9'], pedals: ['FREN · GAZ · DEBRİYAJ', 'BRAKE · THROTTLE · CLUTCH'], steering: ['HİDROLİK · DOLAŞAN BİLYE', 'POWER · RECIRCULATING BALL'], handbrake: ['TEL · EŞİTLEYİCİ', 'CABLE · EQUALIZER'], fluids: ['YAKIT · SOĞUTMA', 'FUEL · COOLANT'], exhaust: ['HAVA · EGZOZ', 'AIR · EXHAUST'], dash: ['KONTAK · MARŞ · MÜŞİRLER', 'IGNITION · STARTER · SENDERS'], rearDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION'], frontDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION']};
 export const CUTS = ['solid', 'glass', 'explode'];
 export const CUT_TXT = {solid: ['KATI', 'SOLID'], glass: ['CAM', 'GLASS'], explode: ['PATLATILMIŞ', 'EXPLODED']};
 export const OVERLAYS = ['labels', 'body', 'isolate', 'charts', 'brake', 'park', 'flow'];
@@ -167,7 +169,7 @@ export function createConsole(app) {
   add(`<div style="position:absolute;left:46px;top:466px;font-size:8.4px;color:${C.mute};font-family:'JetBrains Mono',monospace">i = i<sub>${tx('vites', 'gear')}</sub> × i<sub>transfer</sub> × i<sub>${tx('dif', 'final')}</sub></div>`);
 
   // ------------------------------------------------------------ power flow
-  add(`<div class="pn" style="left:35px;top:490px;width:247px;height:192px"></div>`);
+  add(`<div class="pn" style="left:35px;top:490px;width:247px;height:170px"></div>`);
   add(`<div class="cp" style="position:absolute;left:46px;top:501px;font-weight:700">${tx('GÜÇ AKIŞI', 'POWER FLOW')}</div>`);
   add(`<div class="cp mu" style="position:absolute;right:${1600 - 271}px;top:501px;font-weight:500">${tx('D/DK', 'RPM')}</div>`);
   const FLOW = [
@@ -180,19 +182,22 @@ export function createConsole(app) {
     ['wheel', 'TEKERLEK', 'WHEELS'],
   ];
   const flowRows = FLOW.map(([k, a, b], i) => {
-    const n = add(`<div class="flow" style="top:${518 + i * 18.5}px"><i></i>${tx(a, b)}<b data-v></b></div>`);
+    const n = add(`<div class="flow" style="top:${516 + i * 16}px"><i></i>${tx(a, b)}<b data-v></b></div>`);
     return {k, n, dot: n.querySelector('i'), v: n.querySelector('[data-v]')};
   });
-  add(`<div style="position:absolute;left:46px;top:650px;width:226px;height:1px;background:${C.line}"></div>`);
-  const torqueLine = add(`<div class="cp" style="position:absolute;left:46px;top:657px;font-size:8.4px;font-weight:500;letter-spacing:1px;line-height:1.5"></div>`);
+  add(`<div style="position:absolute;left:46px;top:632px;width:226px;height:1px;background:${C.line}"></div>`);
+  const torqueLine = add(`<div class="cp" style="position:absolute;left:46px;top:638px;font-size:8.4px;font-weight:500;letter-spacing:1px;line-height:1.5"></div>`);
 
-  // ------------------------------------------------------------ steering: the input and what the linkage makes of it
-  add(`<div class="pn" style="left:35px;top:690px;width:247px;height:76px"></div>`);
-  add(`<div class="cp" style="position:absolute;left:46px;top:699px;font-weight:700">${tx('DÖNÜŞ', 'STEERING')}</div>`);
-  add(`<div class="cp mu" style="position:absolute;right:${1600 - 271}px;top:699px;font-weight:500">${tx('DİREKSİYON', 'INPUT')}</div>`);
-  for (const [i, k, a, b] of [[0, 'steerL', 'SOL', 'LEFT'], [1, 'steerC', 'DÜZ', 'STRAIGHT'], [2, 'steerR', 'SAĞ', 'RIGHT']]) btn[k] = add(`<div class="tb" style="left:${46 + i * 76}px;top:713px;width:72px;height:20px;font-size:8.6px">${tx(a, b)}</div>`);
-  const steerLine1 = add(`<div class="cp" style="position:absolute;left:46px;top:738px;font-size:7.6px;font-weight:500;letter-spacing:.9px;white-space:nowrap"></div>`);
-  const steerLine2 = add(`<div class="cp" style="position:absolute;left:46px;top:751px;font-size:7.6px;font-weight:500;letter-spacing:.9px;white-space:nowrap"></div>`);
+  // ------------------------------------------------------------ steering: the input and what the linkage makes of it; the wiper lever under it
+  add(`<div class="pn" style="left:35px;top:668px;width:247px;height:98px"></div>`);
+  add(`<div class="cp" style="position:absolute;left:46px;top:677px;font-weight:700">${tx('DÖNÜŞ · SİLECEK', 'STEERING · WIPER')}</div>`);
+  add(`<div class="cp mu" style="position:absolute;right:${1600 - 271}px;top:677px;font-weight:500">${tx('DİREKSİYON', 'INPUT')}</div>`);
+  for (const [i, k, a, b] of [[0, 'steerL', 'SOL', 'LEFT'], [1, 'steerC', 'DÜZ', 'STRAIGHT'], [2, 'steerR', 'SAĞ', 'RIGHT']]) btn[k] = add(`<div class="tb" style="left:${46 + i * 76}px;top:691px;width:72px;height:20px;font-size:8.6px">${tx(a, b)}</div>`);
+  const steerLine1 = add(`<div class="cp" style="position:absolute;left:46px;top:716px;font-size:7.6px;font-weight:500;letter-spacing:.9px;white-space:nowrap"></div>`);
+  const steerLine2 = add(`<div class="cp" style="position:absolute;left:46px;top:729px;font-size:7.6px;font-weight:500;letter-spacing:.9px;white-space:nowrap"></div>`);
+  // the wiper lever's positions and the washer (wiper.js), one notch per button
+  WIPER_MODES.forEach((k, i) => (btn[`wiper${k}`] = add(`<div class="tb" style="left:${46 + i * 48}px;top:744px;width:44px;height:18px;padding:0;font-size:7px;letter-spacing:.4px">${tx(...WIPER_TXT[k])}</div>`)));
+  btn.wash = add(`<div class="tb" style="left:${46 + 4 * 48}px;top:744px;width:44px;height:18px;padding:0;font-size:7px;letter-spacing:.4px">${tx('YIKA', 'WASH')}</div>`);
 
   // ------------------------------------------------------------ transport
   add(`<div class="pn" style="left:35px;top:774px;width:259px;height:111px"></div>`);
@@ -522,6 +527,9 @@ export function createConsole(app) {
         onBtn('steerL', k < -0.5, C.red);
         onBtn('steerC', Math.abs(k) <= 0.5);
         onBtn('steerR', k > 0.5, C.red);
+        // the wiper lever and the washer
+        for (const m of WIPER_MODES) onBtn(`wiper${m}`, (s.wiper ?? 'OFF') === m, m === 'OFF' ? C.ink : C.red);
+        onBtn('wash', !!(s.wip && s.wip.washing), C.red);
         const lk = s.link || {dL: 0, dR: 0, wheel: 0};
         const tn = cs.turn || {R: Infinity, tied: false, scrub: 0};
         const deg = (r) => Math.abs(r) * (180 / Math.PI);
@@ -562,6 +570,12 @@ export function createConsole(app) {
           const [l, r] = listId === 'rearDiff' ? [W.RL, W.RR] : [cs.shaftFL ?? cs.frontAxle, cs.shaftFR ?? cs.frontAxle];
           const rp = (v) => fmt(Math.round(Math.abs(v) * 60));
           partsSub.textContent = `${tx('SOL', 'L')} ${rp(l)} · ${tx('SAĞ', 'R')} ${rp(r)} · ${tx('İSTAVROZ', 'SPIDER')} ${rp(((l - r) / 2) * (SIDE_TEETH / SPIDER_TEETH))} ${tx('D/DK', 'RPM')}`;
+        } else if (listId === 'wiper' && s.wip) {
+          // the wiper's live state: the lever's position, the motor's rate, the arms' angle over the base line
+          const wp = s.wip;
+          const md = tx(...(WIPER_TXT[wp.mode] || WIPER_TXT.OFF));
+          const sw = `${Math.round((wp.sweep * 180) / Math.PI)}° ${tx('SÜPÜRME', 'SWEEP')}`;
+          partsSub.textContent = wp.running ? `${md} · ${wp.rpm} ${tx('SÜPÜRME/DK', 'SWEEPS/MIN')} · ${tx('KOL', 'ARM')} ${Math.round((wp.alpha * 180) / Math.PI)}° · ${sw}` : `${md} · ${wp.live ? tx('PARKTA', 'PARKED') : tx('KONTAK KAPALI', 'KEY OFF')} · ${sw}`;
         } else partsSub.textContent = LISTS[listId] ? tx(...LIST_SUB[listId]) : tx(...(WHEEL_NAME[s.wheel] || ['', '']));
         const parts = s.parts || [];
         for (const k in partRows) {

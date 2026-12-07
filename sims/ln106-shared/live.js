@@ -15,6 +15,7 @@ import {anglesAt, camAt, CLOSE, D2R, describe, DURATION, isExploded, makeConsole
 import {I18N, langFromBrowser, rememberLang, setLang, tx} from './i18n.js';
 import {cascade, cycleAt, GEARS, PLAY, RANGES, rpmOf, RPM_MAX, SHIFT, SPEC, speedOf, START} from './kin.js';
 import {createTruckStage} from './stage.js';
+import {WIPER_MODES} from './wiper.js';
 
 const W = 1600;
 const H = 900;
@@ -23,7 +24,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 const PLAYS = [1 / 40, 1 / 20, 1 / 10, 1 / 5, 1 / 2, 1];
 const playText = (p) => (p >= 1 ? tx('1× HIZ', '1× SPEED') : tx(`1 / ${Math.round(1 / p)} HIZ`, `1 / ${Math.round(1 / p)} SPEED`));
-const ALL_SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
+const ALL_SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
 
 const CSS = (top) => `
 html,body{background:#eceef0;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
@@ -151,7 +152,7 @@ export function runLive() {
   let ring = {t: -9, x: 0, y: 0};
   // steer: the wheel's target, −1 full left, 0 straight, +1 full right; steerK follows it at the rate a driver turns
   // the wheel, centre to lock in STEER_T seconds
-  const drv = {gear: 1, range: '2H', hubs: 'FREE', rpm: 900, rpmTarget: 900, kmh: 0, clutch: 1, shiftT: -9, shiftFrom: null, shiftRpm0: 0, ign: 'ON', engineOn: true, onT: -99, startT: -99, fireT: -99, steer: 0, steerK: 0};
+  const drv = {gear: 1, range: '2H', hubs: 'FREE', rpm: 900, rpmTarget: 900, kmh: 0, clutch: 1, shiftT: -9, shiftFrom: null, shiftRpm0: 0, ign: 'ON', engineOn: true, onT: -99, startT: -99, fireT: -99, steer: 0, steerK: 0, wiper: 'OFF', washT: -99};
   const STEER_T = 1.4;
   let acc = newAngles();
   const playScale = () => PLAYS[playI] * PLAY;
@@ -234,6 +235,8 @@ export function runLive() {
     Object.assign(drv, {ign: d.ign ?? 'ON', engineOn: d.engineOn ?? true, onT: d.ign === 'LOCK' ? T - 99 : T - (tau - START.on), startT: d.crank ? T - (tau - START.crank) : -99, fireT: T - (d.runT ?? 60)});
     if (d.gear !== 'N' && d.clutch < 0.5) drv.rpmTarget = clamp(rpmOf(d.kmh, d.gear, d.range), SPEC.engine.idle, RPM_MAX);
     drv.steerK = d.steer ?? 0;
+    drv.wiper = d.wiper ?? 'OFF';
+    drv.washT = d.wash ? T : -99;
     drv.steer = Math.abs(drv.steerK) < 0.5 ? 0 : Math.sign(drv.steerK);
     const A = anglesAt(tau, playScale());
     acc = newAngles();
@@ -271,6 +274,9 @@ export function runLive() {
   };
   const lowBlocked = () => Math.abs(drv.kmh) > 10;
   const setSteer = (k) => (drv.steer = clamp(k, -1, 1));
+  // the wiper lever: its four positions; the washer, a pull on the lever at T (wiper.js runs the pump 1.5 s)
+  const setWiper = (k) => (drv.wiper = WIPER_MODES.includes(k) ? k : 'OFF');
+  const wash = () => (drv.washT = T);
   const shiftTo = (g) => {
     if (g === drv.gear) return;
     const dirChange = (g === 'R') !== (drv.gear === 'R') && drv.gear !== 'N' && g !== 'N';
@@ -340,6 +346,8 @@ export function runLive() {
       glow: drv.ign !== 'LOCK' && T - drv.onT < START.glow ? 1 : 0,
       runT: drv.engineOn ? T - drv.fireT : 0,
       steer: drv.steerK,
+      wiper: drv.wiper,
+      washT: drv.washT,
     };
   };
 
@@ -445,6 +453,14 @@ export function runLive() {
     setSteer: (k) => {
       goManual();
       setSteer(k);
+    },
+    setWiper: (k) => {
+      goManual();
+      setWiper(k);
+    },
+    wash: () => {
+      goManual();
+      wash();
     },
     throttle: (k) => {
       goManual();
@@ -573,6 +589,17 @@ export function runLive() {
         pulseBtn(k);
         setSteer(v);
       });
+    for (const k of WIPER_MODES)
+      ui.btn[`wiper${k}`].addEventListener('click', () => {
+        goManual();
+        pulseBtn(`wiper${k}`);
+        setWiper(k);
+      });
+    ui.btn.wash.addEventListener('click', () => {
+      goManual();
+      pulseBtn('wash');
+      wash();
+    });
     ui.btn.lang.addEventListener('click', (e) => switchLang(e.target.dataset.l));
     // the H pattern: a slot per gear
     for (const g of GEARS) {
@@ -699,6 +726,13 @@ export function runLive() {
       // the steering: , turns left, . right, c straightens
       goManual();
       setSteer(key === ',' || key === '<' ? -1 : key === 'c' ? 0 : 1);
+    } else if (key === 'v') {
+      // the wiper lever: a notch down each press, round to off
+      goManual();
+      setWiper(WIPER_MODES[(WIPER_MODES.indexOf(drv.wiper) + 1) % WIPER_MODES.length]);
+    } else if (key === 'u') {
+      goManual();
+      wash();
     } else if (key === 'f') {
       takeOver();
       ov.flow = ov.flow ? 0 : 1;

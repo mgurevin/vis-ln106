@@ -20,6 +20,7 @@ import {FLUID_PARTS} from './fluids.js';
 import {ALT_PARTS, ENGINE_PARTS, STARTER_PARTS} from './engine.js';
 import {EXHAUST_PARTS} from './exhaust.js';
 import {DASH_PARTS} from './dash.js';
+import {WIPER_PARTS} from './wiper.js';
 import {EXTRA_NAMES, frontOf, INFO} from './parts-info.js';
 import {ps, tx} from './i18n.js';
 
@@ -43,6 +44,7 @@ export const MODS = {
   fluids: {pre: 'y:', list: FLUID_PARTS, ev: 'yexplode', pose: 'flExplode'},
   exhaust: {pre: 'x:', list: EXHAUST_PARTS, ev: 'xexplode', pose: 'exExplode'},
   dash: {pre: 'd:', list: DASH_PARTS, ev: 'dexplode', pose: 'dsExplode'},
+  wiper: {pre: 'v:', list: WIPER_PARTS, ev: 'vexplode', pose: 'wpExplode'},
 };
 export const MOD_BY_PRE = Object.fromEntries(
   Object.entries(MODS)
@@ -161,7 +163,7 @@ const DRIVE_SCRIPT = [
 ];
 export const SCRIPT = [...START_SCRIPT, ...DRIVE_SCRIPT.map((e) => ({...e, t: Math.round((e.t + START.dur) * 100) / 100}))];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
@@ -251,6 +253,7 @@ export const VIEW_SOLO = {
   fluids: ['fluids', 'engine'],
   exhaust: ['exhaust', 'engine'],
   dash: ['dash', 'steering', 'pedals', 'handbrake', 'engine'],
+  wiper: ['wiper', 'dash', 'steering'],
 };
 
 // ------------------------------------------------------------ the display state at film time t
@@ -304,6 +307,7 @@ const VIEW_FN_MODEL = {
   handbrake: (u) => ({tx: -0.25, ty: 0.58, tz: -0.4, az: -122 + 2.5 * u, el: 22, d: 3.7, sx: 0, sy: 8}), // from the left rear, above: the pull handle under the dash, the cable along the rail, the drums
   fluids: (u) => ({tx: 0.1, ty: 0.62, tz: 0.5, az: 62 - 2 * u, el: 17, d: 5.4, sx: 0, sy: 10}), // the whole right flank: tank and lines to the filter, radiator and hoses
   exhaust: (u) => ({tx: -0.05, ty: 0.45, tz: -0.1, az: -118 + 2 * u, el: 9, d: 6.0, sx: 0, sy: 6}), // the left flank, low: air cleaner and hose above, the centre pipe, muffler and tail pipe along the left rail
+  wiper: (u) => ({tx: -0.05, ty: 1.3, tz: 0.75, az: 24 - 2 * u, el: 26, d: 3.0, sx: 0, sy: 2}), // from ahead and above, a little to the left: the arms on the glass, the motor and rods under the cowl, the stalk on the column behind
   dash: (u) => ({tx: -0.45, ty: 1.12, tz: 0.62, az: -165 + 1.5 * u, el: 13, d: 1.2, sx: 0, sy: 0}), // from the driver's seat: the meter through the wheel, the key on the column's right, the handle at the dash edge
   // a wheel end from ahead (front) or behind (rear), the axis running across the screen so the exploded stack reads
   wheel: (u, sel = 'FL') => {
@@ -326,7 +330,7 @@ export const VIEW_FN = Object.fromEntries(
 );
 export const soloFor = (view, sel = 'FL') => (view === 'wheel' ? [`w:${sel}`] : VIEW_SOLO[view] ?? null);
 /** close views look inside: the ghost body and the frame step back so the rails do not cross the mechanism */
-export const CLOSE = new Set(['engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'dash', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'rearDiff', 'frontDiff', 'wheel']);
+export const CLOSE = new Set(['engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'dash', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'rearDiff', 'frontDiff', 'wheel']); // the wiper view stays wide: the ghost glass must show under the blades
 const VIEWS = SCRIPT.filter((e) => e.view).map((e) => [e.t, e.view]);
 export const blend = (a, b, k, backOff = true) => {
   const o = {};
@@ -411,6 +415,7 @@ export const LABELS = {
   fluids: ['y:tank', 'y:fillerPipe', 'y:mainTube', 'y:returnTube', 'y:fuelFilter', 'y:filterHose', 'y:radiator', 'y:radCap', 'y:upperHose', 'y:lowerHose', 'y:waterOutlet', 'y:reserveTank', 'engine'],
   exhaust: ['x:airInlet', 'x:airCleaner', 'x:airHose', 'e:intakeManifold', 'e:exhaustManifold', 'x:frontPipe', 'x:crossover', 'x:muffler', 'x:tailPipe', 'x:hangers', 'x:heatShields'],
   dash: ['d:key', 'd:ignSwitch', 'd:speedo', 'd:tacho', 'd:fuelGauge', 'd:tempGauge', 'd:warnLamps', 'd:glowTimer', 'd:ipHarness', 'd:parkSwitch', 's:wheel', 'h:lever'],
+  wiper: ['v:stalk', 'v:combSwitch', 'v:wiperFuse', 'v:motorWire', 'v:motor', 'v:crank', 'v:linkRod1', 'v:pivotL', 'v:armL', 'v:bladeL', 'v:washerTank', 'v:nozzles'],
 };
 /** name and purpose of a part by its full key: 'w:FL:disc', 'gear:3' or a drivetrain key */
 export const describe = (key) => {
@@ -581,6 +586,8 @@ export function makeConsoleFrame(ui, st) {
       glow: d.glow ?? 0,
       crank: !!d.crank,
       steer: d.steer ?? 0,
+      wiper: d.wiper ?? 'OFF',
+      wip: st.truck.wiperState ? st.truck.wiperState() : null, // the wiper module's state (wiper.js): mode, running, rpm, arm angle, sweep
       link: st.truck.link, // the steering linkage's solve (truck.js): knuckle angles, pitman swing, wheel angle
       casc,
       auto: live ? live.auto : true,

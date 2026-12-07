@@ -24,6 +24,7 @@ import {buildFluids} from './fluids.js';
 import {buildEngine} from './engine.js';
 import {buildExhaust} from './exhaust.js';
 import {buildDash} from './dash.js';
+import {buildWiper} from './wiper.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -396,6 +397,14 @@ export function buildTruck() {
   const DSX = {ds: dsx};
   anchor(dash, 'dash', -0.45, 1.17, 0.6);
 
+  // ============================================================ wiper and washer (wiper.js: the stalk, the switch, fuse and wires, the motor, linkage, arms and blades, the washer)
+  const wiper = (S.wiper = new THREE.Group());
+  root.add(wiper);
+  const wpx = buildWiper({M, add, aoSkip, L});
+  wiper.add(wpx.root);
+  const WPX = {wp: wpx};
+  anchor(wiper, 'wiper', -0.1, 1.3, 0.75);
+
   // ============================================================ wheel ends: wheel, hub, bearings, brake, lock, axle end
   const wheels = (S.wheels = new THREE.Group());
   root.add(wheels);
@@ -450,9 +459,10 @@ export function buildTruck() {
       g.translate(w / 2, 0, 0);
       return g;
     };
-    // bonnet and grille, the cab with its glasshouse (four doors), the bed and tailgate: 4.69 m over all
-    gm(profile([[2.12, 0.58], [2.12, 0.98], [0.95, 1.05], [0.95, 0.58]], 1.66));
-    gm(profile([[0.95, 0.58], [0.95, 1.05], [0.5, 1.6], [0.25, 1.79], [-0.78, 1.79], [-0.9, 1.1], [-0.9, 0.58]], 1.66));
+    // bonnet and grille (rising to the cowl at the dash deck's height, dash.js), the cab with its glasshouse (four doors),
+    // the bed and tailgate: 4.69 m over all; the windshield runs from the cowl (z 0.95, y 1.17) to the roof (z 0.5, y 1.6)
+    gm(profile([[2.12, 0.58], [2.12, 0.98], [1.3, 1.07], [0.95, 1.17], [0.95, 0.58]], 1.66));
+    gm(profile([[0.95, 0.58], [0.95, 1.17], [0.5, 1.6], [0.25, 1.79], [-0.78, 1.79], [-0.9, 1.1], [-0.9, 0.58]], 1.66));
     gm(profile([[-0.9, 0.58], [-0.9, 1.3], [-2.5, 1.3], [-2.5, 0.58]], 1.68));
     // bumpers
     gm(new THREE.BoxGeometry(1.7, 0.14, 0.08), (m) => m.position.set(0, 0.52, 2.2));
@@ -471,7 +481,7 @@ export function buildTruck() {
   );
   root.traverse((m) => m.isMesh && (m.userData.mat0 = m.material));
   const ghosted = new Set();
-  const SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
+  const SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
   // the power-flow glow: an emissive tint on every turning member of the active path (set per frame)
   const flowMats = [M.gear, M.steel, M.steelDark, M.brass];
   const base = new Map(flowMats.map((m) => [m, m.emissive.clone()]));
@@ -535,6 +545,7 @@ export function buildTruck() {
     S.body.position.set(0, 0.9 * lay(0), 0);
     S.steering.position.set(0, 0.45 * lay(0.15), 0.2 * lay(0.15)); // the steering rises with the body, a little forward
     S.dash.position.set(0, 0.45 * lay(0.15), 0.2 * lay(0.15)); // the dash with it
+    S.wiper.position.set(0, 0.45 * lay(0.15), 0.2 * lay(0.15)); // and the wiper on the cowl and column
     S.handbrake.position.set(0, -0.3 * lay(0.2), 0); // the parking brake drops below the frame
     S.fluids.position.set(0.3 * lay(0.15), 0.3 * lay(0.15), 0); // the tank and radiator leave up and to the right
     S.exhaust.position.set(0, -0.4 * lay(0.12), 0); // the air cleaner and the exhaust drop below the frame
@@ -569,6 +580,8 @@ export function buildTruck() {
     EXX.ex.update({explode: st.exExplode ?? 0, ...FL});
     // ---- dash: the key, lamps and needles from the driver's ignition state; the live wires' traces
     DSX.ds.update({driver: st.driver, gear: st.gear, range: st.range, park: st.park ?? 0, brake: st.brake ?? 0, explode: st.dsExplode ?? 0, ...FL});
+    // ---- wiper: the stalk, the motor and linkage, the arms, the pump and spray from the driver's lever; the live wires' traces
+    WPX.wp.update({driver: st.driver, explode: st.wpExplode ?? 0, ...FL});
 
     // ---- gearbox: shafts and gears from the cascade; sleeves, forks, shafts and the lever from the gear and the shift
     GBX.gb.update({angles: A, gear: st.gear, shift: st.driver ? st.driver.shift : null, explode: st.gbExplode ?? 0});
@@ -730,5 +743,5 @@ export function buildTruck() {
     o.getWorldPosition(tmp);
     return [tmp.x, tmp.y, tmp.z];
   };
-  return {root, update, link: LINK, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, DSX, PSX, RAX, FAX, E, cylZ, deck, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
+  return {root, update, link: LINK, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, DSX, WPX, PSX, RAX, FAX, E, cylZ, deck, wiperState: wpx.state, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
 }

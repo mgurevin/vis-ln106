@@ -13,6 +13,7 @@ import {FL_INFO} from './fluids-info.js';
 import {EX_INFO} from './exhaust-info.js';
 import {EN_INFO} from './engine-info.js';
 import {DS_INFO} from './dash-info.js';
+import {WP_INFO} from './wiper-info.js';
 
 export const EXTRA_NAMES = {
   idler: {tr: 'Geri vites ara dişlisi', en: 'Reverse idler gear'},
@@ -45,6 +46,11 @@ export const INFO = {
   exhaust: {
     tr: 'Hava girişi ve egzoz: sol far arkasındaki giriş borusu, sol iç çamurluktaki yuvarlak hava filtresi ve emme manifolduna giden körüklü hortum; sağdaki egzoz manifoldundan ön boru, şaftın üzerinden sola geçen orta boru, sol kuşak içindeki susturucu ve aksın üzerinden sol arkaya çıkan kuyruk borusu. EGZOZ görünümünde (tuş Z) listelenir; AKIŞ katmanı havayı ve egzoz gazını hareket hâlinde gösterir.',
     en: 'The air intake and exhaust: the inlet pipe behind the left headlight, the round air cleaner on the left inner fender and the corrugated hose to the intake manifold; off the exhaust manifold on the right the front pipe, the centre pipe crossing over the propshaft to the left, the muffler inside the left rail and the tail pipe over the axle to the left rear. The EXHAUST view (key Z) lists them; the FLOW overlay shows the air and the exhaust gas moving.',
+  },
+  wiper: {
+    tr: 'Silecek ve yıkayıcı: kolonun sağındaki kol, kapak içindeki şalter ve kablosu, bağlantı bloğundaki WIPER 20 A sigortası, geçiş lastiğinden çıkıp torpido duvarı üstünden motora giden kablo, duvarın sağında kaput arkası altındaki iki hızlı motor, krank kolu ve iki bağlantı çubuğuyla iki silecek mili, cam üzerindeki kollar ve 425 mm süpürgeler; sağ öndeki yıkayıcı deposu, pompası, kablosu, hortumu ve iki memesi. SİLECEK düğmeleri (V tuşu kolu bir kademe indirir, U yıkar) kolu oynatır: motor döner, sağ mil kolu ~94° sallanır, paralel çubuk sol mili birlikte taşır; KAPALI\'da motor park kontağına kadar döner ve kollar aşağıda durur. Sarı izler o an akım taşıyan kabloları gösterir.',
+    en: 'The wiper and washer: the stalk on the column\'s right, the switch under the cover and its lead, the WIPER 20 A fuse in the junction block, the wire out through the grommet and along the firewall top to the two-speed motor on the firewall\'s right under the cowl, the crank arm and two link rods to the two pivots, the arms and 425 mm blades on the glass; the washer jar, pump, wire, hose and two nozzles at the right front. The WIPER buttons (V steps the lever down, U washes) move the stalk: the motor turns, the right pivot lever rocks ~94°, the parallel rod carries the left pivot with it; OFF, the motor runs on to the park contact and the arms rest down. The yellow traces show the wires carrying current at that moment.',
+    pn: v2('motor 85110-89142 (LHD) · bağlantı 85160-89127 · şalter 84652-35200 · depo 85331-89136', 'motor 85110-89142 (LHD) · link 85160-89127 · switch 84652-35200 · jar 85331-89136'),
   },
   dash: {
     tr: 'Gösterge paneli, kontak ve marş devresi: kolonun sağındaki kontak silindiri ve şalteri, aküdeki eriyen bağlantı, sigorta kutusundan torpido duvarına ana tesisat, pano tesisatı, marş rölesi ve mıknatıs şalterine kumanda kablosu, kızdırma zamanlayıcısı; gösterge grubu (kilometre saati, devir saati, yakıt ve hararet göstergeleri, ikaz lambaları, zil) ve müşirlerin kabloları. GÖSTERGE kamerası kontaktan göstergeye 26 parçayı listeler; AKIŞ katmanı canlı kabloları sarıyla izler.',
@@ -404,4 +410,4 @@ export const INFO = {
     en: 'The 205R16 tyre: 2.31 m rolling circumference. The rear tyres are the only driven ones in 2H; in 4H/4L all four pull.',
   },
 };
-Object.assign(INFO, EN_INFO, GB_INFO, TC_INFO, CL_INFO, PD_INFO, ST_INFO, HB_INFO, FL_INFO, EX_INFO, DS_INFO, PS_INFO, AX_INFO);
+Object.assign(INFO, EN_INFO, GB_INFO, TC_INFO, CL_INFO, PD_INFO, ST_INFO, HB_INFO, FL_INFO, EX_INFO, DS_INFO, WP_INFO, PS_INFO, AX_INFO);

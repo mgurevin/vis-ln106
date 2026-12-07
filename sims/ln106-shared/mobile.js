@@ -9,6 +9,7 @@
 import {CAM_TXT, CAMS, CUT_TXT, CUTS, HUB_TXT, IGN_TXT, OV_TXT, OVERLAYS, WHEEL_TXT, WHEELS} from './console.js';
 import {I18N, ps, tx} from './i18n.js';
 import {GEARS, RANGES, RPM_MAX} from './kin.js';
+import {WIPER_MODES, WIPER_TXT} from './wiper.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const el = (h) => {
@@ -203,7 +204,7 @@ export function createMobile(act) {
           <div class="mrow"><div class="mbtn red" data-a="auto" data-n="auto"></div><div class="mbtn" data-a="pause" data-n="pause"></div><div class="mbtn" data-a="restart">⟲ ${tx('BAŞA', 'RESTART')}</div><div class="mphase" data-n="phase"></div><div class="msl" data-n="tl"><i></i><em></em><b></b></div><div class="mtime" data-n="time"></div><div class="msl" data-n="thr"><i></i><em></em><b></b></div><div class="mtime" data-n="thrv"></div><div class="mbtn" data-a="play" data-n="play" title="${tx('Oynatma hızı', 'Playback speed')}"></div></div>
           <div class="mrow"><span class="lb">${tx('VİTES', 'GEAR')}</span>${GEARS.map((g) => chip('gear', g, g)).join('')}<span class="sep"></span><span class="lb">${tx('ARALIK', 'RANGE')}</span>${RANGES.map((r) => chip('range', r, r)).join('')}<span class="sep"></span><span class="lb">${tx('ÖN POYRA', 'FRONT HUBS')}</span>${['FREE', 'LOCK']
             .map((h) => chip('hub', h, T(HUB_TXT[h])))
-            .join('')}<span class="sep"></span><span class="lb">${tx('KONTAK', 'IGNITION')}</span>${['LOCK', 'ON', 'START'].map((k) => chip('ign', k, T(IGN_TXT[k]), k === 'START' ? 'red' : k === 'ON' ? 'green' : '')).join('')}<span class="sep"></span><span class="lb">${tx('DÖNÜŞ', 'STEER')}</span>${[['L', 'SOL', 'LEFT'], ['C', 'DÜZ', 'STRAIGHT'], ['R', 'SAĞ', 'RIGHT']].map(([k, a, b]) => chip('steer', k, tx(a, b))).join('')}<span class="sep"></span><span class="lb">${tx('DEBRİYAJ', 'CLUTCH')}</span><span class="mtime" data-n="clutch"></span></div>
+            .join('')}<span class="sep"></span><span class="lb">${tx('KONTAK', 'IGNITION')}</span>${['LOCK', 'ON', 'START'].map((k) => chip('ign', k, T(IGN_TXT[k]), k === 'START' ? 'red' : k === 'ON' ? 'green' : '')).join('')}<span class="sep"></span><span class="lb">${tx('DÖNÜŞ', 'STEER')}</span>${[['L', 'SOL', 'LEFT'], ['C', 'DÜZ', 'STRAIGHT'], ['R', 'SAĞ', 'RIGHT']].map(([k, a, b]) => chip('steer', k, tx(a, b))).join('')}<span class="sep"></span><span class="lb">${tx('SİLECEK', 'WIPER')}</span>${WIPER_MODES.map((k) => chip('wiper', k, T(WIPER_TXT[k]))).join('')}${chip('wash', 'W', tx('YIKA', 'WASH'), 'red')}<span class="sep"></span><span class="lb">${tx('DEBRİYAJ', 'CLUTCH')}</span><span class="mtime" data-n="clutch"></span></div>
         </div>
         <div class="mtabs"><span data-t="cam">${tx('KAMERA', 'CAMERA')}</span><span data-t="look">${tx('GÖRÜNÜM', 'LOOK')}</span><span data-t="drv">${tx('SÜRÜCÜ', 'DRIVER')}</span></div>
       </div>
@@ -236,6 +237,8 @@ export function createMobile(act) {
     hub: (k) => act.setHubs(k),
     ign: (k) => act.setIgn(k),
     steer: (k) => act.setSteer(k === 'L' ? -1 : k === 'R' ? 1 : 0),
+    wiper: (k) => act.setWiper(k),
+    wash: () => act.wash(),
   };
   const ACTION = {
     tour: () => act.tour(),
@@ -312,6 +315,8 @@ export function createMobile(act) {
         on(chips.ign.ON, s.engineOn, 'green');
         const sk = s.steer < -0.5 ? 'L' : s.steer > 0.5 ? 'R' : 'C';
         for (const k in chips.steer) on(chips.steer[k], sk === k);
+        for (const k in chips.wiper) on(chips.wiper[k], (s.wiper ?? 'OFF') === k);
+        on(chips.wash.W, !!(s.wip && s.wip.washing));
         set(N.auto, s.auto ? tx('OTOMATİK SÜRÜŞ', 'AUTO DRIVE') : tx('MANUEL SÜRÜŞ', 'MANUAL DRIVING'));
         on(N.auto, s.auto);
         set(N.pause, s.paused ? `▶ ${tx('OYNAT', 'PLAY')}` : `❚❚ ${tx('DURAKLAT', 'PAUSE')}`);
