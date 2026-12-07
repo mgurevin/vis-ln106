@@ -139,7 +139,10 @@ export const ENGINE_PARTS = [
   ['battCables', 'Akü kabloları: artı motor arkasından soldaki marşa, eksi bloğa, şase kablosu', 'Battery cables: positive behind the engine to the starter on the left, negative to the block, earth strap'],
   ['altWire', 'Alternatör B kablosu, harici regülatör (sağ çamurluk) ve sigorta kutusu hattı', 'Alternator B lead, external regulator (right fender) & line to the fuse box'],
   ['glowWire', 'Kızdırma bujisi kablosu: baradan torpido üstü tesisata, kızdırma direnci', 'Glow plug lead: bus bar to the firewall harness, glow resistor'],
-  ['sensorWires', 'Motor tesisatı ve müşirler: su sıcaklığı, yağ basıncı, yakıt kesme solenoidi', 'Engine harness & senders: water temperature, oil pressure, fuel cut solenoid'],
+  ['tempSender', 'Su sıcaklık müşiri: su çıkışının sağ yanında, hararet göstergesine direnç verir; kablosu', "Water temperature sender in the water outlet's right side, a resistance to the gauge; its wire"],
+  ['oilSwitch', 'Yağ basınç müşiri: filtre braketinin önünde, basınç düşünce lambayı yakar; kablosu', 'Oil pressure switch ahead of the filter bracket, lights the lamp when the pressure falls; its wire'],
+  ['fuelCutSolenoid', 'Yakıt kesme solenoidi: pompanın dağıtıcı başında, kontak kapanınca yakıtı keser; kablosu', "Fuel cut solenoid on the pump's distributor head, cuts the fuel with the key off; its wire"],
+  ['sensorWires', 'Motor tesisatı: torpido duvarının üst kenarı boyunca sigorta kutusuna; müşir kablolarını toplar', "Engine harness along the firewall's top edge to the fuse box; gathers the sender wires"],
   ['fuseBox', 'Sigorta-röle kutusu (sağ çamurluk, akünün arkasında) ve kızdırma rölesi', 'Fuse & relay box (right fender, behind the battery) & glow relay'],
 ];
 const rows = (keys) => keys.map((k) => ENGINE_PARTS.find((r) => r[0] === k));
@@ -1000,16 +1003,19 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     for (const dz of [-0.02, 0, 0.02]) box(gw, 0.046, 0.003, 0.004, M.kFrame, -0.235, 0.997, 1.2 + dz); // its fins
     tube(gw, [[-0.245, 0.998, 1.19], [-0.26, 1.03, 1.08], [-0.23, 1.065, 1.0], [-0.1, 1.095, 0.975]], 0.0035, M.enWire, 6); // on to the harness
     // the harness along the firewall's top edge to the fuse box; the senders it serves
-    const sw = part('sensorWires', root, [0, 0.7, 0], [0.2, 1.1, 0.975]);
     const WOY = deck + 0.042; // the water outlet's axis (fluids.js draws the outlet on the head's right front corner)
-    place(add(sw, cylX(0.009, 0.03, 10), M.brass), 0.2, WOY + 0.012, ZF + 0.025); // the water temperature sender in the outlet's right side
-    place(add(sw, cylX(0.006, 0.014, 8), M.gbPlastic), 0.222, WOY + 0.012, ZF + 0.025); // its connector
-    tube(sw, [[0.228, WOY + 0.012, ZF + 0.025], [0.27, 0.95, 1.58], [0.3, 0.97, 1.4], [0.32, 0.95, 1.2], [0.33, 0.9, 1.0], [0.4, 1.08, 0.975]], 0.003, M.enWire, 6); // its wire back along the right side with the oil pressure switch's
-    place(add(sw, cylZ(0.008, 0.03, 0.008, 10), M.brass), 0.2, 0.71, 1.485); // the oil pressure switch ahead of the filter bracket
-    tube(sw, [[0.2, 0.71, 1.5], [0.23, 0.7, 1.5], [0.27, 0.8, 1.42], [0.3, 0.86, 1.2], [0.33, 0.9, 1.0], [0.4, 1.08, 0.975]], 0.003, M.enWire, 6); // under the power steering pump's bracket
-    place(add(sw, cylY(0.012, 0.04, 0.012, 16), M.steelDark), -0.235, 0.85, 1.32); // the fuel cut solenoid on the pump's distributor head
-    place(add(sw, cylY(0.004, 0.01, 0.004, 8), M.brass), -0.235, 0.875, 1.32); // its terminal
-    tube(sw, [[-0.235, 0.88, 1.32], [-0.3, 0.9, 1.25], [-0.33, 1.0, 1.1], [-0.25, 1.05, 1.02], [-0.21, 1.07, 1.03]], 0.003, M.enWire, 6);
+    const ts = part('tempSender', root, [0.15, 0.35, 0.2], [0.2, WOY + 0.012, ZF + 0.025]);
+    place(add(ts, cylX(0.009, 0.03, 10), M.brass), 0.2, WOY + 0.012, ZF + 0.025); // the water temperature sender in the outlet's right side
+    place(add(ts, cylX(0.006, 0.014, 8), M.gbPlastic), 0.222, WOY + 0.012, ZF + 0.025); // its connector
+    tube(ts, [[0.228, WOY + 0.012, ZF + 0.025], [0.27, 0.95, 1.58], [0.3, 0.97, 1.4], [0.32, 0.95, 1.2], [0.33, 0.9, 1.0], [0.4, 1.08, 0.975]], 0.003, M.enWire, 6); // its wire back along the right side to the harness
+    const os = part('oilSwitch', root, [0.3, 0.15, 0.1], [0.2, 0.71, 1.485]);
+    place(add(os, cylZ(0.008, 0.03, 0.008, 10), M.brass), 0.2, 0.71, 1.485); // the oil pressure switch ahead of the filter bracket
+    tube(os, [[0.2, 0.71, 1.5], [0.23, 0.7, 1.5], [0.27, 0.8, 1.42], [0.3, 0.86, 1.2], [0.33, 0.9, 1.0], [0.4, 1.08, 0.975]], 0.003, M.enWire, 6); // under the power steering pump's bracket
+    const fc = part('fuelCutSolenoid', root, [-0.25, 0.35, 0], [-0.235, 0.85, 1.32]);
+    place(add(fc, cylY(0.012, 0.04, 0.012, 16), M.steelDark), -0.235, 0.85, 1.32); // the fuel cut solenoid on the pump's distributor head
+    place(add(fc, cylY(0.004, 0.01, 0.004, 8), M.brass), -0.235, 0.875, 1.32); // its terminal
+    tube(fc, [[-0.235, 0.88, 1.32], [-0.3, 0.9, 1.25], [-0.33, 1.0, 1.1], [-0.25, 1.05, 1.02], [-0.21, 1.07, 1.03]], 0.003, M.enWire, 6);
+    const sw = part('sensorWires', root, [0, 0.7, 0], [0.2, 1.1, 0.975]);
     tube(sw, [[-0.21, 1.065, 1.0], [-0.1, 1.095, 0.975], [0.2, 1.095, 0.97], [0.45, 1.08, 0.975], [0.6, 1.03, 1.05], [0.66, 0.99, 1.2], [0.66, 0.98, 1.5], [0.645, 0.98, 1.58]], 0.006, M.enWire, 8); // the engine harness
     for (const [x, y] of [[0.0, 1.1], [0.35, 1.09]]) box(sw, 0.014, 0.014, 0.006, M.kFrame, x, y - 0.004, ZW + 0.013); // its clips on the firewall
     // the fuse and relay box on the right inner fender behind the battery, the glow relay beside it

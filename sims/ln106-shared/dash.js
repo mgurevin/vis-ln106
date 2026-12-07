@@ -47,7 +47,9 @@ export const DASH_PARTS = [
   ['bulbs', 'Gösterge ampulleri ve duyları (21 duy)', 'Meter bulbs & sockets (21 sockets)'],
   ['buzzer', 'Hız ikaz zili (100 km/sa üstü) ve devir dedektörü (kilometre telinde)', 'Speed-warning buzzer (over 100 km/h) & revolution detector (in the cable)'],
   ['fuelSenderWire', 'Yakıt şamandırası kablosu: şasi tesisatı, sağ kuşak boyunca göstergeye', 'Fuel sender wire: frame wire along the right rail to the gauge'],
-  ['switchWires', 'Şalter kabloları: geri vites müşiri ve 4WD müşiri (tünel), fren lambası müşiri', 'Switch wires: back-up switch & 4WD switch (tunnel), stop lamp switch'],
+  ['backupWire', 'Geri vites müşiri kablosu: şanzımandan tünelin solundan torpido duvarına, ana tesisata', "Back-up switch wire: from the gearbox up the tunnel's left to the firewall and the main wire"],
+  ['fwdWire', '4WD müşiri kablosu: transferin arka kapağından tünel boyunca geri vites kablosuna katılır', "4WD switch wire: from the transfer's rear cover along the tunnel, joining the back-up wire"],
+  ['stopWire', 'Fren lambası müşiri kablosu: pedal braketinden bağlantı bloğuna', 'Stop lamp switch wire: from the pedal bracket to the junction block'],
   ['parkSwitch', 'El freni ikaz müşiri (kol braketinde) ve kablosu', 'Parking brake switch (on the handle bracket) & wire'],
   ['vacuumSwitch', 'Vakum ikaz müşiri (takviye hattında) ve kablosu', 'Vacuum warning switch (booster line) & wire'],
   ['clusterHood', 'Gösterge kaplama paneli No.1 (gösterge başlığı)', 'Instrument cluster finish panel No.1 (meter hood)'],
@@ -387,11 +389,14 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
     tube(fw, FUEL_WIRE, 0.003, M.enWire, 6);
     for (const z of [-0.6, 0.0, 0.6]) box(fw, 0.006, 0.012, 0.01, M.kFrame, XR + 0.004, 0.655, z); // its clips on the rail
     box(fw, 0.012, 0.01, 0.012, M.gbPlastic, FS[0], FS[1] + 0.005, FS[2]); // the connector on the sender
-    const sw = part('switchWires', root, [-0.3, 0, 0], [-0.2, 0.85, 0.6]);
-    tube(sw, BACKUP_WIRE, 0.003, M.enWire, 6);
-    tube(sw, FWD_WIRE, 0.003, M.enWire, 6);
-    tube(sw, STOP_WIRE, 0.003, M.enWire, 6);
-    for (const p of [[-0.2, 0.83, 0.6], [-0.1, 0.72, 0.0]]) box(sw, 0.01, 0.006, 0.012, M.kFrame, p[0] - 0.006, p[1], p[2]); // clips on the tunnel
+    const bw = part('backupWire', root, [-0.3, 0, 0], [-0.2, 0.85, 0.6]);
+    tube(bw, BACKUP_WIRE, 0.003, M.enWire, 6);
+    box(bw, 0.01, 0.006, 0.012, M.kFrame, -0.206, 0.83, 0.6); // its clip on the tunnel
+    const fww = part('fwdWire', root, [-0.3, 0, -0.1], [-0.1, 0.72, 0.0]);
+    tube(fww, FWD_WIRE, 0.003, M.enWire, 6);
+    box(fww, 0.01, 0.006, 0.012, M.kFrame, -0.106, 0.72, 0.0); // its clip on the tunnel
+    const stw = part('stopWire', root, [0, 0.3, 0], [-0.45, 1.18, 0.85]);
+    tube(stw, STOP_WIRE, 0.003, M.enWire, 6);
     const pk = part('parkSwitch', root, [0, 0.3, -0.3], [PK.x, PK.y + 0.03, PK.z]);
     place(add(pk, cylZ(0.0065, 0.02, 0.0065, 10), M.gbPlastic), PK.x, PK.y, PK.z);
     bar(pk, [PK.x, PK.y, PK.z], [PK.x + 0.012, PK.y - 0.01, PK.z], 0.0025, M.steel, 6); // the plunger toward the handle's rod

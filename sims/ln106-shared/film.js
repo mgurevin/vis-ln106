@@ -601,6 +601,7 @@ export function makeConsoleFrame(ui, st) {
       beam: d.beam ?? 'LO',
       turn: d.turn ?? 'OFF',
       hazard: !!d.hazard,
+      horn: !!d.horn,
       lt: st.truck.lightsState ? st.truck.lightsState() : null, // the lights module's state (lights.js): what is lit, the flasher's beat // the wiper module's state (wiper.js): mode, running, rpm, arm angle, sweep
       link: st.truck.link, // the steering linkage's solve (truck.js): knuckle angles, pitman swing, wheel angle
       casc,

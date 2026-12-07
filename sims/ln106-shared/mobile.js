@@ -205,7 +205,7 @@ export function createMobile(act) {
           <div class="mrow"><div class="mbtn red" data-a="auto" data-n="auto"></div><div class="mbtn" data-a="pause" data-n="pause"></div><div class="mbtn" data-a="restart">⟲ ${tx('BAŞA', 'RESTART')}</div><div class="mphase" data-n="phase"></div><div class="msl" data-n="tl"><i></i><em></em><b></b></div><div class="mtime" data-n="time"></div><div class="msl" data-n="thr"><i></i><em></em><b></b></div><div class="mtime" data-n="thrv"></div><div class="mbtn" data-a="play" data-n="play" title="${tx('Oynatma hızı', 'Playback speed')}"></div></div>
           <div class="mrow"><span class="lb">${tx('VİTES', 'GEAR')}</span>${GEARS.map((g) => chip('gear', g, g)).join('')}<span class="sep"></span><span class="lb">${tx('ARALIK', 'RANGE')}</span>${RANGES.map((r) => chip('range', r, r)).join('')}<span class="sep"></span><span class="lb">${tx('ÖN POYRA', 'FRONT HUBS')}</span>${['FREE', 'LOCK']
             .map((h) => chip('hub', h, T(HUB_TXT[h])))
-            .join('')}<span class="sep"></span><span class="lb">${tx('KONTAK', 'IGNITION')}</span>${['LOCK', 'ON', 'START'].map((k) => chip('ign', k, T(IGN_TXT[k]), k === 'START' ? 'red' : k === 'ON' ? 'green' : '')).join('')}<span class="sep"></span><span class="lb">${tx('DÖNÜŞ', 'STEER')}</span>${[['L', 'SOL', 'LEFT'], ['C', 'DÜZ', 'STRAIGHT'], ['R', 'SAĞ', 'RIGHT']].map(([k, a, b]) => chip('steer', k, tx(a, b))).join('')}<span class="sep"></span><span class="lb">${tx('SİLECEK', 'WIPER')}</span>${WIPER_MODES.map((k) => chip('wiper', k, T(WIPER_TXT[k]))).join('')}${chip('wash', 'W', tx('YIKA', 'WASH'), 'red')}<span class="sep"></span><span class="lb">${tx('FAR', 'LIGHTS')}</span>${LIGHT_MODES.map((k) => chip('light', k, T(LIGHT_TXT[k]))).join('')}${['LO', 'HI'].map((k) => chip('beam', k, T(BEAM_TXT[k]))).join('')}${chip('flash', 'F', T(TURN_TXT.FLASH))}<span class="sep"></span><span class="lb">${tx('SİNYAL', 'SIGNAL')}</span>${['L', 'OFF', 'R'].map((k) => chip('turn', k, T(TURN_TXT[k]))).join('')}${chip('hazard', 'H', T(TURN_TXT.HAZARD), 'red')}<span class="sep"></span><span class="lb">${tx('DEBRİYAJ', 'CLUTCH')}</span><span class="mtime" data-n="clutch"></span></div>
+            .join('')}<span class="sep"></span><span class="lb">${tx('KONTAK', 'IGNITION')}</span>${['LOCK', 'ON', 'START'].map((k) => chip('ign', k, T(IGN_TXT[k]), k === 'START' ? 'red' : k === 'ON' ? 'green' : '')).join('')}<span class="sep"></span><span class="lb">${tx('DÖNÜŞ', 'STEER')}</span>${[['L', 'SOL', 'LEFT'], ['C', 'DÜZ', 'STRAIGHT'], ['R', 'SAĞ', 'RIGHT']].map(([k, a, b]) => chip('steer', k, tx(a, b))).join('')}<span class="sep"></span><span class="lb">${tx('SİLECEK', 'WIPER')}</span>${WIPER_MODES.map((k) => chip('wiper', k, T(WIPER_TXT[k]))).join('')}${chip('wash', 'W', tx('YIKA', 'WASH'), 'red')}<span class="sep"></span><span class="lb">${tx('FAR', 'LIGHTS')}</span>${LIGHT_MODES.map((k) => chip('light', k, T(LIGHT_TXT[k]))).join('')}${['LO', 'HI'].map((k) => chip('beam', k, T(BEAM_TXT[k]))).join('')}${chip('flash', 'F', T(TURN_TXT.FLASH))}<span class="sep"></span><span class="lb">${tx('SİNYAL', 'SIGNAL')}</span>${['L', 'OFF', 'R'].map((k) => chip('turn', k, T(TURN_TXT[k]))).join('')}${chip('hazard', 'H', T(TURN_TXT.HAZARD), 'red')}<div class="mbtn red" data-m="horn" data-n="horn">${tx('KORNA', 'HORN')}</div><span class="sep"></span><span class="lb">${tx('DEBRİYAJ', 'CLUTCH')}</span><span class="mtime" data-n="clutch"></span></div>
         </div>
         <div class="mtabs"><span data-t="cam">${tx('KAMERA', 'CAMERA')}</span><span data-t="look">${tx('GÖRÜNÜM', 'LOOK')}</span><span data-t="drv">${tx('SÜRÜCÜ', 'DRIVER')}</span></div>
       </div>
@@ -258,7 +258,19 @@ export function createMobile(act) {
     restart: () => act.restart(),
     play: () => act.cyclePlay(),
   };
-  root.addEventListener('pointerdown', () => act.touch());
+  root.addEventListener('pointerdown', (e) => {
+    act.touch();
+    const h = e.target.closest('[data-m="horn"]'); // the horn chip: held while the finger is down
+    if (h) {
+      act.setHorn(true);
+      try {
+        h.setPointerCapture(e.pointerId); // the release reaches the chip even if the finger slides off it
+      } catch (_) {}
+    }
+  });
+  for (const ev of ['pointerup', 'pointercancel']) root.addEventListener(ev, (e) => {
+    if (e.target.closest('[data-m="horn"]')) act.setHorn(false);
+  });
   root.addEventListener('click', (e) => {
     const g = e.target.closest('[data-g]');
     if (g) {
@@ -328,6 +340,7 @@ export function createMobile(act) {
         on(chips.flash.F, !!(s.lt && s.lt.flash));
         for (const k in chips.turn) on(chips.turn[k], (s.turn ?? 'OFF') === k);
         on(chips.hazard.H, !!s.hazard, 'red');
+        on(N.horn, !!(s.lt && s.lt.horn));
         set(N.auto, s.auto ? tx('OTOMATİK SÜRÜŞ', 'AUTO DRIVE') : tx('MANUEL SÜRÜŞ', 'MANUAL DRIVING'));
         on(N.auto, s.auto);
         set(N.pause, s.paused ? `▶ ${tx('OYNAT', 'PLAY')}` : `❚❚ ${tx('DURAKLAT', 'PAUSE')}`);

@@ -159,6 +159,14 @@ export const CIRCUITS = [
       [{t: 'lamp', l: ['Sağ: ön · yan ·\narka · gösterge', 'Right: front · side ·\nrear · meter'], w: ['G-Y', 'G-Y'], cls: 'amber', on: (s) => s.lt.indR}],
     ]},
   ]},
+  {id: 'horn', src: 'B', span: 1, l: ['KORNA', 'HORN'], items: [
+    {t: 'fuse', l: ['HAZ-HORN 15 A\n(R/B No.2, sürekli)', 'HAZ-HORN 15 A\n(R/B No.2, always hot)'], w: ['MAIN FL', 'MAIN FL'], on: yes},
+    {t: 'relay', l: ['Korna rölesi (J/B No.1 C)\nbobin ← simit pedi → toprak', 'Horn relay (J/B No.1 C)\ncoil ← wheel pad → ground'], on: (s) => !!s.lt.horn},
+    {par: [
+      [{t: 'load', l: ['Kalın\nkorna', 'Low\nhorn'], on: (s) => !!s.lt.horn}],
+      [{t: 'load', l: ['İnce\nkorna ?', 'High\nhorn ?'], on: (s) => !!s.lt.horn}],
+    ]},
+  ], gnd: 'EA'},
   {id: 'stop', src: 'B', span: 1, l: ['FREN LAMBASI', 'STOP LAMPS'], items: [
     {t: 'fuse', l: ['STOP 15 A (sürekli)', 'STOP 15 A (always hot)'], w: ['GEN FL', 'GEN FL'], on: yes},
     {t: 'sw', l: ['Fren lambası müşiri\n(pedal, 84340)', 'Stop lamp switch\n(pedal, 84340)'], w: ['G-R', 'G-R'], on: (s) => s.lt.stop},
@@ -204,7 +212,7 @@ export function createSchematic(app) {
     }
     // the circuits: five columns a row, a circuit may span two
     const X0 = 300;
-    const CW = 182;
+    const CW = 152; // six columns a row
     const Y0 = [222, 548];
     const draw = (items, x, y, w, depth, ground = true) => {
       // draws a chain from (x, y) downward; returns the y it ends at
@@ -263,7 +271,7 @@ export function createSchematic(app) {
     let col = 0;
     let row = 0;
     for (const c of CIRCUITS) {
-      if (col + c.span > 5) {
+      if (col + c.span > 6) {
         col = 0;
         row++;
       }

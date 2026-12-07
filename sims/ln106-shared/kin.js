@@ -240,6 +240,7 @@ const TURN_SEG = [
   {t0: 19.4, t1: 26.9, turn: 'L'},
 ];
 const HAZARD_SEG = [{t0: 15.6, t1: 19.2}];
+const HORN_SEG = [{t0: 14.0, t1: 14.2}, {t0: 14.35, t1: 14.6}]; // two short beeps before the hazard stop (lights.js)
 const inSeg = (segs, tau) => segs.find((e) => tau >= e.t0 && tau < e.t1);
 /** the light and signal controls at a drive time: light OFF/TAIL/HEAD, beam LO/HI, flash, turn L/OFF/R, hazard */
 export const lightsAt = (tau) => ({
@@ -248,6 +249,7 @@ export const lightsAt = (tau) => ({
   flash: !!inSeg(FLASH_SEG, tau),
   turn: inSeg(TURN_SEG, tau)?.turn ?? 'OFF',
   hazard: !!inSeg(HAZARD_SEG, tau),
+  horn: !!inSeg(HORN_SEG, tau),
 });
 const START_PHASES = [
   [0, {tr: 'KONTAK KAPALI · MOTOR DURUYOR', en: 'KEY OFF · ENGINE STOPPED'}],
@@ -282,7 +284,7 @@ const startAt = (tau) => {
   const engineOn = tau >= START.fire;
   const rpm = tau < START.crank ? 0 : tau < START.fire ? START.crankRpm * ss(START.crank, START.crank + 0.4, tau) : START.crankRpm + (900 - START.crankRpm) * ss(START.fire, START.fire + 1.2, tau);
   const glow = ign !== 'LOCK' && tau - START.on < START.glow ? 1 : 0;
-  const base = {range: '2H', hubs: 'FREE', rpm, kmh: 0, ign, engineOn, crank, glow, runT: engineOn ? tau - START.fire : 0, steer: 0, wiper: 'OFF', wash: false, light: 'OFF', beam: 'LO', flash: false, turn: 'OFF', hazard: false, braking: tau >= START.on};
+  const base = {range: '2H', hubs: 'FREE', rpm, kmh: 0, ign, engineOn, crank, glow, runT: engineOn ? tau - START.fire : 0, steer: 0, wiper: 'OFF', wash: false, light: 'OFF', beam: 'LO', flash: false, turn: 'OFF', hazard: false, horn: false, braking: tau >= START.on};
   const tShift = START.dur - SHIFT;
   if (tau >= tShift) return {...base, gear: 1, clutch: 0, shift: {from: 'N', to: 1, k: (tau - tShift) / SHIFT}};
   return {...base, gear: 'N', clutch: 1, shift: null};

@@ -156,7 +156,7 @@ export function runLive() {
   let ring = {t: -9, x: 0, y: 0};
   // steer: the wheel's target, −1 full left, 0 straight, +1 full right; steerK follows it at the rate a driver turns
   // the wheel, centre to lock in STEER_T seconds
-  const drv = {gear: 1, range: '2H', hubs: 'FREE', rpm: 900, rpmTarget: 900, kmh: 0, clutch: 1, shiftT: -9, shiftFrom: null, shiftRpm0: 0, ign: 'ON', engineOn: true, onT: -99, startT: -99, fireT: -99, steer: 0, steerK: 0, wiper: 'OFF', washT: -99, light: 'OFF', beam: 'LO', turn: 'OFF', hazard: false, flashT: -99};
+  const drv = {gear: 1, range: '2H', hubs: 'FREE', rpm: 900, rpmTarget: 900, kmh: 0, clutch: 1, shiftT: -9, shiftFrom: null, shiftRpm0: 0, ign: 'ON', engineOn: true, onT: -99, startT: -99, fireT: -99, steer: 0, steerK: 0, wiper: 'OFF', washT: -99, light: 'OFF', beam: 'LO', turn: 'OFF', hazard: false, flashT: -99, horn: false};
   const STEER_T = 1.4;
   let acc = newAngles();
   const playScale = () => PLAYS[playI] * PLAY;
@@ -245,6 +245,7 @@ export function runLive() {
     drv.beam = d.beam ?? 'LO';
     drv.turn = d.turn ?? 'OFF';
     drv.hazard = !!d.hazard;
+    drv.horn = false; // the pad is released as the hand takes over
     drv.flashT = d.flash ? T : -99;
     drv.steer = Math.abs(drv.steerK) < 0.5 ? 0 : Math.sign(drv.steerK);
     const A = anglesAt(tau, playScale());
@@ -293,6 +294,7 @@ export function runLive() {
   const flash = () => (drv.flashT = T);
   const setTurn = (k, toggle = false) => (drv.turn = k === 'L' || k === 'R' ? (toggle && drv.turn === k ? 'OFF' : k) : 'OFF');
   const setHazard = (on) => (drv.hazard = on == null ? !drv.hazard : !!on);
+  const setHorn = (on) => (drv.horn = !!on); // momentary: held while the button, the key or the chip is down
   const shiftTo = (g) => {
     if (g === drv.gear) return;
     const dirChange = (g === 'R') !== (drv.gear === 'R') && drv.gear !== 'N' && g !== 'N';
@@ -369,6 +371,7 @@ export function runLive() {
       turn: drv.turn,
       hazard: drv.hazard,
       flashT: drv.flashT,
+      horn: drv.horn,
     };
   };
 
@@ -502,6 +505,10 @@ export function runLive() {
     setHazard: () => {
       goManual();
       setHazard();
+    },
+    setHorn: (on) => {
+      if (on) goManual();
+      setHorn(on);
     },
     throttle: (k) => {
       goManual();
@@ -669,6 +676,16 @@ export function runLive() {
       pulseBtn('turnFLASH');
       flash();
     });
+    // the horn: pressed while the pointer is down on the button, released with it
+    ui.btn.horn.addEventListener('pointerdown', (e) => {
+      goManual();
+      pulseBtn('horn');
+      setHorn(true);
+      try {
+        ui.btn.horn.setPointerCapture(e.pointerId); // the release reaches the button even if the pointer slides off it
+      } catch (_) {}
+    });
+    for (const ev of ['pointerup', 'pointercancel']) ui.btn.horn.addEventListener(ev, () => setHorn(false));
     ui.btn.lang.addEventListener('click', (e) => switchLang(e.target.dataset.l));
     // the H pattern: a slot per gear
     for (const g of GEARS) {
@@ -819,6 +836,10 @@ export function runLive() {
       // the turn signal: q left, t right; the same side again cancels
       goManual();
       setTurn(key === 'q' ? 'L' : 'R', true);
+    } else if (key === 'enter') {
+      if (e.repeat) return;
+      goManual();
+      setHorn(true);
     } else if (key === 'ş' || key === '/') {
       takeOver();
       ov.schematic = ov.schematic ? 0 : 1;
@@ -884,6 +905,10 @@ export function runLive() {
     } else return;
     e.preventDefault();
   });
+  addEventListener('keyup', (e) => {
+    if (e.key === 'Enter') setHorn(false);
+  });
+  addEventListener('blur', () => setHorn(false));
   // ------------------------------------------------------------ the camera by hand
   // a drag orbits (the scene follows the pointer); Shift, the right or middle button or a second finger pans; the
   // wheel and a pinch zoom toward the cursor; a double-click brings that point of the truck to the centre, closer

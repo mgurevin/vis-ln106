@@ -23,6 +23,10 @@ import {ENGINE_PARTS} from './engine.js';
 import {DASH_PARTS} from './dash.js';
 import {WIPER_PARTS} from './wiper.js';
 import {PEDAL_PARTS} from './pedals.js';
+import {FLUID_PARTS} from './fluids.js';
+import {GEARBOX_PARTS} from './gearbox.js';
+import {TRANSFER_PARTS} from './transfer.js';
+import {STEERING_PARTS} from './steering.js';
 
 const V3 = THREE.Vector3;
 const X = new V3(1, 0, 0);
@@ -53,6 +57,7 @@ export const LIGHT_SPEC = {
   relays: [
     ['headRelay', '90987-02006', 'R/B No.2'],
     ['tailRelay', '90987-01003', 'J/B No.1 B'],
+    ['hornRelay', '90987-01003', 'J/B No.1 C'],
     ['flasher', '81980-12070', 'pano / dash'],
   ],
   flashHold: 0.7, // s a press of SELEKTÖR holds the high beams (the real lever springs back when let go)
@@ -86,15 +91,25 @@ export const LIGHT_PARTS = [
   ['rearLampR', 'Sağ arka kombine lamba (81550-89163): sinyal, stop/park, geri vites bölmeleri, ampulleri ve soketi', 'Right rear combination lamp (81550-89163): turn, stop/tail, back-up sections, bulbs & socket'],
   ['licenceLamp', 'Plaka lambaları (81270-89126 ×2, 5 W), lensleri, plaka ve kabloları', 'Licence plate lamps (81270-89126 ×2, 5 W), lenses, plate & their lead'],
   ['rearGround', 'Arka topraklama: sol şasi kirişi arka ucu cıvatası (arka lambalar, plaka lambaları); yeri doğrulanmadı', 'Rear ground: bolt at the left frame rail\'s rear end (rear lamps, licence lamps); place not verified'],
+  ['hornContact', 'Korna kontak plakası (84312-12040): kombine şalter gövdesinde simit göbeğindeki pedin yayına değen bilezik; pede basınca korna rölesinin bobinini topraklar', "Horn contact plate (84312-12040): the ring on the combination switch body that the wheel pad's spring touches; pressing the pad grounds the horn relay coil"],
+  ['hornRelay', 'Korna rölesi (90987-01003, 3 uç), bağlantı bloğu No.1 C yuvası: HAZ-HORN 15 A sigortasından beslenir, kontağı kornalara akım verir', 'Horn relay (90987-01003, 3-pin), junction block No.1 slot C: fed by the HAZ-HORN 15 A fuse, its contact feeds the horns'],
+  ['hornWire', 'Korna kabloları: HAZ-HORN sigortasından torpido duvarı boyunca bağlantı bloğuna, röleden motor bölmesi ana tesisatıyla radyatör desteğindeki kornalara', 'Horn wires: the HAZ-HORN fuse along the firewall to the junction block, the relay out by the engine room main wire to the horns on the radiator support'],
+  ['hornLo', 'Kalın sesli korna (sol) ve braketi, radyatör desteğinde ızgaranın arkasında (yeri doğrulanmadı)', 'Low-pitched horn (left) & its bracket on the radiator support behind the grille (place not verified)'],
+  ['hornHi', 'İnce sesli korna (sağ) ve braketi; tek kornalı donanım da olabilir (doğrulanmadı)', 'High-pitched horn (right) & its bracket; a single-horn fit is possible (not verified)'],
+  ['hornGround', 'Korna toprağı: braket cıvatasıyla radyatör desteğine (EA toprağı radyatörün solundadır)', "Horn ground: through the bracket bolt to the radiator support (ground EA is at the radiator's left)"],
 ];
 
 // every electrical part of the truck, by full key, for the TESİSAT view: the engine's battery, cables, charging, starting
 // and glow parts and its senders; the whole dash module; the wiper's electrics; the stop lamp switch; this module
 const pick = (pre, list, keys) => list.filter(([k]) => keys.includes(k)).map(([k, tr, en]) => [pre + k, tr, en]);
 export const WIRING_PARTS = [
-  ...pick('e:', ENGINE_PARTS, ['battery', 'battCables', 'fuseBox', 'altWire', 'glowWire', 'sensorWires', 'glowPlugs', 'altPulley', 'altFan', 'altFrontFrame', 'altRotor', 'altStator', 'altRearFrame', 'altRectifier', 'altBrushes', 'altBrushCover', 'altBracket', 'stPinion', 'stClutch', 'stIdleGear', 'stDriveHousing', 'stArmature', 'stYoke', 'stBrushes', 'stEndCover', 'stMagnetSwitch']),
+  ...pick('e:', ENGINE_PARTS, ['battery', 'battCables', 'fuseBox', 'altWire', 'glowWire', 'sensorWires', 'tempSender', 'oilSwitch', 'fuelCutSolenoid', 'glowPlugs', 'altPulley', 'altFan', 'altFrontFrame', 'altRotor', 'altStator', 'altRearFrame', 'altRectifier', 'altBrushes', 'altBrushCover', 'altBracket', 'stPinion', 'stClutch', 'stIdleGear', 'stDriveHousing', 'stArmature', 'stYoke', 'stBrushes', 'stEndCover', 'stMagnetSwitch']),
   ...pick('d:', DASH_PARTS, DASH_PARTS.map(([k]) => k)),
-  ...pick('k:', PEDAL_PARTS, ['stopSwitch']),
+  ...pick('s:', STEERING_PARTS, ['pad']),
+  ...pick('k:', PEDAL_PARTS, ['stopSwitch', 'brakeReservoir']),
+  ...pick('y:', FLUID_PARTS, ['fuelSender', 'filterDrain']),
+  ...pick('g:', GEARBOX_PARTS, ['backupSwitch']),
+  ...pick('t:', TRANSFER_PARTS, ['fwSwitch']),
   ...pick('v:', WIPER_PARTS, ['stalk', 'combSwitch', 'switchLead', 'wiperFuse', 'motorWire', 'motor', 'ground', 'washerTank', 'washerWire']),
   ...LIGHT_PARTS.map(([k, tr, en]) => ['a:' + k, tr, en]),
 ];
@@ -474,6 +489,66 @@ export function buildLights({M, add, aoSkip, L}) {
     tube(rg, GND_LIC, 0.0022);
   }
 
+  // ============================================================ the horn: the contact plate under the wheel, the relay in the junction block, the wires, two horns on the radiator support
+  const HCP = along(0.045); // the contact plate's ring on the column under the wheel hub
+  const HC_W = [SW_LEAD[0], along(0.075).add(new V3(-0.034, 0.024, 0)).toArray(), along(0.05).add(new V3(-0.026, 0.014, 0)).toArray()];
+  {
+    const hc = part('hornContact', root, [-0.06, 0.14, -0.08], HCP.toArray());
+    ringAt(hc, HCP.toArray(), U.toArray(), 0.021, 0.006, 0.004, M.brass); // the slip ring the pad's spring rides on
+    ringAt(hc, along(0.049).toArray(), U.toArray(), 0.019, 0.004, 0.009, M.gbPlastic); // its insulator
+    bar(hc, along(0.05).add(new V3(-0.024, 0.012, 0)).toArray(), along(0.048).add(new V3(-0.018, 0.009, 0)).toArray(), 0.0018, M.brass, 6); // the contact finger
+    tube(hc, HC_W, 0.0025);
+  }
+  const HRL = [J.x + 0.014, J.y - 0.024, J.z]; // the horn relay beside the tail relay under the block (slot C)
+  {
+    const hr = part('hornRelay', root, [0.06, -0.2, 0.12], HRL);
+    box(hr, 0.018, 0.02, 0.018, M.ltRelay, ...HRL);
+    for (const dx of [-0.005, 0, 0.005]) place(add(hr, new THREE.CylinderGeometry(0.001, 0.001, 0.008, 6), M.brass), HRL[0] + dx, HRL[1] + 0.013, HRL[2]); // 1 · 2 · 3
+  }
+  const HN = {y: 0.74, z: 2.0}; // the horns on the radiator support's front face behind the grille
+  const HNL = [-0.3, HN.y, HN.z];
+  const HNR = [0.3, HN.y, HN.z];
+  const HNL_C = [-0.3, HN.y + 0.02, HN.z - 0.03];
+  const HNR_C = [0.3, HN.y + 0.02, HN.z - 0.03];
+  const HORN_LW = [HL_C, [-0.45, 0.99, 2.03], [-0.36, 0.9, 2.0], HNL_C];
+  const HORN_RW = [HL_C, [-0.45, 0.99, 2.03], [0, 1.01, 2.03], [0.45, 0.99, 2.03], [0.36, 0.9, 2.0], HNR_C];
+  const HB_L = [-0.3, HN.y + 0.045, HN.z - 0.035]; // the bracket bolts into the support
+  const HB_R = [0.3, HN.y + 0.045, HN.z - 0.035];
+  {
+    const hw = part('hornWire', root, [0, 0.35, 0.1], [-0.3, 0.95, 2.0]);
+    tube(hw, HORN_LW, 0.003);
+    tube(hw, [HORN_RW[3], HORN_RW[4], HORN_RW[5]], 0.003);
+    for (const c of [HNL_C, HNR_C]) box(hw, 0.012, 0.01, 0.01, M.enBatt, ...c); // the horn connectors
+  }
+  const hornWaves = [];
+  const waveMat = new THREE.MeshBasicMaterial({color: '#ffd23f', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide});
+  waveMat.toneMapped = false;
+  const horn = (key, sx, p, bolt) => {
+    const h = part(key, root, [sx * 0.2, 0.1, 0.35], p);
+    cz(h, 0.045, 0.03, M.ltRelay, p[0], p[1], p[2], 24); // the disc horn's body
+    cz(h, 0.03, 0.012, M.brass, p[0], p[1], p[2] + 0.021, 20); // the diaphragm cover
+    ringAt(h, [p[0], p[1], p[2] + 0.028], [0, 0, 1], 0.03, 0.006, 0.004, M.ltChrome); // the mouth
+    box(h, 0.006, 0.08, 0.03, M.kFrame, p[0], p[1] + 0.03, p[2] - 0.03); // the bracket up to the support
+    hexY(h, 0.005, 0.008, M.steelDark, ...bolt);
+    for (let i = 0; i < 3; i++) {
+      const w = add(h, ringZ(0.035, 0.038, 0.002, 32), waveMat, false);
+      w.position.set(p[0], p[1], p[2] + 0.04);
+      w.visible = false;
+      aoSkip.push(w);
+      hornWaves.push({m: w, i});
+    }
+  };
+  horn('hornLo', -1, HNL, HB_L);
+  horn('hornHi', 1, HNR, HB_R);
+  const GND_HL = [HNL_C, [-0.3, HN.y + 0.035, HN.z - 0.04], HB_L];
+  const GND_HR = [HNR_C, [0.3, HN.y + 0.035, HN.z - 0.04], HB_R];
+  {
+    const hg = part('hornGround', root, [0, 0.25, 0.15], [0, HN.y + 0.05, HN.z - 0.04]);
+    for (const b of [HB_L, HB_R]) box(hg, 0.016, 0.003, 0.012, M.brass, b[0], b[1] - 0.004, b[2]); // the eyelets under the bracket bolts
+    tube(hg, GND_HL, 0.002);
+    tube(hg, GND_HR, 0.002);
+  }
+
   for (const p of parts) {
     p.base.copy(p.g.position);
     p.g.traverse((m) => {
@@ -501,7 +576,7 @@ export function buildLights({M, add, aoSkip, L}) {
   trace(GND_CR, {n: 8, r: 0.0035, speed: 0.3}, (s) => (s.tail ? 1 : 0));
   // head: the MAIN link → the relay → the HEAD fuses → both lamps' common pins; the LO or HI filaments return through
   // the harness to the dimmer; the coil's control wire runs along the firewall to the switch
-  trace(FL_FEED, {n: 8, r: 0.005, speed: 0.4}, (s) => (s.head !== 'OFF' || (s.hazard && s.blink) ? 1 : 0));
+  trace(FL_FEED, {n: 8, r: 0.005, speed: 0.4}, (s) => (s.head !== 'OFF' || (s.hazard && s.blink) || s.horn ? 1 : 0));
   trace([[RB.x, RB.y, RB.z - 0.045], ...RELAY_FEED, ...rev(FRONT_X).slice(1)], {n: 70, r: 0.0045, speed: 0.35}, (s) => (s.head === 'LO' ? 1 : 0));
   trace([[RB.x, RB.y, RB.z - 0.045], ...RELAY_FEED, ...rev(FRONT_X).slice(1)], {n: 70, r: 0.0045, speed: 0.6}, (s) => (s.head === 'HI' ? 1 : 0));
   trace([...rev(FRONT_L), ...rev(JG).slice(1)], {n: 50, r: 0.0035, speed: 0.35}, (s) => (s.head !== 'OFF' ? 1 : 0));
@@ -524,12 +599,20 @@ export function buildLights({M, add, aoSkip, L}) {
   trace(GND_RL, {n: 10, r: 0.0035, speed: 0.3}, (s) => (s.indL || rearLoad(s) ? 1 : 0));
   trace(GND_RR, {n: 16, r: 0.0035, speed: 0.3}, (s) => (s.indR || rearLoad(s) ? 1 : 0));
   trace(GND_LIC, {n: 14, r: 0.003, speed: 0.3}, (s) => (s.tail ? 1 : 0));
+  // horn: the HAZ-HORN fuse along the firewall to the relay in the junction block; the coil grounded through the switch
+  // lead, the contact plate and the pad; the contact out through the harness to both horns, grounded on their brackets
+  trace([...COWL_X, ...rev(JG).slice(1)], {n: 40, r: 0.0035, speed: 0.45}, (s) => (s.horn ? 1 : 0));
+  trace([...FEED, ...HC_W.slice(1)], {n: 26, r: 0.0035, speed: 0.4}, (s) => (s.horn ? 1 : 0));
+  trace([...JG, ...FRONT_L.slice(1), ...HORN_LW.slice(1)], {n: 70, r: 0.004, speed: 0.45}, (s) => (s.horn ? 1 : 0));
+  trace([...HORN_RW], {n: 36, r: 0.004, speed: 0.45}, (s) => (s.horn ? 1 : 0));
+  trace(GND_HL, {n: 4, r: 0.003, speed: 0.3}, (s) => (s.horn ? 1 : 0));
+  trace(GND_HR, {n: 4, r: 0.003, speed: 0.3}, (s) => (s.horn ? 1 : 0));
   // stop: the STOP fuse → the pedal switch → the junction → the frame wire to the rear lamps' stop filaments
   trace(STOP_W, {n: 16, r: 0.0035, speed: 0.4}, (s) => (s.stop ? 1 : 0));
   trace(rev(STOP_W), {n: 16, r: 0.0035, speed: 0.4}, (s) => (s.stop ? 1 : 0));
 
   // ============================================================ the state and the frame update
-  const S = {t0: -99, sig: 'OFF', blink: false, head: 'OFF', tail: false, turn: 'OFF', hazard: false, flash: false, stop: false, backup: false, indL: false, indR: false, live: false};
+  const S = {t0: -99, sig: 'OFF', blink: false, head: 'OFF', tail: false, turn: 'OFF', hazard: false, flash: false, stop: false, backup: false, indL: false, indR: false, live: false, horn: false};
   const ease = {turn: 0, dim: 0, knob: 0};
   let lastT = null;
   const tmp = new V3();
@@ -560,7 +643,17 @@ export function buildLights({M, add, aoSkip, L}) {
     const backup = lv && st.gear === 'R';
     const indL = blink && (hazard || turn === 'L');
     const indR = blink && (hazard || turn === 'R');
-    Object.assign(S, {sig, blink, head, tail, turn, hazard, flash, stop, backup, indL, indR, live: lv});
+    const horn = !!d.horn; // the pad: battery-fed through the relay, no key needed
+    Object.assign(S, {sig, blink, head, tail, turn, hazard, flash, stop, backup, indL, indR, live: lv, horn});
+    // the horns' sound: three rings swelling out of each mouth while the pad is pressed
+    for (const w of hornWaves) {
+      w.m.visible = horn;
+      if (!horn) continue;
+      const ph = ((t * 5 + w.i / 3) % 1);
+      const sc = 1 + ph * 1.6;
+      w.m.scale.set(sc, sc, 1);
+    }
+    waveMat.opacity = horn ? 0.55 : 0;
     // the lenses
     LENS.head.emissiveIntensity = head === 'HI' ? 1.6 : head === 'LO' ? 1.0 : 0;
     LENS.turnL.emissiveIntensity = indL ? 1.5 : 0;
@@ -586,6 +679,6 @@ export function buildLights({M, add, aoSkip, L}) {
     for (const x of live) x.f.update(t, on * x.on(S), st.k ?? 1);
   };
   /** what the console, the meter and the film read: the switch, the beam, the signal and what is lit */
-  const state = () => ({light: S.tail ? (S.head !== 'OFF' && !S.flash ? 'HEAD' : 'TAIL') : 'OFF', head: S.head, tail: S.tail, turn: S.turn, hazard: S.hazard, flash: S.flash, blink: S.blink, indL: S.indL, indR: S.indR, stop: S.stop, backup: S.backup, live: S.live, rate: LIGHT_SPEC.flashRate});
+  const state = () => ({light: S.tail ? (S.head !== 'OFF' && !S.flash ? 'HEAD' : 'TAIL') : 'OFF', head: S.head, tail: S.tail, turn: S.turn, hazard: S.hazard, flash: S.flash, blink: S.blink, indL: S.indL, indR: S.indR, stop: S.stop, backup: S.backup, live: S.live, horn: S.horn, rate: LIGHT_SPEC.flashRate});
   return {root, parts, byKey, update, state};
 }

@@ -113,10 +113,20 @@ export const DS_INFO = {
     en: 'The sender wire leaves the float flange on top of the tank, comes forward along the right rail\'s inner face and joins the engine room main wire at the firewall; from there the cowl wire carries it to the fuel gauge. In the EPC this is the frame wire (it also feeds the rear lamps); the version with the back-up buzzer is its own number.',
     pn: v('şasi tesisatı 82164-35300 · 82164-35360 (geri vites zilli) · şamandıra 83320-80119', 'frame wire 82164-35300 · 82164-35360 (with back buzzer) · sender 83320-80119'),
   },
-  'd:switchWires': {
-    tr: 'Geri vites lamba müşiri G52\'nin sol yanındadır, 4WD gösterge müşiri transferin arka kapağında: ikisinin kablosu tünelin solundan torpido duvarına çıkar ve ana tesisata katılır. Fren lambası müşiri pedal braketindedir; kablosu kabin içinde doğrudan bağlantı bloğuna gider. AKIŞ katmanı geri viteste, 4H/4L\'de ve frende bu kabloları sarıyla gösterir.',
-    en: 'The back-up lamp switch is on the G52\'s left side, the 4WD indicator switch on the transfer\'s rear cover: both wires climb the left of the tunnel to the firewall and join the main wire. The stop lamp switch is on the pedal bracket; its wire runs inside the cab straight to the junction block. The FLOW overlay shows these wires in yellow in reverse, in 4H/4L and under braking.',
-    pn: v('geri vites müşiri 84210-12040 → 84210-52050 · 4WD müşiri 84222-35050 · fren lambası müşiri 84340-32050', 'back-up switch 84210-12040 → 84210-52050 · 4WD switch 84222-35050 · stop lamp switch 84340-32050'),
+  'd:backupWire': {
+    tr: 'Geri vites lamba müşiri G52\'nin sol yanındadır (uzatma kutusunda, R vitesinin çatal miliyle kapanır); kablosu tünelin solundan torpido duvarına çıkar ve ana tesisata katılır. GAUGE 10 A sigortasından (IG1) gelen besleme müşirden geçip şasi tesisatıyla arka lambaların geri vites flamanlarına gider; ABD aracındaki geri vites rölesi LN106 listesinde yoktur. AKIŞ katmanı geri viteste bu kabloyu sarıyla gösterir.',
+    en: "The back-up lamp switch is on the G52's left side (in the extension housing, closed by the reverse shift fork shaft); its wire climbs the left of the tunnel to the firewall and joins the main wire. The feed from the GAUGE 10 A fuse (IG1) passes the switch and goes by the frame wire to the rear lamps' back-up filaments; the US truck's back-up relay is not in the LN106 list. The FLOW layer shows this wire in yellow in reverse.",
+    pn: v('geri vites müşiri 84210-12040 (LN10#, 88/09–) → 84210-52050 · kabloları motor tesisatı 82121 ve şasi tesisatı 82164 içinde', 'back-up switch 84210-12040 (LN10#, 88/09–) → 84210-52050 · its wires are in the engine harness 82121 and the frame wire 82164'),
+  },
+  'd:fwdWire': {
+    tr: '4WD gösterge müşiri transferin arka kapağındadır: ön tahrik devreye girince (4H/4L) kapanır ve gösterge grubundaki 4WD lambasını toprağa bağlar. Kablosu tünel boyunca öne gelip geri vites kablosuyla aynı demette torpido duvarına çıkar. AKIŞ katmanı 4H/4L\'de bu kabloyu sarıyla gösterir.',
+    en: "The 4WD indicator switch is on the transfer's rear cover: when the front drive engages (4H/4L) it closes and grounds the 4WD lamp in the meter. Its wire runs forward along the tunnel and climbs to the firewall in the same bundle as the back-up wire. The FLOW layer shows it in yellow in 4H/4L.",
+    pn: v('4WD müşiri 84222-35050 · kablosu motor tesisatı 82121 içinde', '4WD switch 84222-35050 · its wire is in the engine harness 82121'),
+  },
+  'd:stopWire': {
+    tr: 'Fren lambası müşiri pedal braketindedir; kablosu kabin içinde doğrudan bağlantı bloğuna gider: STOP 15 A sigortasından (sürekli) gelen G-R hat müşirin bir ucuna, öteki ucundan G-W hat şasi tesisatıyla arka lambaların stop flamanlarına. AKIŞ katmanı frende bu kabloyu sarıyla gösterir.',
+    en: "The stop lamp switch is on the pedal bracket; its wire runs inside the cab straight to the junction block: the G-R line from the STOP 15 A fuse (always hot) to one terminal, the G-W line from the other by the frame wire to the rear lamps' stop filaments. The FLOW layer shows this wire in yellow under braking.",
+    pn: v('fren lambası müşiri 84340-30030 (şasi -0039768\'e kadar) → 84340-32050 · kablosu pano tesisatı 82131 içinde', 'stop lamp switch 84340-30030 (to frame -0039768) → 84340-32050 · its wire is in the cowl wire 82131'),
   },
   'd:parkSwitch': {
     tr: 'El freni ikaz müşiri çekme kolunun kılavuz borusu braketindedir: kol çekilince pimi serbest kalır, devre kapanır ve göstergedeki FREN lambası yanar. Simülasyonda PARK katmanı açıkken lamba yanar ve kablo sarıyla izlenir.',
