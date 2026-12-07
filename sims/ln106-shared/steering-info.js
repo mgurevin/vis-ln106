@@ -16,7 +16,7 @@ export const ST_INFO = {
   's:pad': {
     tr: 'Göbek pedi korna düğmesidir: basıldığında kontak yayı üzerinden korna devresini kapatır. Altında simidi mile bağlayan somun bulunur.',
     en: 'The hub pad is the horn button: pressed, it closes the horn circuit through the contact spring. Under it is the nut that holds the wheel on the shaft.',
-    pn: v('ped 45112-35100 · kontak yuvası 45142-35050 · somun 90179-12086', 'pad 45112-35100 · contact seat 45142-35050 · nut 90179-12086'),
+    pn: v('korna düğmesi 45130-35240-03 (gri, 88/09–90/07) → 45130-35241-03 (90/08–91/08) · kontak plakası 45105-35040 → -35041 · takoz 90540-08014 ×4 · ara parça 90561-03001 ×4 · somun 90179-12086 (EPC 4504 LN106-PRMSS; önceki kartın 45112-35100 / 45142-35050 numaraları bu figürde yok)', 'horn button 45130-35240-03 (grey, 88/09–90/07) → 45130-35241-03 (90/08–91/08) · contact plate 45105-35040 → -35041 · cushion 90540-08014 ×4 · spacer 90561-03001 ×4 · nut 90179-12086 (EPC 4504 LN106-PRMSS; the earlier card\'s 45112-35100 / 45142-35050 are not in this figure)'),
   },
   's:mainShaft': {
     tr: 'Ana mil kolon borusunun içinde döner: üstte bir bilyeli yatak, altta bir burç üzerinde. Simidin dönüşünü torpido duvarındaki kardan mafsalına taşır; simitle aynı açıyı döner.',

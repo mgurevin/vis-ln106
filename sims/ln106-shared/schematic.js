@@ -160,11 +160,11 @@ export const CIRCUITS = [
     ]},
   ]},
   {id: 'horn', src: 'B', span: 1, l: ['KORNA', 'HORN'], items: [
-    {t: 'fuse', l: ['HAZ-HORN 15 A\n(R/B No.2, sürekli)', 'HAZ-HORN 15 A\n(R/B No.2, always hot)'], w: ['MAIN FL', 'MAIN FL'], on: yes},
-    {t: 'relay', l: ['Korna rölesi (J/B No.1 C)\nbobin ← simit pedi → toprak', 'Horn relay (J/B No.1 C)\ncoil ← wheel pad → ground'], on: (s) => !!s.lt.horn},
+    {t: 'fuse', l: ['HAZ-HORN 15 A\n(R/B No.2 5→6, sürekli)', 'HAZ-HORN 15 A\n(R/B No.2 5→6, always hot)'], w: ['MAIN FL · L-W → EB1-6', 'MAIN FL · L-W → EB1-6'], on: yes},
+    {t: 'relay', l: ['Korna rölesi H8 2→3 (J/B No.1 C)\nbobin 1 ← C16-5 korna şalteri ← ped', 'Horn relay H8 2→3 (J/B No.1 C)\ncoil 1 ← C16-5 horn sw ← pad'], w: ['G-R → bobin · O → kornalar', 'G-R → coil · O → horns'], on: (s) => !!s.lt.horn},
     {par: [
-      [{t: 'load', l: ['Kalın\nkorna', 'Low\nhorn'], on: (s) => !!s.lt.horn}],
-      [{t: 'load', l: ['İnce\nkorna ?', 'High\nhorn ?'], on: (s) => !!s.lt.horn}],
+      [{t: 'load', l: ['Kalın korna H4\n86520 (IB3-11)', 'Low horn H4\n86520 (IB3-11)'], on: (s) => !!s.lt.horn}],
+      [{t: 'load', l: ['İnce korna H5 ?\n(I19, ihracat?)', 'High horn H5 ?\n(I19, export?)'], on: (s) => !!s.lt.horn}],
     ]},
   ], gnd: 'EA'},
   {id: 'stop', src: 'B', span: 1, l: ['FREN LAMBASI', 'STOP LAMPS'], items: [

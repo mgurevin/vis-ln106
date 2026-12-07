@@ -91,12 +91,12 @@ export const LIGHT_PARTS = [
   ['rearLampR', 'Sağ arka kombine lamba (81550-89163): sinyal, stop/park, geri vites bölmeleri, ampulleri ve soketi', 'Right rear combination lamp (81550-89163): turn, stop/tail, back-up sections, bulbs & socket'],
   ['licenceLamp', 'Plaka lambaları (81270-89126 ×2, 5 W), lensleri, plaka ve kabloları', 'Licence plate lamps (81270-89126 ×2, 5 W), lenses, plate & their lead'],
   ['rearGround', 'Arka topraklama: sol şasi kirişi arka ucu cıvatası (arka lambalar, plaka lambaları); yeri doğrulanmadı', 'Rear ground: bolt at the left frame rail\'s rear end (rear lamps, licence lamps); place not verified'],
-  ['hornContact', 'Korna kontak plakası (84312-12040): kombine şalter gövdesinde simit göbeğindeki pedin yayına değen bilezik; pede basınca korna rölesinin bobinini topraklar', "Horn contact plate (84312-12040): the ring on the combination switch body that the wheel pad's spring touches; pressing the pad grounds the horn relay coil"],
-  ['hornRelay', 'Korna rölesi (90987-01003, 3 uç), bağlantı bloğu No.1 C yuvası: HAZ-HORN 15 A sigortasından beslenir, kontağı kornalara akım verir', 'Horn relay (90987-01003, 3-pin), junction block No.1 slot C: fed by the HAZ-HORN 15 A fuse, its contact feeds the horns'],
-  ['hornWire', 'Korna kabloları: HAZ-HORN sigortasından torpido duvarı boyunca bağlantı bloğuna, röleden motor bölmesi ana tesisatıyla radyatör desteğindeki kornalara', 'Horn wires: the HAZ-HORN fuse along the firewall to the junction block, the relay out by the engine room main wire to the horns on the radiator support'],
-  ['hornLo', 'Kalın sesli korna (sol) ve braketi, radyatör desteğinde ızgaranın arkasında (yeri doğrulanmadı)', 'Low-pitched horn (left) & its bracket on the radiator support behind the grille (place not verified)'],
-  ['hornHi', 'İnce sesli korna (sağ) ve braketi; tek kornalı donanım da olabilir (doğrulanmadı)', 'High-pitched horn (right) & its bracket; a single-horn fit is possible (not verified)'],
-  ['hornGround', 'Korna toprağı: braket cıvatasıyla radyatör desteğine (EA toprağı radyatörün solundadır)', "Horn ground: through the bracket bolt to the radiator support (ground EA is at the radiator's left)"],
+  ['hornContact', 'Korna kontak plakası (84312-12040): kombine şalter gövdesindeki yaylı pim, simidin arkasındaki kontak plakasına (45105) sürter; pede basınca korna rölesinin bobinini topraklar', "Horn contact plate (84312-12040): the sprung pin in the combination switch body riding on the contact plate (45105) at the wheel's back; pressing the pad grounds the horn relay coil"],
+  ['hornRelay', 'Korna rölesi H8 (90987-01003), bağlantı bloğu No.1 C yuvası: 2 besleme HAZ-HORN 15 A (L-W), 1 bobin → korna şalteri (G-R), 3 kontak → kornalar (O)', 'Horn relay H8 (90987-01003), junction block No.1 slot C: 2 feed HAZ-HORN 15 A (L-W), 1 coil → horn switch (G-R), 3 contact → horns (O)'],
+  ['hornWire', 'Korna kabloları: HAZ-HORN sigortasından L-W ile EB1 soketinden bağlantı bloğuna; röle çıkışı O: pano tesisatıyla sağ kornaya, IB3 soketinden motor bölmesi tesisatıyla sol kornaya', 'Horn wires: L-W from the HAZ-HORN fuse through connector EB1 to the junction block; the relay output O by the cowl wire to the right horn, through connector IB3 and the engine room main wire to the left horn'],
+  ['hornLo', 'Kalın sesli korna H4 (86520-89108 → -89112, tek cıvatalı tırnak), radyatör desteğinde ızgaranın arkasında; fabrika donanımının tek kornası (köşesi doğrulanmadı)', 'Low-pitched horn H4 (86520-89108 → -89112, one-bolt tab) on the radiator support behind the grille; the factory fit\'s only horn (which corner not verified)'],
+  ['hornHi', 'İnce sesli korna H5 (86510, sağ): Japon EPC\'de LN106 için yok, ihracat listesi özetinde var; çift kornalı donanım doğrulanmadı (?)', 'High-pitched horn H5 (86510, right): absent for the LN106 in the Japan EPC, listed in an export catalogue summary; the twin-horn fit is not verified (?)'],
+  ['hornGround', 'Korna toprağı: tek kablolu kornanın gövdesi tırnak cıvatasıyla (90119-08125 → -08718) radyatör desteğine; ayrı toprak kablosu yok', 'Horn ground: the one-wire horn\'s body through its tab bolt (90119-08125 → -08718) to the radiator support; no ground wire of its own'],
 ];
 
 // every electrical part of the truck, by full key, for the TESİSAT view: the engine's battery, cables, charging, starting
@@ -491,12 +491,12 @@ export function buildLights({M, add, aoSkip, L}) {
 
   // ============================================================ the horn: the contact plate under the wheel, the relay in the junction block, the wires, two horns on the radiator support
   const HCP = along(0.045); // the contact plate's ring on the column under the wheel hub
-  const HC_W = [SW_LEAD[0], along(0.075).add(new V3(-0.034, 0.024, 0)).toArray(), along(0.05).add(new V3(-0.026, 0.014, 0)).toArray()];
+  const HC_W = [SW_LEAD[0], along(0.075).add(new V3(-0.034, 0.024, 0)).toArray(), along(0.066).add(new V3(-0.02, 0.012, 0)).toArray()];
   {
     const hc = part('hornContact', root, [-0.06, 0.14, -0.08], HCP.toArray());
-    ringAt(hc, HCP.toArray(), U.toArray(), 0.021, 0.006, 0.004, M.brass); // the slip ring the pad's spring rides on
+    ringAt(hc, HCP.toArray(), U.toArray(), 0.021, 0.006, 0.004, M.brass); // the contact plate on the wheel's back (45105) the pin rides on
     ringAt(hc, along(0.049).toArray(), U.toArray(), 0.019, 0.004, 0.009, M.gbPlastic); // its insulator
-    bar(hc, along(0.05).add(new V3(-0.024, 0.012, 0)).toArray(), along(0.048).add(new V3(-0.018, 0.009, 0)).toArray(), 0.0018, M.brass, 6); // the contact finger
+    bar(hc, along(0.066).add(new V3(-0.02, 0.012, 0)).toArray(), along(0.047).add(new V3(-0.02, 0.012, 0)).toArray(), 0.0025, M.brass, 8); // the sprung pin in the switch body (84312)
     tube(hc, HC_W, 0.0025);
   }
   const HRL = [J.x + 0.014, J.y - 0.024, J.z]; // the horn relay beside the tail relay under the block (slot C)
@@ -511,13 +511,13 @@ export function buildLights({M, add, aoSkip, L}) {
   const HNL_C = [-0.3, HN.y + 0.02, HN.z - 0.03];
   const HNR_C = [0.3, HN.y + 0.02, HN.z - 0.03];
   const HORN_LW = [HL_C, [-0.45, 0.99, 2.03], [-0.36, 0.9, 2.0], HNL_C];
-  const HORN_RW = [HL_C, [-0.45, 0.99, 2.03], [0, 1.01, 2.03], [0.45, 0.99, 2.03], [0.36, 0.9, 2.0], HNR_C];
+  const HORN_RW = [[RB.x, RB.y + 0.03, RB.z], [0.7, 0.99, 1.6], [0.715, 0.965, 1.88], [0.62, 0.9, 2.0], [0.45, 0.85, 2.02], [0.36, 0.8, 2.0], HNR_C]; // the cowl wire's branch (splice I19) down the right fender
   const HB_L = [-0.3, HN.y + 0.045, HN.z - 0.035]; // the bracket bolts into the support
   const HB_R = [0.3, HN.y + 0.045, HN.z - 0.035];
   {
     const hw = part('hornWire', root, [0, 0.35, 0.1], [-0.3, 0.95, 2.0]);
     tube(hw, HORN_LW, 0.003);
-    tube(hw, [HORN_RW[3], HORN_RW[4], HORN_RW[5]], 0.003);
+    tube(hw, HORN_RW.slice(2), 0.003);
     for (const c of [HNL_C, HNR_C]) box(hw, 0.012, 0.01, 0.01, M.enBatt, ...c); // the horn connectors
   }
   const hornWaves = [];
@@ -604,7 +604,7 @@ export function buildLights({M, add, aoSkip, L}) {
   trace([...COWL_X, ...rev(JG).slice(1)], {n: 40, r: 0.0035, speed: 0.45}, (s) => (s.horn ? 1 : 0));
   trace([...FEED, ...HC_W.slice(1)], {n: 26, r: 0.0035, speed: 0.4}, (s) => (s.horn ? 1 : 0));
   trace([...JG, ...FRONT_L.slice(1), ...HORN_LW.slice(1)], {n: 70, r: 0.004, speed: 0.45}, (s) => (s.horn ? 1 : 0));
-  trace([...HORN_RW], {n: 36, r: 0.004, speed: 0.45}, (s) => (s.horn ? 1 : 0));
+  trace([...JG, ...rev(COWL_X).slice(1), ...HORN_RW.slice(1)], {n: 70, r: 0.004, speed: 0.45}, (s) => (s.horn ? 1 : 0)); // the relay's O line: the cowl wire back along the firewall and down the right fender
   trace(GND_HL, {n: 4, r: 0.003, speed: 0.3}, (s) => (s.horn ? 1 : 0));
   trace(GND_HR, {n: 4, r: 0.003, speed: 0.3}, (s) => (s.horn ? 1 : 0));
   // stop: the STOP fuse → the pedal switch → the junction → the frame wire to the rear lamps' stop filaments
