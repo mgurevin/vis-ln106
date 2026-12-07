@@ -183,9 +183,9 @@ export function buildTransfer({M, HOUSE, TC, gearGeo, radii, add, zIn, zFront, z
     const brt = part('bearingRetainers', root, [0.2, 0.15, -0.05], [0.055, 0.03, zMid + 0.013]);
     place(add(brt, ringZ(0.04, 0.056, 0.004), M.steelDark), 0, 0, zMid + 0.013);
     for (let k = 0; k < 3; k++) place(add(brt, cylZ(0.004, 0.01, 0.004, 6), M.steelDark), Math.cos((k / 3) * TAU + 0.6) * 0.05, Math.sin((k / 3) * TAU + 0.6) * 0.05, zMid + 0.02);
-    place(add(brt, ringZ(0.028, 0.05, 0.012), M.aluDark), fOut.x, fOut.y, zRear - 0.006);
-    place(add(brt, ringZ(0.028, 0.05, 0.002), M.gbGasket), fOut.x, fOut.y, zRear + 0.001);
-    for (let k = 0; k < 4; k++) place(add(brt, cylZ(0.004, 0.012, 0.004, 6), M.steelDark), fOut.x + Math.cos((k / 4) * TAU + 0.5) * 0.042, fOut.y + Math.sin((k / 4) * TAU + 0.5) * 0.042, zRear - 0.016);
+    place(add(brt, ringZ(0.028, 0.05, 0.012), M.aluDark), fOut.x, fOut.y, zFront + 0.006); // the front output's bearing retainer on the front face
+    place(add(brt, ringZ(0.028, 0.05, 0.002), M.gbGasket), fOut.x, fOut.y, zFront - 0.001);
+    for (let k = 0; k < 4; k++) place(add(brt, cylZ(0.004, 0.012, 0.004, 6), M.steelDark), fOut.x + Math.cos((k / 4) * TAU + 0.5) * 0.042, fOut.y + Math.sin((k / 4) * TAU + 0.5) * 0.042, zFront + 0.016);
     const cc = part('caseCover', root, [-0.1, 0.45, 0.1], [-0.13, yTop + 0.01, 0.045]);
     place(add(cc, new THREE.BoxGeometry(0.07, 0.004, 0.09), M.steelDark), -0.13, yTop + 0.002, 0.045);
     place(add(cc, new THREE.BoxGeometry(0.07, 0.0015, 0.09), M.gbGasket), -0.13, yTop - 0.0005, 0.045);
@@ -336,21 +336,21 @@ export function buildTransfer({M, HOUSE, TC, gearGeo, radii, add, zIn, zFront, z
     const fg = part('frontOutGear', frontOut, [0.3, 0, 0.1], [fOut.x + rD, fOut.y, zDrive]);
     place(add(fg, gearGeo(TC.front[2], rD, 0.026, 0.016), M.gear), 0, 0, zDrive);
     place(add(fg, cylZ(0.022, 0.008), M.steel), 0, 0, zDrive + 0.017);
-    place(add(fg, cylZ(0.016, 0.17), M.steel), 0, 0, zDrive - 0.035); // the shaft, one piece with the gear
+    place(add(fg, cylZ(0.016, 0.31), M.steel), 0, 0, zDrive + 0.145); // the shaft, one piece with the gear, forward through the case to the flange at the front face
     const fb = part('frontBearings', root, [0.3, 0, -0.08], [fOut.x + 0.036, fOut.y + 0.036, zDrive + 0.03]);
     place(add(fb, ringZ(0.0165, 0.036, 0.018), M.steel), fOut.x, fOut.y, zDrive + 0.03);
-    place(add(fb, ringZ(0.0165, 0.036, 0.018), M.steel), fOut.x, fOut.y, zRearBrg);
+    place(add(fb, ringZ(0.0165, 0.036, 0.018), M.steel), fOut.x, fOut.y, zFront - 0.03); // the front bearing in the front wall
     place(add(fb, ringZ(0.016, 0.02, 0.002), M.steelDark), fOut.x, fOut.y, zDrive + 0.042);
-    const fsl = part('frontSeal', root, [0.3, 0, -0.16], [fOut.x + 0.03, fOut.y + 0.03, zRear - 0.012]);
-    place(add(fsl, ringZ(0.0165, 0.028, 0.008), M.gbSeal), fOut.x, fOut.y, zRear - 0.012);
-    place(add(fsl, ringZ(0.026, 0.032, 0.003), M.gbSeal), fOut.x, fOut.y, zRear - 0.0195);
-    place(add(fsl, ringZ(0.016, 0.034, 0.0015), M.steelDark), fOut.x, fOut.y, zRear - 0.0225); // the deflector
-    const ff = part('frontFlange', frontOut, [0.3, 0, -0.26], [fOut.x + 0.04, fOut.y, fOut.z]);
-    place(add(ff, ringZ(0.028, 0.04, 0.004), M.steelDark), 0, 0, zRear - 0.025);
-    place(add(ff, cylZ(0.026, 0.02), M.steelDark), 0, 0, zRear - 0.028);
-    place(add(ff, cylZ(0.04, 0.014), M.steelDark), 0, 0, fOut.z + 0.01);
-    place(add(ff, ringZ(0.011, 0.019, 0.003), M.steelDark), 0, 0, fOut.z + 0.0015);
-    place(add(ff, cylZ(0.015, 0.012, 0.015, 6), M.steelDark), 0, 0, fOut.z - 0.006);
+    const fsl = part('frontSeal', root, [0.3, 0, 0.16], [fOut.x + 0.03, fOut.y + 0.03, zFront + 0.012]);
+    place(add(fsl, ringZ(0.0165, 0.028, 0.008), M.gbSeal), fOut.x, fOut.y, zFront + 0.012);
+    place(add(fsl, ringZ(0.026, 0.032, 0.003), M.gbSeal), fOut.x, fOut.y, zFront + 0.0195);
+    place(add(fsl, ringZ(0.016, 0.034, 0.0015), M.steelDark), fOut.x, fOut.y, zFront + 0.0225); // the deflector
+    const ff = part('frontFlange', frontOut, [0.3, 0, 0.26], [fOut.x + 0.04, fOut.y, fOut.z]);
+    place(add(ff, ringZ(0.028, 0.04, 0.004), M.steelDark), 0, 0, zFront + 0.026); // the slinger behind the hub
+    place(add(ff, cylZ(0.026, 0.024), M.steelDark), 0, 0, zFront + 0.034); // the hub through the seal to the disc
+    place(add(ff, cylZ(0.04, 0.014), M.steelDark), 0, 0, fOut.z - 0.007); // the disc, its face at fOut.z
+    place(add(ff, ringZ(0.011, 0.019, 0.003), M.steelDark), 0, 0, fOut.z + 0.0015); // the washer and nut ahead, inside the yoke
+    place(add(ff, cylZ(0.015, 0.012, 0.015, 6), M.steelDark), 0, 0, fOut.z + 0.009);
   }
 
   // ============================================================ the shift mechanism: two fork shafts, forks, heads, crank

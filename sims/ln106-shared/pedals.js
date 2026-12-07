@@ -266,10 +266,10 @@ export function buildPedals({M, HOUSE, add, L, pump, vacRoute = null, xClutch = 
     place(hex(ft, 0.004, 0.006, 'y'), W3[0], W3[1] + 0.01, W3[2]); // its bolt
     const BL = [-railX - 0.037, railTop - 0.035, 1.36]; // the LH hose bracket on the rail's outer face
     const BR = [railX + 0.037, railTop - 0.035, 1.36]; // the RH
-    add(ft, tube([W3, [-railX - 0.02, railTop + 0.003, 1.3], [-railX - 0.034, railTop - 0.02, 1.345], BL], 0.0025), M.steel); // No.1 to the left bracket
+    add(ft, tube([W3, [-railX - 0.02, railTop + 0.003, 1.3], [-railX - 0.0385, railTop - 0.02, 1.345], BL], 0.0025), M.steel); // No.1 to the left bracket
     add(
       ft,
-      tube([W3, [-railX, railTop + 0.003, 1.4], [-railX, railTop + 0.003, 1.9], [-railX + 0.01, railTop - 0.02, zX - 0.008], [-railX + 0.04, railTop - 0.03, zX], [0, railTop - 0.03, zX], [railX - 0.04, railTop - 0.03, zX], [railX - 0.01, railTop - 0.02, zX - 0.008], [railX, railTop + 0.003, 1.9], [railX, railTop + 0.003, 1.42], [railX + 0.034, railTop - 0.02, 1.345], BR], 0.0025),
+      tube([W3, [-railX, railTop + 0.003, 1.4], [-railX, railTop + 0.003, 1.9], [-railX + 0.04, railTop - 0.02, zX - 0.008], [-railX + 0.04, railTop - 0.03, zX], [0, railTop - 0.03, zX], [railX - 0.04, railTop - 0.03, zX], [railX - 0.01, railTop - 0.02, zX - 0.008], [railX, railTop + 0.003, 1.9], [railX, railTop + 0.003, 1.42], [railX + 0.034, railTop - 0.02, 1.345], BR], 0.0025),
       M.steel,
     ); // No.2 across the front crossmember to the right bracket
     for (const [x, y, z] of [[-railX, railTop, 1.6], [-railX, railTop, 1.85], [0, railTop - 0.03, zX + 0.004], [railX, railTop, 1.85], [railX, railTop, 1.6], [-railX, railTop, 0.4], [-railX, railTop, -0.4], [-railX, railTop, -0.9]]) clamp(ft, x, y, z); // the clamps on the rails and the crossmember
@@ -304,7 +304,7 @@ export function buildPedals({M, HOUSE, add, L, pump, vacRoute = null, xClutch = 
     const lv = part('lspv', root, [-0.35, 0, 0], [V[0], V[1] + 0.07, V[2]]);
     place(add(lv, new THREE.BoxGeometry(0.05, 0.09, 0.06), M.alu), V[0], V[1], V[2]);
     place(add(lv, new THREE.BoxGeometry(0.004, 0.1, 0.09), M.steelDark), -railX + 0.037, V[1], V[2]); // the bracket on the rail
-    for (const dz of [-0.035, 0.035]) place(hex(lv, 0.005, 0.006, 'x'), -railX + 0.033, V[1], V[2] + dz); // its bolts
+    for (const dz of [-0.035, 0.035]) place(hex(lv, 0.005, 0.006, 'x'), -railX + 0.042, V[1], V[2] + dz); // its bolts' heads on the bracket's inner face
     place(add(lv, cylY(0.006, 0.01), M.alu), inlet[0], inlet[1] - 0.004, inlet[2]); // the inlet union
     place(add(lv, cylY(0.006, 0.01), M.alu), outlet[0], outlet[1] + 0.004, outlet[2]); // the outlet union
     place(hex(lv, 0.0035, 0.012, 'y'), V[0] - 0.015, V[1] + 0.05, V[2] - 0.015); // the bleeder
@@ -408,8 +408,8 @@ export function buildPedals({M, HOUSE, add, L, pump, vacRoute = null, xClutch = 
     place(hex(cb, 0.006, 0.03, 'z'), C1[0], C1[1], C1[2] + 0.005);
     wireP = place(add(cb, cylZ(0.0012, 0.05), M.steel), C1[0], C1[1], C1[2] + 0.04); // the inner wire, support to the pump lever
     const cs = part('cableSupport', root, [-0.2, 0.1, 0.2], [PL[0] - 0.02, PL[1] + 0.07, PL[2] - 0.08]);
-    place(add(cs, new THREE.BoxGeometry(0.004, 0.05, 0.03), M.steelDark), pump.x - 0.052, PL[1] + 0.03, zCase1 + 0.02); // the support's plate on the pump
-    place(add(cs, new THREE.BoxGeometry(0.03, 0.03, 0.004), M.steelDark), PL[0] - 0.005, PL[1] + 0.045, zCase1 + 0.012); // its ear holding the casing
+    place(add(cs, new THREE.BoxGeometry(0.004, 0.05, 0.03), M.steelDark), pump.x - 0.07, PL[1] + 0.03, zCase1 + 0.02); // the support's plate on the pump's left face
+    place(add(cs, new THREE.BoxGeometry(0.03, 0.03, 0.004), M.steelDark), PL[0] - 0.03, PL[1] + 0.045, zCase1 + 0.012); // its ear holding the casing
     place(add(cs, cylX(0.005, 0.04), M.steel), PL[0] + 0.01, PL[1], PL[2]); // the lever's pin out of the pump
     const lv = part('cableSupport', leverP, [-0.2, 0.1, 0.2]);
     place(add(lv, new THREE.BoxGeometry(0.005, 0.045, 0.008), M.steelDark), 0, 0.0225, -0.01); // the pump's throttle lever

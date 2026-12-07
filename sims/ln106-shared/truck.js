@@ -57,8 +57,8 @@ export const L = {
   rearPinionY: SPEC.tyre.r - 0.03, // hypoid offset below the ring gear centre
   rearFlangeZ: -SPEC.wheelbase / 2 + 0.3, // the rear pinion's companion flange face
   // the front output drops on the right (passenger side, LHD), where the front axle's differential sits
-  fOut: {x: 0.17, y: 0.5, z: -0.26}, // front output flange
-  fDiff: {x: 0.2, y: SPEC.tyre.r, z: SPEC.wheelbase / 2}, // front differential centre, on the axle line
+  fOut: {x: 0.19, y: 0.5, z: 0.165}, // the front output's companion flange face: ahead of the transfer's front face, the shaft forward through the case
+  fDiff: {x: 0.2, y: SPEC.tyre.r, z: SPEC.wheelbase / 2}, // front differential centre, on the axle line, offset right (the pan's shallow section is relieved over it)
   fPinionY: SPEC.tyre.r - 0.03,
   fFlangeZ: SPEC.wheelbase / 2 - 0.3, // the front pinion's companion flange face (the pinion points rearward)
   tcCounter: {x: -0.06, y: 0.555},
@@ -213,9 +213,14 @@ export function buildTruck() {
       const r = add(frame, new THREE.BoxGeometry(0.07, 0.15, railLen), M.frame);
       r.position.set(sx * L.railX, L.railY, -0.2);
     }
-    for (const [z, y] of [[2.0, 0.59], [0.95, 0.5], [-0.32, 0.46], [L.cbZ, 0.59], [-1.1, 0.59], [-1.9, 0.59], [-2.42, 0.59]]) {
+    // No.1 under the radiator (dropped under the shroud), the gearbox mount member behind the transfer, the centre bearing's, three under the bed; none under the clutch: the solid front axle needs the room
+    for (const [z, y] of [[2.0, 0.34], [-0.32, 0.46], [L.cbZ, 0.59], [-1.1, 0.59], [-1.9, 0.59], [-2.42, 0.59]]) {
       const c = add(frame, new THREE.BoxGeometry(2 * L.railX - 0.06, 0.06, 0.07), M.frame);
       c.position.set(0, y, z);
+    }
+    for (const sx of [-1, 1]) {
+      const dp = add(frame, new THREE.BoxGeometry(0.06, 0.2, 0.07), M.frame); // the No.1 member's drop plates off the rails' undersides, the radiator's cushions sit on the member
+      dp.position.set(sx * (L.railX - 0.06), 0.415, 2.0);
     }
     anchor(frame, 'frame', L.railX, L.railY + 0.08, -1.0);
   }
@@ -283,7 +288,7 @@ export function buildTruck() {
     gearGeo,
     add,
     rear: {a: [0, L.crankY, L.tcRear - 0.053], cb: [0, L.cbY, L.cbZ], b: [0, L.rearPinionY, L.rearFlangeZ], crossY: 0.56},
-    front: {a: [L.fOut.x, L.fOut.y, L.fOut.z + 0.022], b: [L.fDiff.x, L.fPinionY, L.fFlangeZ]},
+    front: {a: [L.fOut.x, L.fOut.y, L.fOut.z], b: [L.fDiff.x, L.fPinionY, L.fFlangeZ]},
   });
   rearProp.add(psx.rear);
   frontProp.add(psx.front);
@@ -304,14 +309,14 @@ export function buildTruck() {
     const leaf = leafGeo(1.25, 0.07, 0.032, 0.06);
     for (const s of [-1, 1]) {
       const lf = tag(add(rearAxle, leaf, M.iron), 'leaf');
-      lf.position.set(s * 0.5, 0.275, z);
+      lf.position.set(s * L.railX, 0.275, z);
       const pad = tag(add(rearAxle, new THREE.BoxGeometry(0.08, 0.02, 0.14), M.iron), 'leaf');
-      pad.position.set(s * 0.5, 0.265, z);
+      pad.position.set(s * L.railX, 0.265, z);
       for (const dz of [-0.045, 0.045]) {
         const ub = tag(add(rearAxle, new THREE.BoxGeometry(0.012, 0.16, 0.012), M.steelDark), 'leaf');
-        ub.position.set(s * 0.5 + 0.035, 0.345, z + dz);
+        ub.position.set(s * L.railX + 0.035, 0.345, z + dz);
         const ub2 = tag(add(rearAxle, new THREE.BoxGeometry(0.012, 0.16, 0.012), M.steelDark), 'leaf');
-        ub2.position.set(s * 0.5 - 0.035, 0.345, z + dz);
+        ub2.position.set(s * L.railX - 0.035, 0.345, z + dz);
       }
     }
     anchor(rearAxle, 'rearDiff', 0.17, L.TR + 0.1, z + 0.08);
@@ -344,13 +349,13 @@ export function buildTruck() {
     const leafF = leafGeo(1.2, 0.065, 0.032, 0.06);
     for (const sx of [-1, 1]) {
       const lf = tag(add(frontAxle, leafF, M.iron), 'leaf');
-      lf.position.set(sx * 0.5, y + 0.05, z);
+      lf.position.set(sx * L.railX, y + 0.06, z);
       const pad = tag(add(frontAxle, new THREE.BoxGeometry(0.08, 0.02, 0.14), M.iron), 'leaf');
-      pad.position.set(sx * 0.5, y + 0.1, z);
+      pad.position.set(sx * L.railX, y + 0.11, z);
       for (const dz of [-0.045, 0.045]) {
         for (const dx of [-0.035, 0.035]) {
           const ub = tag(add(frontAxle, new THREE.BoxGeometry(0.012, 0.16, 0.012), M.steelDark), 'leaf');
-          ub.position.set(sx * 0.5 + dx, y + 0.03, z + dz);
+          ub.position.set(sx * L.railX + dx, y + 0.04, z + dz);
         }
       }
     }
@@ -378,7 +383,7 @@ export function buildTruck() {
   // ============================================================ fuel and cooling (fluids.js: tank, lines, filter; radiator, hoses, reserve tank)
   const fluids = (S.fluids = new THREE.Group());
   root.add(fluids);
-  const flx = buildFluids({M, HOUSE, add, L, aoSkip, pump: {inlet: [-0.256, 0.83, 1.3], ret: [-0.256, 0.85, 1.33]}, headFront: [0.165, deck + 0.042, L.blockFront], pumpInlet: [0.2, 0.64, L.blockFront + 0.035], fanY: enx.fan.y});
+  const flx = buildFluids({M, HOUSE, add, L, aoSkip, pump: {inlet: [-0.27, 0.83, 1.3], ret: [-0.27, 0.85, 1.33]}, headFront: [0.165, deck + 0.042, L.blockFront], pumpInlet: [0.2, 0.64, L.blockFront + 0.035], fanY: enx.fan.y});
   fluids.add(flx.root);
   const FLX = {fl: flx};
   anchor(fluids, 'fluids', 0.26, 0.45, -0.88);

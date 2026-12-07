@@ -338,8 +338,8 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
   {
     const dirZ = front ? -1 : 1; // which way the carrier mouth faces
     const hs = part('housing', root, [0, 0, -0.5 * dirZ], [-0.2, 0.05, 0]);
-    const banjo = add(hs, new THREE.SphereGeometry(0.17, 40, 24), CAST);
-    banjo.scale.set(0.6, 1, 1);
+    const banjo = add(hs, new THREE.SphereGeometry(0.16, 40, 24), CAST);
+    banjo.scale.set(1, 1, 0.6); // the pumpkin: round seen along the pinion (Ø 0.32), shallow front to back
     place(add(hs, ringZ(0.1, 0.166, 0.03), CAST), 0, 0, dirZ * 0.03); // the mouth, its face meeting the carrier flange
     const [xl, xr] = [tubes.left, tubes.right];
     place(add(hs, cylX(0.04, Math.abs(xl) - 0.1), CAST), (xl - 0.1) / 2, 0, 0);
@@ -348,23 +348,23 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
     const br = part('breather', root, [0, 0.3, 0], [0.17, 0.08, 0]);
     place(add(br, cylY(0.006, 0.018, 0.004), M.steelDark), front ? -0.17 : 0.17, 0.047, 0);
     place(add(br, cylY(0.0045, 0.012), M.gbBoot || M.rubber), front ? -0.17 : 0.17, 0.062, 0);
-    const fp = part('fillPlug', root, [0.0, 0.0, -0.35 * dirZ], [0.06, 0.0, -0.17 * dirZ]);
-    place(add(fp, hexZ(0.0135, 0.014), M.steelDark), 0.06, -0.01, -dirZ * 0.168);
-    place(add(fp, ringZ(0.011, 0.016, 0.002), M.gbGasket), 0.06, -0.01, -dirZ * 0.1605);
+    const fp = part('fillPlug', root, [0.0, 0.0, -0.35 * dirZ], [0.06, 0.0, -0.1 * dirZ]);
+    place(add(fp, hexZ(0.0135, 0.014), M.steelDark), 0.06, -0.01, -dirZ * 0.096); // on the bowl's back face
+    place(add(fp, ringZ(0.011, 0.016, 0.002), M.gbGasket), 0.06, -0.01, -dirZ * 0.0885);
     const dp = part('drainPlug', root, [0, -0.4, 0], [0.0, -0.17, 0]);
-    place(add(dp, cylY(0.0135, 0.014, 0.0135, 6), M.steelDark), 0, -0.172, 0);
-    place(add(dp, cylY(0.016, 0.002), M.gbGasket), 0, -0.1645, 0);
+    place(add(dp, cylY(0.0135, 0.014, 0.0135, 6), M.steelDark), 0, -0.167, 0);
+    place(add(dp, cylY(0.016, 0.002), M.gbGasket), 0, -0.1595, 0);
     // the oil: the banjo filled to the filler hole's bottom edge, a little lying in each tube; a body only the glass shows
     const oil = part('oil', root, [0, 0, 0], [0, -0.1, 0]);
     {
       const lvl = -0.012;
-      const rO = 0.162;
+      const rO = 0.152;
       const th0 = Math.acos(lvl / rO);
       const bowl = add(oil, new THREE.SphereGeometry(rO, 40, 20, 0, TAU, th0, Math.PI - th0), M.oil, false);
-      bowl.scale.set(0.6, 1, 1);
+      bowl.scale.set(1, 1, 0.6);
       const top = add(oil, new THREE.CircleGeometry(Math.sqrt(rO * rO - lvl * lvl), 40), M.oil, false);
       top.rotation.x = -Math.PI / 2;
-      top.scale.set(0.6, 1, 1);
+      top.scale.set(1, 1, 0.6);
       top.position.y = lvl;
       for (const x of [xl, xr]) place(add(oil, new THREE.BoxGeometry(Math.abs(x) - 0.1, 0.024, 0.04), M.oil, false), x < 0 ? (x - 0.1) / 2 : (x + 0.1) / 2, -0.024, 0);
       oil.traverse((m) => {

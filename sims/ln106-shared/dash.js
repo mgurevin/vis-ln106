@@ -381,7 +381,7 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
   const STOP_WIRE = [STOP0, [-0.46, 1.13, 0.9], [-0.62, 1.1, 0.86], [J.x, J.y, J.z]];
   const PK = new V3(-0.178, 0.955, 0.7); // the parking brake switch beside the handle's guide tube (handbrake.js)
   const PARK_WIRE = [[PK.x - 0.006, PK.y + 0.006, PK.z], [-0.2, 0.99, 0.72], [-0.3, 1.1, 0.72], [-0.45, 1.19, 0.72], [-0.6, 1.14, 0.76], [J.x, J.y, J.z]];
-  const VS = new V3(-0.365, 1.145, 1.09); // the vacuum warning switch on the booster's hose (pedals.js)
+  const VS = new V3(-0.365, 1.145, 1.14); // the vacuum warning switch on the booster's hose (pedals.js), ahead of the wiper's left pivot
   const VAC_WIRE = [[VS.x, VS.y + 0.018, VS.z], [-0.38, 1.16, 1.05], [-0.45, 1.13, 0.99], [-0.5, 1.11, 0.978]];
   {
     const fw = part('fuelSenderWire', root, [0.3, 0.3, 0], [XR, 0.7, 0.2]);

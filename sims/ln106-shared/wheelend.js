@@ -162,7 +162,7 @@ export const WHEEL_PARTS = {
  * that. Pointing mostly inboard (68° off the tie-rod arm's line), this branch keeps a lever for the fore-aft drag
  * link at both locks instead of running toward a dead centre on one of them.
  */
-export const KNUCKLE = {BX: -0.13, a: 0.075, b: 0.2, h: 0.085, ad: 0.075, bd: 0.05, hd: 0.14, drag: 0.065};
+export const KNUCKLE = {BX: -0.13, a: 0.075, b: 0.2, h: 0.045, ad: 0.075, bd: 0.05, hd: 0.14, drag: 0.065};
 
 export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
   const root = new THREE.Group();
@@ -307,17 +307,19 @@ export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
     // kingpin), a boss at its end with the taper eye for the tie-rod end's stud (the left arm's boss also carries
     // the drag link's ball on top). The angle sets the Ackermann split between the two wheels in a turn
     const {a: KA, b: KB, h: KH} = KNUCKLE;
-    const armLen = Math.hypot(KA, KB) + 0.03;
-    const arm = add(kn, new THREE.BoxGeometry(0.04, 0.04, armLen), M.iron);
-    arm.position.set(BX - KA / 2 + 0.005, 0.1, -KB / 2 + 0.01);
-    arm.rotation.y = Math.atan2(KA, KB);
+    const A0 = new THREE.Vector3(BX - 0.01, 0.1, -0.01); // from the crown
+    const B0 = new THREE.Vector3(BX - KA, KH + 0.01, -KB); // down and back to the boss
+    const d0 = B0.clone().sub(A0);
+    const arm = add(kn, new THREE.BoxGeometry(0.04, 0.04, d0.length() + 0.03), M.iron);
+    arm.position.copy(A0).lerp(B0, 0.5);
+    arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d0.clone().normalize());
     const boss = add(kn, new THREE.CylinderGeometry(0.024, 0.024, 0.052, 20), M.iron);
     boss.position.set(BX - KA, KH + 0.01, -KB);
     if (dragArm) {
       // the left arm's second branch: from the arm's root it rises inboard over the spring plate to the drag
       // link's boss (ad inboard, bd behind the kingpin, hd up); the drag link's stud comes down into this boss
       const {ad, bd, hd} = KNUCKLE;
-      const A = new THREE.Vector3(BX - 0.012, KH + 0.02, -0.012);
+      const A = new THREE.Vector3(BX - 0.012, 0.1, -0.012);
       const B = new THREE.Vector3(BX - ad, hd, -bd);
       const dir = B.clone().sub(A);
       const br = add(kn, new THREE.BoxGeometry(0.036, 0.03, dir.length() + 0.03), M.iron);

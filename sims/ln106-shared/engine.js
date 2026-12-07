@@ -269,7 +269,7 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
   const ZC = 1.706; // the timing covers
   const ZV = 1.76; // the V-belt's plane (fan and alternator)
   const WP = {x: 0, y: 0.78}; // the water pump's axis: the fan turns on it
-  const ALT = {x: 0.27, y: 0.52}; // the alternator's axis, right and low
+  const ALT = {x: 0.27, y: 0.575}; // the alternator's axis, right and low, just under the crank line: the front differential's housing is right below, the inlet housing just above
   const INJ = {x: -0.2, y: 0.8}; // the injection pump's axis, left
   const FAN_Z = 1.9;
   const valveZ = (i, k) => CZ[i] + (k ? -0.026 : 0.026); // k 0 intake (front), 1 exhaust (rear)
@@ -277,20 +277,21 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
 
   // ============================================================ the pan, strainer, drain, oil
   {
-    const op = part('oilPan', root, [0, -0.5, 0], [0.15, yPanB + 0.07, 1.32]);
-    box(op, 0.28, 0.14, 0.5, HOUSE.block, 0, yPanB + 0.07, 1.32); // the pan, z 1.07..1.57
+    const op = part('oilPan', root, [0, -0.5, 0], [0.15, yPanB + 0.07, 1.12]);
+    box(op, 0.28, 0.14, 0.1, HOUSE.block, 0, yPanB + 0.07, 1.12); // the deep sump at the rear, z 1.07..1.17 (4WD pan: the sump behind the front axle)
+    box(op, 0.22, 0.05, 0.4, HOUSE.block, -0.03, yPanB + 0.115, 1.37); // the shallow front section, z 1.17..1.57, floor y 0.49, relieved on the right over the front differential's carrier
     box(op, 0.3, 0.003, 0.52, M.enGasket, 0, yPanB + 0.1415, 1.32); // its gasket on the block's rail
     for (const z of [1.1, 1.2, 1.32, 1.44, 1.54]) for (const sx of [-1, 1]) place(hexY(op, 0.005, 0.006), sx * 0.148, yPanB + 0.137, z); // the flange bolts
-    const os = part('oilStrainer', root, [0, -0.3, 0], [0, yPanB + 0.05, 1.25]);
-    place(add(os, cylY(0.006, 0.1), M.steel), 0, yPanB + 0.075, 1.25); // the pick-up pipe up into the pump passage
-    place(add(os, cylY(0.034, 0.012), M.steel), 0, yPanB + 0.016, 1.25); // the strainer's bell
-    place(add(os, cylY(0.03, 0.002), M.kFrame), 0, yPanB + 0.009, 1.25); // the mesh
-    place(add(os, ringZ(0.0, 0.016, 0.002, 16), M.enGasket), 0, yPanB + 0.126, 1.25).rotation.x = Math.PI / 2; // the gasket at the block
+    const os = part('oilStrainer', root, [0, -0.3, 0], [0, yPanB + 0.05, 1.12]);
+    place(add(os, cylY(0.006, 0.1), M.steel), 0, yPanB + 0.075, 1.12); // the pick-up pipe up into the pump passage
+    place(add(os, cylY(0.034, 0.012), M.steel), 0, yPanB + 0.016, 1.12); // the strainer's bell, down in the sump
+    place(add(os, cylY(0.03, 0.002), M.kFrame), 0, yPanB + 0.009, 1.12); // the mesh
+    place(add(os, ringZ(0.0, 0.016, 0.002, 16), M.enGasket), 0, yPanB + 0.126, 1.12).rotation.x = Math.PI / 2; // the gasket at the block
     const dr = part('oilDrain', root, [0, -0.62, 0], [-0.07, yPanB - 0.03, 1.12]);
     place(hexY(dr, 0.0085, 0.012), -0.07, yPanB - 0.006, 1.12);
     place(add(dr, cylY(0.012, 0.002), M.brass), -0.07, yPanB - 0.001, 1.12);
-    const eo = part('engineOil', root, [0, -0.42, 0], [0, yPanB + 0.04, 1.32]);
-    box(eo, 0.27, 0.075, 0.49, M.oil, 0, yPanB + 0.042, 1.32, false);
+    const eo = part('engineOil', root, [0, -0.42, 0], [0, yPanB + 0.04, 1.12]);
+    box(eo, 0.27, 0.075, 0.09, M.oil, 0, yPanB + 0.042, 1.12, false); // the oil lies in the sump, below the shallow section's floor
     noPick(eo);
   }
 
@@ -425,14 +426,15 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     for (const dz of [-0.022, -0.007, 0.007, 0.022]) place(add(cpG, ringZ(0.074, 0.08, 0.004, 48), M.iron), 0, 0, dz); // the groove flanges: two V-grooves
     place(hexZ(cpG, 0.012, 0.012), 0, 0, 0.031); // the pulley bolt
     place(add(cpG, ringZ(0.012, 0.022, 0.003, 20), M.steel), 0, 0, 0.026); // its washer
-    const mt = part('mounts', root, [0, -0.45, 0], [0.3, 0.52, 1.3]);
+    const mt = part('mounts', root, [0, -0.45, 0], [0.3, 0.52, 1.2]);
     for (const sx of [-1, 1]) {
-      bar(mt, [sx * 0.15, CY + 0.03, 1.3], [sx * 0.27, CY - 0.03, 1.3], 0.016, M.iron, 8); // the bracket arm from the block's side
-      box(mt, 0.07, 0.006, 0.08, M.iron, sx * 0.27, CY - 0.047, 1.3); // its foot
-      place(add(mt, cylY(0.034, 0.045, 0.034, 24), M.rubber), sx * 0.27, CY - 0.0725, 1.3); // the insulator
-      box(mt, 0.09, 0.006, 0.1, M.frame, sx * 0.3, CY - 0.098, 1.3); // the frame pedestal's top
-      box(mt, L.railX - 0.035 - 0.26, 0.05, 0.08, M.frame, sx * ((L.railX - 0.035 + 0.26) / 2), CY - 0.126, 1.3); // the pedestal to the rail
-      place(hexY(mt, 0.007, 0.008), sx * 0.27, CY - 0.04, 1.3); // the through bolt's head
+      // at z 1.2, behind the front axle's housing (the right one would sit on the banjo at the axle line)
+      bar(mt, [sx * 0.15, CY + 0.03, 1.2], [sx * 0.27, CY - 0.03, 1.2], 0.016, M.iron, 8); // the bracket arm from the block's side
+      box(mt, 0.07, 0.006, 0.08, M.iron, sx * 0.27, CY - 0.047, 1.2); // its foot
+      place(add(mt, cylY(0.034, 0.045, 0.034, 24), M.rubber), sx * 0.27, CY - 0.0725, 1.2); // the insulator
+      box(mt, 0.09, 0.006, 0.1, M.frame, sx * 0.3, CY - 0.098, 1.2); // the frame pedestal's top
+      box(mt, L.railX - 0.035 - 0.26, 0.05, 0.08, M.frame, sx * ((L.railX - 0.035 + 0.26) / 2), CY - 0.126, 1.2); // the pedestal to the rail
+      place(hexY(mt, 0.007, 0.008), sx * 0.27, CY - 0.04, 1.2); // the through bolt's head
     }
   }
 
@@ -676,7 +678,6 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     place(add(em, cylY(0.026, 0.1, 0.03), M.iron), 0.225, 0.84, 1.25); // the collector down
     box(em, 0.09, 0.008, 0.07, M.iron, 0.225, 0.786, 1.25); // the flange to the exhaust pipe
     for (const [dx, dz] of [[-0.035, 0.02], [0.035, 0.02], [0, -0.028]]) place(add(em, cylY(0.004, 0.02), M.steel), 0.225 + dx, 0.775, 1.25 + dz); // the three studs
-    bar(em, [0.225, 0.78, 1.25], [0.28, 0.62, 1.1], 0.024, M.iron, 16); // the front exhaust pipe's first run (group 1702 not read)
     box(em, 0.003, 0.06, 0.5, M.enGasket, 0.1565, 0.9, 1.32); // the gasket
     box(em, 0.09, 0.003, 0.42, M.enShield, 0.21, 0.94, 1.32); // the heat insulator over the log
     box(em, 0.003, 0.04, 0.42, M.enShield, 0.255, 0.92, 1.32);
@@ -810,7 +811,7 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     place(add(vp, cylY(0.0065, 0.012, 0.0065, 12), M.gbPlastic), ALT.x, ALT.y + 0.062, 1.53); // the check valve in it
     vacPort = [ALT.x, ALT.y + 0.068, 1.53];
     tube(vp, [[ALT.x - 0.03, ALT.y + 0.02, 1.53], [0.2, 0.6, 1.53], [0.155, 0.64, 1.5]], 0.0045, M.kHose, 6); // the oil inlet hose from the block
-    tube(vp, [[ALT.x - 0.03, ALT.y - 0.02, 1.52], [0.2, 0.47, 1.5], [0.14, 0.45, 1.46]], 0.0045, M.kHose, 6); // the oil outlet hose to the pan
+    tube(vp, [[ALT.x - 0.03, ALT.y - 0.02, 1.52], [0.17, 0.54, 1.5], [0.08, 0.515, 1.46]], 0.0045, M.kHose, 6); // the oil outlet hose to the pan's shallow section
 
     // ---- the starter, left and low at the bell housing under the intake manifold, part by part (Denso 2.0 kW
     // reduction type, two axes side by side, STARTER above): the pinion on the clutch shaft meshes with the ring gear

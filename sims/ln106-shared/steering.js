@@ -161,19 +161,20 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
   const d = F.clone().sub(W).normalize(); // down the column, forward
   const along = (t) => W.clone().addScaledVector(d, t);
   const colLen = F.distanceTo(W);
-  const C = new V3(-0.555, 0.64, 1.72); // the gear housing's centre, outboard of the left rail
-  const I = new V3(-0.555, 0.7, 1.595); // the worm shaft's input, at the valve body's rear face
+  const C = new V3(-0.525, 0.64, 1.9); // the gear housing's centre, outboard of the left rail, ahead of the tyre's sweep at full lock
+  const I = new V3(-0.525, 0.7, 1.775); // the worm shaft's input, at the valve body's rear face
   // the knuckle arms (wheelend.js KNUCKLE): the tie-rod balls a inboard and b behind the kingpin axes, h above the
   // axle centre; the drag link's ball on the boss of the left arm's inboard branch (ad, bd, hd), over the spring plate
   const KPX = L.XF + KNUCKLE.BX; // the kingpin axes' x, each side
   const KPL = new V3(-KPX, L.TR, L.ZF);
   const KPR = new V3(KPX, L.TR, L.ZF);
-  const KL = new V3(-(KPX - KNUCKLE.a), L.TR + KNUCKLE.h, L.ZF - KNUCKLE.b); // the left knuckle arm's ball
-  const KR = new V3(KPX - KNUCKLE.a, L.TR + KNUCKLE.h, L.ZF - KNUCKLE.b);
+  // the tie-rod ends hang under the arms' bosses (studs up), so the rod runs behind the axle at the tube's height, under the springs and the pan
+  const KL = new V3(-(KPX - KNUCKLE.a), L.TR + KNUCKLE.h - 0.04, L.ZF - KNUCKLE.b); // the left knuckle arm's ball
+  const KR = new V3(KPX - KNUCKLE.a, L.TR + KNUCKLE.h - 0.04, L.ZF - KNUCKLE.b);
   const DL = new V3(-(KPX - KNUCKLE.ad), L.TR + KNUCKLE.hd + KNUCKLE.drag, L.ZF - KNUCKLE.bd); // the drag link's socket, on the boss of the left arm's inboard branch
   const SY = C.y - 0.035; // the sector shaft's axis: across the housing, low, under the worm
-  const S = new V3(C.x - 0.073, SY, C.z); // the pitman arm's hub on the sector shaft's outboard end
-  const P = new V3(DL.x, 0.5, 1.76); // the pitman arm's ball: the arm hangs down and cranks inboard so the drag link runs straight back over the spring
+  const S = new V3(C.x - 0.035, SY, C.z); // the pitman arm's hub on the sector shaft's outboard end, inboard of the tyre
+  const P = new V3(DL.x, 0.5, C.z + 0.04); // the pitman arm's ball: the arm hangs down and cranks inboard so the drag link runs straight back over the spring
   const LD = P.distanceTo(DL); // the drag link's length, ball to ball
   const LT = KL.distanceTo(KR); // the tie rod's
 
@@ -281,7 +282,7 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     bar(ssv.inner, [C.x + 0.04, SY, C.z], [S.x - 0.004, SY, C.z], 0.016, M.steel, 20); // across the housing, out to the arm
     place(add(ssv.inner, cylZ(0.03, 0.03, 0.03, 20), M.steel), C.x, SY + 0.012, C.z).rotation.y = Math.PI / 2; // the sector's teeth, up into the nut's rack
     place(add(ssP, ringZ(0.0, 0.045, 0.008, 32), M.aluDark), C.x + 0.058, SY, C.z).rotation.y = Math.PI / 2; // the side cover on the inner face
-    place(add(ssP, cylY(0.006, 0.012, 0.006, 6), M.steelDark), C.x + 0.064, SY, C.z).rotation.z = Math.PI / 2; // the adjusting screw
+    place(add(ssP, cylY(0.006, 0.012, 0.006, 6), M.steelDark), C.x + 0.061, SY, C.z).rotation.z = Math.PI / 2; // the adjusting screw
     const gk = part('gearBracket', root, [0, 0.35, 0.1], [C.x + 0.07, C.y + 0.02, C.z]);
     place(add(gk, new THREE.BoxGeometry(0.012, 0.14, 0.19), M.kFrame), -L.railX - 0.041, C.y, C.z);
     place(add(gk, new THREE.BoxGeometry(0.04, 0.03, 0.15), M.kFrame), -L.railX - 0.065, C.y + 0.045, C.z); // the ear to the housing
@@ -317,14 +318,14 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     bar(tr, [KL.x + 0.11, KL.y, KL.z], [KR.x - 0.11, KR.y, KR.z], 0.013, M.steelDark, 16);
     const te = part('tieRodEnds', trv.inner, [0, -0.3, -0.5], [KR.x - 0.08, KR.y - 0.03, KR.z]);
     for (const [K, s] of [[KL, 1], [KR, -1]]) {
-      socket(te, K.toArray(), 0.024, [K.x, K.y - 0.06, K.z]); // the stud down through the arm's eye
+      socket(te, K.toArray(), 0.024, [K.x, K.y + 0.06, K.z]); // the stud up through the arm's eye
       bar(te, [K.x + s * 0.03, K.y, K.z], [K.x + s * 0.13, K.y, K.z], 0.009, M.steel, 12); // the threaded shank into the rod
       place(add(te, ringZ(0.013, 0.02, 0.02, 20), M.steelDark), K.x + s * 0.12, K.y, K.z).rotation.y = Math.PI / 2; // the clamp
       place(add(te, cylZ(0.004, 0.03, 0.004, 6), M.steelDark), K.x + s * 0.12, K.y + 0.02, K.z); // its bolt
       hexY(te, 0.01, 0.01).position.set(K.x, K.y - 0.068, K.z); // the castle nut under the arm
     }
     const dm = part('damper', root, [0, -0.3, -0.6], [-0.25, KL.y - 0.05, KL.z - 0.04]);
-    const A = [-0.08, 0.4, L.ZF - 0.23];
+    const A = [-0.08, 0.36, L.ZF - 0.23];
     const B = [-0.3, 0.41, L.ZF - 0.225];
     const E = [-0.4, 0.413, L.ZF - 0.222];
     bar(dm, A, B, 0.02, M.iron, 20); // the body, on the axle housing

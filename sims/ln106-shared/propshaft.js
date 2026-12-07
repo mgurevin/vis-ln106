@@ -309,7 +309,7 @@ export function buildPropshafts({M, gearGeo, add, rear, front}) {
     flangeBolts(bolts2, 0, -1);
     const bw = part('balanceWeights', sf.spin, [0, 0.14, 0], [0.0, 0.035, 0.555]);
     weight(bw, 0.555, 1.1, 0.032);
-    // the dust cover over the slip joint, hung from a stay on the frame (the frame is above and to the left)
+    // the dust cover over the slip joint, hung from a stay on the frame (the right rail is above and outboard)
     const gd = part('fGuard', sf.g, [0, 0.3, 0], [-0.02, 0.07, 0.115]);
     const shell = add(gd, new THREE.CylinderGeometry(0.056, 0.056, 0.2, 24, 1, true, Math.PI * 0.75, Math.PI * 1.1), M.steelDark);
     shell.material = M.steelDark.clone();
@@ -317,8 +317,8 @@ export function buildPropshafts({M, gearGeo, add, rear, front}) {
     M.psGuard ||= shell.material;
     shell.rotation.x = Math.PI / 2;
     shell.position.set(0, 0, 0.125);
-    place(add(gd, new THREE.BoxGeometry(0.03, 0.09, 0.004), M.steelDark), -0.04, 0.095, 0.055); // the stay up to the frame
-    place(add(gd, new THREE.BoxGeometry(0.06, 0.004, 0.08), M.steelDark), -0.05, 0.14, 0.055);
+    place(add(gd, new THREE.BoxGeometry(0.15, 0.004, 0.03), M.steelDark), 0.105, 0.06, 0.055); // the stay out over the shaft toward the right rail's inner face
+    place(add(gd, new THREE.BoxGeometry(0.004, 0.07, 0.08), M.steelDark), 0.182, 0.045, 0.055); // its pad, a rubber's width off the rail
   }
 
   // ------------------------------------------------------------ keys on every mesh, base positions

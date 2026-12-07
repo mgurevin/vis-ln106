@@ -239,7 +239,7 @@ export function buildClutch({M, HOUSE, gearGeo, add, zFace, zRear, rFront = 0.21
     const hs = part('housing', root, [0, 0.5, 0], [0.19, 0.12, zF - 0.1]);
     const wall = 0.008;
     place(
-      add(hs, latheZ([[0.235, 0], [rFront, 0], [rRear, -(zF - zRear) + 0.015], [0.16, -(zF - zRear) + 0.015], [0.16, -(zF - zRear)], [0.062, -(zF - zRear)], [0.062, -(zF - zRear) + 0.015], [rRear - wall, -(zF - zRear) + 0.015], [rFront - wall, -0.012], [0.235, -0.012], [0.235, 0]], 56), HOUSE.bell),
+      add(hs, latheZ([[0.235, 0], [rFront, 0], [rRear, -(zF - zRear) + 0.015], [0.16, -(zF - zRear) + 0.015], [0.16, -(zF - zRear)], [0.092, -(zF - zRear)], [0.092, -(zF - zRear) + 0.015], [rRear - wall, -(zF - zRear) + 0.015], [rFront - wall, -0.012], [0.235, -0.012], [0.235, 0]], 56), HOUSE.bell),
       0,
       0,
       zF,
