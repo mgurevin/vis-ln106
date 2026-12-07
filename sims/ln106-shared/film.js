@@ -486,6 +486,23 @@ const WHEEL_LABELS = {
   rear: ['tyre', 'drum', 'shoes', 'cylinder', 'axleShaft', 'bearing', 'backing', 'flange'],
 };
 const MOD_NAMES = Object.fromEntries(Object.values(MODS).flatMap((m) => m.list.map(([k, tr, en]) => [`${m.pre}${k}`, {tr, en}])));
+/** a callout carries the bare name: what follows the first "(", ":" or ";" (numbers, places, terminals) stays on the
+ * list row and the card, and a name longer than a label column is cut at a word with an ellipsis */
+export const shortName = (s) => {
+  // parenthesised asides go first ("Pano (cowl) tesisatı" → "Pano tesisatı"), then the clause after ":" or ";" unless
+  // the head alone says too little ("C yuvası: yakıt ısıtıcı rölesi"), then a list's first item
+  let t = (s || '').replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+  const m = t.match(/^([^:;]*?)\s*([:;])\s*(.*)$/s);
+  if (m) t = m[1].length < 10 && m[2] === ':' && !/\d/.test(m[1]) ? `${m[1]}: ${m[3].split(/[,;:]/)[0]}` : m[1];
+  const c = t.indexOf(', ');
+  if (c >= 8) t = t.slice(0, c);
+  t = t.replace(/[,\s]+$/, '').trim() || s || '';
+  if (t.length > 30) {
+    const cut = t.lastIndexOf(' ', 28);
+    t = `${(cut > 12 ? t.slice(0, cut) : t.slice(0, 28)).replace(/\s+(ve|ile|and|of|to|the|&)$/i, '').replace(/[,:\s]+$/, '')}…`;
+  }
+  return t;
+};
 export function makeLabels(st) {
   const ALL_NAMES = {...PARTS, ...EXTRA_NAMES, ...MOD_NAMES};
   return (view, o, ctx = {}) => {
@@ -520,7 +537,7 @@ export function makeLabels(st) {
       let y = 128;
       for (const c of col) {
         y = Math.max(y, Math.min(520, c.at[1] - 10));
-        out.push({name: ps(names[c.k]).p, sub: '', at: c.at, label: [x, y], w, o});
+        out.push({name: shortName(ps(names[c.k]).p), sub: '', at: c.at, label: [x, y], w, o});
         y += 36;
       }
     };
