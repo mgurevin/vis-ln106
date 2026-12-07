@@ -19,7 +19,7 @@ const Z = new V3(0, 0, 1);
 
 // key, Turkish name, English name; the air in, then the gas out
 export const EXHAUST_PARTS = [
-  ['airInlet', 'Soğuk hava kanalı: sol far arkasından hortum ve boruyla filtre kutusuna', 'Cool-air duct: behind the left headlight by hose and pipe to the cleaner case'],
+  ['airInlet', 'Soğuk hava kanalı: filtre ağzından iç çamurluk deliğiyle çamurluk içine, sol far arkasına', "Cool-air duct: from the cleaner's snout through the inner guard into the fender, to behind the left headlight"],
   ['airCleaner', 'Hava filtresi kutusu (yuvarlak, üstten açılır), kapağı, kelebek somunu ve braketi', 'Air cleaner case (round, top-loading), cap, wing nut & bracket'],
   ['airElement', 'Hava filtresi elemanı (kağıt)', 'Air cleaner element (paper)'],
   ['airHose', 'Hava hortumu No.1, ara boru ve hortum No.2: filtre kapağından emme dirseğine, kelepçeleri', 'Air hose No.1, pipe & hose No.2: cleaner cap to the intake elbow, clamps'],
@@ -42,6 +42,7 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
   M.kHose ||= new THREE.MeshStandardMaterial({color: '#2a2b2e', roughness: 0.9, metalness: 0});
   M.kFrame ||= new THREE.MeshStandardMaterial({color: '#6e7883', roughness: 0.8, metalness: 0.1});
   M.gbPlastic ||= new THREE.MeshStandardMaterial({color: '#202125', roughness: 0.42, metalness: 0.05});
+  M.kPanel ||= new THREE.MeshStandardMaterial({color: '#6e7883', roughness: 0.8, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide}); // a section of the inner guard, translucent
   M.exPipe ||= new THREE.MeshStandardMaterial({color: '#6b6560', roughness: 0.75, metalness: 0.45});
   M.exFlex ||= new THREE.MeshStandardMaterial({color: '#8f8a84', roughness: 0.5, metalness: 0.7});
   M.exMuffler ||= new THREE.MeshStandardMaterial({color: '#8a857f', roughness: 0.65, metalness: 0.5});
@@ -103,17 +104,23 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
   const AH = 0.17;
   const LID = AC.y + AH / 2 + 0.014; // the cap's top face
   const OUT = [AC.x + AR + 0.07, AC.y + 0.02, AC.z + 0.04]; // the outlet stub's mouth: on the lower case's side toward the engine (EPC 171019-A: the cap is a plain lid)
-  const IN = [-0.6, 0.87, AC.z + AR + 0.01]; // the inlet on the case's front face, low
+  const XP = -0.766; // the left inner guard (the apron wall) the cleaner hangs on; the inlet duct passes through it into the fender cavity (the Safari SS106HF snorkel guide: the hole 70 mm below the inner wall's top edge)
+  const IN = [-0.752, 0.9, 1.32]; // the inlet snout's mouth: off the case's outboard side, pointing at the inner guard
   {
-    const ai = part('airInlet', root, [-0.3, -0.2, 0.3], [-0.63, 0.76, 1.7]);
-    tube(ai, [[IN[0], IN[1], IN[2] - 0.02], IN, [-0.62, 0.8, 1.47], [-0.63, 0.75, 1.55]], 0.024, M.kHose); // inlet hose No.3 over the case's stub
-    tube(ai, [[-0.63, 0.75, 1.55], [-0.63, 0.74, 1.9]], 0.022, M.gbPlastic); // the inlet pipe along the fender
-    tube(ai, [[-0.63, 0.74, 1.9], [-0.63, 0.715, 1.97], [-0.63, 0.66, 1.99]], 0.024, M.kHose); // the cool-air hose down to the duct
-    place(add(ai, cylY(0.04, 0.03, 0.026, 20), M.gbPlastic), -0.63, 0.645, 1.99); // the duct's connector, turned down behind the headlight
-    box(ai, 0.09, 0.012, 0.06, M.gbPlastic, -0.63, 0.628, 2.0); // the duct's mouth in the apron
-    ringAt(ai, [-0.63, 0.749, 1.56], [0, -0.02, 1], 0.024, 0.008);
-    ringAt(ai, [-0.63, 0.741, 1.89], [0, -0.02, 1], 0.024, 0.008);
-    box(ai, 0.02, 0.03, 0.006, M.kFrame, -0.655, 0.755, 1.7); // the clip to the inner fender
+    const ai = part('airInlet', root, [-0.3, -0.2, 0.3], [-0.8, 0.86, 1.6]);
+    const H3 = [[IN[0] + 0.024, IN[1], IN[2]], IN, [-0.78, 0.9, 1.328], [-0.8, 0.897, 1.352], [-0.804, 0.892, 1.39], [-0.804, 0.89, 1.41]]; // hose No.3: over the snout, through the inner guard, turning forward in the fender cavity
+    tube(ai, H3, 0.024, M.kHose);
+    tube(ai, [[-0.804, 0.89, 1.39], [-0.804, 0.84, 1.86]], 0.022, M.gbPlastic); // the inlet pipe forward over the wheel well, inside the fender (the hoses slide over its ends)
+    tube(ai, [[-0.804, 0.842, 1.84], [-0.804, 0.835, 1.9], [-0.802, 0.8, 1.945], [-0.8, 0.745, 1.96]], 0.024, M.kHose); // the cool-air hose down to the duct behind the headlight
+    place(add(ai, cylY(0.03, 0.03, 0.025, 20), M.gbPlastic), -0.798, 0.73, 1.96); // the duct's connector, turned down (its exact place is a guess)
+    box(ai, 0.05, 0.012, 0.08, M.gbPlastic, -0.798, 0.712, 1.965); // the duct's mouth over the wheel well, behind the left headlight
+    ringAt(ai, [-0.738, 0.9, 1.32], [1, 0, 0], 0.025, 0.008); // the three clamps: hose No.3 on the snout, the hoses on the pipe's ends
+    ringAt(ai, [-0.804, 0.89, 1.405], [0, -0.1, 1], 0.025, 0.008);
+    ringAt(ai, [-0.804, 0.841, 1.848], [0, -0.1, 1], 0.025, 0.008);
+    box(ai, 0.002, 0.15, 0.32, M.kPanel, XP, 0.895, 1.33, false); // the inner guard around the hole, as a translucent section
+    ringAt(ai, [XP, 0.9, 1.326], [1, 0, 0.12], 0.0245, 0.014, 0.008, M.rubber); // the rubber grommet in the hole
+    box(ai, 0.016, 0.03, 0.02, M.kFrame, XP - 0.008, 0.878, 1.5); // the pipe's clips to the inner guard's outer face
+    box(ai, 0.016, 0.03, 0.02, M.kFrame, XP - 0.008, 0.86, 1.7);
     const ac = part('airCleaner', root, [-0.35, 0.25, 0], [AC.x, AC.y, AC.z]);
     place(add(ac, cylY(AR, AH, AR, 48), HOUSE.airCleaner), AC.x, AC.y, AC.z); // the case
     place(add(ac, cylY(AR + 0.004, 0.012, AR + 0.004, 48), M.steelDark), AC.x, AC.y + AH / 2 + 0.004, AC.z); // the cap's rim
@@ -122,7 +129,7 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
     box(ac, 0.03, 0.006, 0.01, M.steelDark, AC.x, LID + 0.02, AC.z); // the wing nut
     for (const a of [0.3, 2.4, 4.5]) box(ac, 0.016, 0.03, 0.008, M.steelDark, AC.x + (AR + 0.004) * Math.sin(a), AC.y + AH / 2 - 0.01, AC.z + (AR + 0.004) * Math.cos(a)); // the spring clips
     bar(ac, [AC.x + AR - 0.02, AC.y + 0.01, AC.z + 0.02], OUT, 0.03, HOUSE.airCleaner, 24); // the outlet stub off the case's side, toward the engine (hose No.1 slides over it)
-    bar(ac, [AC.x, AC.y - 0.06, AC.z + AR - 0.03], IN, 0.021, HOUSE.airCleaner, 20); // the inlet stub on the case (hose No.3 slides over it)
+    bar(ac, [AC.x - 0.04, IN[1], IN[2]], IN, 0.021, HOUSE.airCleaner, 20); // the inlet snout off the case's outboard side, toward the inner guard (hose No.3 slides over it)
     box(ac, 0.06, 0.04, 0.2, M.kFrame, AC.x - 0.1, AC.y - 0.06, AC.z); // the bracket to the inner fender
     bar(ac, [AC.x - 0.1, AC.y - 0.04, AC.z - 0.08], [AC.x - 0.1, AC.y - 0.04, AC.z + 0.08], 0.006, M.kFrame, 8);
     const ae = part('airElement', root, [-0.35, 0.55, 0], [AC.x, AC.y, AC.z]);
@@ -229,7 +236,7 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
 
   // ============================================================ the flow traces: air in, gas out
   const flows = flowSet(root, M, aoSkip);
-  flows.add('air', [[-0.63, 0.63, 1.99], [-0.63, 0.715, 1.97], [-0.63, 0.74, 1.9], [-0.63, 0.75, 1.55], [-0.62, 0.8, 1.42], IN, [AC.x, AC.y - 0.03, AC.z + 0.06], [AC.x - 0.1, AC.y - 0.02, AC.z], [AC.x, AC.y + 0.03, AC.z], [AC.x + 0.04, AC.y + 0.075, AC.z + 0.04], OUT, [-0.455, 1.05, 1.345], [-0.4, 1.06, 1.415], elbow, elbowIn, [elbowIn[0], elbowIn[1] - 0.045, elbowIn[2] - 0.05], [elbowIn[0], elbowIn[1] - 0.045, 1.14]], {n: 32, r: 0.007, speed: 0.22});
+  flows.add('air', [[-0.798, 0.7, 1.965], [-0.8, 0.745, 1.96], [-0.804, 0.8, 1.945], [-0.804, 0.84, 1.86], [-0.804, 0.89, 1.41], [-0.79, 0.9, 1.335], IN, [AC.x - 0.1, 0.9, 1.32], [AC.x, AC.y - 0.03, AC.z + 0.06], [AC.x - 0.1, AC.y - 0.02, AC.z], [AC.x, AC.y + 0.03, AC.z], [AC.x + 0.04, AC.y + 0.075, AC.z + 0.04], OUT, [-0.455, 1.05, 1.345], [-0.4, 1.06, 1.415], elbow, elbowIn, [elbowIn[0], elbowIn[1] - 0.045, elbowIn[2] - 0.05], [elbowIn[0], elbowIn[1] - 0.045, 1.14]], {n: 32, r: 0.007, speed: 0.22});
   flows.add('gas', [manifold.front, manifold.rear, manifold.down, ...FP.slice(1), ...XO.slice(1), [XL, MY, (MZ0 + MZ1) / 2], ...TP, [XT - 0.06, MY - 0.02, ZT - 0.12], [XT - 0.12, MY - 0.04, ZT - 0.24]], {n: 110, r: 0.008, speed: 0.11, gas: true});
 
   const tmp = new V3();
