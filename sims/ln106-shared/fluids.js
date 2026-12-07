@@ -114,12 +114,14 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
   const flows = flowSet(root, M, aoSkip);
 
   // ============================================================ the fuel tank and what sits on it
-  const TX0 = -0.44;
-  const TX1 = -0.08;
-  const TY0 = 0.3;
+  const TX0 = -0.365; // inboard of the rail, the leaf spring and its hanger (|x| 0.378..0.45)
+  const TX1 = -0.12; // clear of the centre bearing bracket and the propshaft
+  const TY0 = 0.27;
   const TY1 = 0.51;
-  const TZ0 = -1.06;
+  const TZ0 = -1.06; // the raised middle hangs between the crossmembers at z −1.1 and −0.66
   const TZ1 = -0.7;
+  const LZ0 = TZ0 - 0.19; // the low pressing runs on under both members: z −1.25..−0.55, ≈45 L (the real 65 L tank is 600 × 450 × 260)
+  const LZ1 = TZ1 + 0.15;
   const TC = new V3((TX0 + TX1) / 2, (TY0 + TY1) / 2, (TZ0 + TZ1) / 2);
   const yStep = L.railY - 0.035; // the raised middle between the rails, up to the crossmembers' underside
   const LVL = 0.465; // the diesel's level
@@ -127,12 +129,13 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
   const SF = new V3(-0.2, yStep, -0.78); // the suction/return flange on the step
   {
     const tk = part('tank', tankSide, [-0.35, -0.3, 0], [TC.x, TC.y, TC.z]);
-    box(tk, TX1 - TX0, TY1 - TY0, TZ1 - TZ0, HOUSE.tank, TC.x, TC.y, TC.z);
-    box(tk, TX1 - (TX0 + 0.06), yStep - TY1, TZ1 - TZ0, HOUSE.tank, (TX0 + 0.06 + TX1) / 2, (TY1 + yStep) / 2, TC.z);
+    box(tk, TX1 - TX0, TY1 - TY0, LZ1 - LZ0, HOUSE.tank, TC.x, TC.y, (LZ0 + LZ1) / 2); // the two pressings
+    box(tk, TX1 - (TX0 + 0.06), yStep - TY1, TZ1 - TZ0, HOUSE.tank, (TX0 + 0.06 + TX1) / 2, (TY1 + yStep) / 2, TC.z); // the raised middle between the crossmembers
+    box(tk, TX1 - TX0 + 0.024, 0.003, LZ1 - LZ0 + 0.024, M.steelDark, TC.x, (TY0 + TY1) / 2, (LZ0 + LZ1) / 2); // the seam flange the two halves are welded on, round the middle
     place(add(tk, cylY(0.02, 0.05, 0.02, 20), HOUSE.tank), FN.x - 0.02, FN.y, FN.z).rotation.z = Math.PI / 2; // the filler neck, outboard
     place(add(tk, cylY(0.012, 0.01, 0.012, 6), M.steelDark), TC.x, TY0 - 0.004, TC.z + 0.1); // the drain plug
     const fb = part('fuel', tankSide, [0, 0.3, 0], [TC.x, LVL - 0.05, TC.z]);
-    box(fb, TX1 - TX0 - 0.02, LVL - TY0 - 0.01, TZ1 - TZ0 - 0.02, M.diesel, TC.x, (TY0 + 0.01 + LVL) / 2, TC.z, false);
+    box(fb, TX1 - TX0 - 0.02, LVL - TY0 - 0.01, LZ1 - LZ0 - 0.02, M.diesel, TC.x, (TY0 + 0.01 + LVL) / 2, (LZ0 + LZ1) / 2, false);
     noPick(fb);
     // the double-cab tank hangs by the flange round its top on five bolts to the rail's and the crossmembers' brackets (EPC 7751: no bands)
     const bd = part('tankBands', tankSide, [-0.35, -0.5, 0], [TC.x, TY1 + 0.02, TZ1 - 0.09]);
@@ -148,7 +151,7 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
     place(add(bd, cylY(0.005, 0.012, 0.005, 6), M.steelDark), TX0 - 0.012, TY1 - 0.006, TC.z); // the fifth bolt
     box(bd, 0.03, 0.03, TZ1 - TZ0 - 0.01, M.kFrame, TX1 + 0.012, yStep - 0.012, TC.z); // the hanger bar between the two crossmembers, under their flanges
     const pr = part('tankProtector', tankSide, [-0.35, -0.65, 0], [TC.x, TY0 - 0.04, TC.z]);
-    box(pr, TX1 - TX0 + 0.05, 0.004, TZ1 - TZ0 + 0.05, M.kFrame, TC.x, TY0 - 0.009, TC.z);
+    box(pr, TX1 - TX0 + 0.05, 0.004, LZ1 - LZ0 + 0.05, M.kFrame, TC.x, TY0 - 0.009, (LZ0 + LZ1) / 2);
     // the filler: a hose off the neck, then the pipe up and out to the lid in the bed side behind the rear door
     const fh = part('fillerHose', tankSide, [-0.5, 0.1, 0], [FN.x - 0.06, FN.y + 0.1, FN.z]);
     const HP = [[FN.x - 0.045, FN.y, FN.z], [FN.x - 0.1, FN.y + 0.03, FN.z], [FN.x - 0.14, FN.y + 0.13, FN.z]]; // out under the rail, then up outside it
@@ -163,7 +166,7 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
     box(fp, 0.004, 0.02, 0.04, M.kFrame, -0.843, 1.0, FN.z + 0.07); // the hinge
     const br = part('breather', tankSide, [0, 0.4, 0], [-0.45, 0.68, TZ0 + 0.02]);
     place(add(br, cylZ(0.012, 0.03, 0.012, 16), M.gbPlastic), -0.3, yStep + 0.015, TZ0 + 0.02); // the check valve on the tank top
-    tube(br, [[-0.3, yStep + 0.015, TZ0 + 0.005], [-0.3, yStep + 0.03, TZ0 - 0.02], [-0.45, 0.68, TZ0 - 0.01], [-0.62, 0.84, FN.z - 0.01], [-0.72, 0.905, FN.z + 0.01]], 0.005, M.kHose, 6);
+    tube(br, [[-0.3, yStep + 0.015, TZ0 + 0.005], [-0.3, yStep + 0.03, TZ0 + 0.04], [-0.37, 0.69, TZ0 + 0.04], [-0.47, 0.7, TZ0 + 0.04], [-0.62, 0.84, FN.z - 0.01], [-0.72, 0.905, FN.z + 0.01]], 0.005, M.kHose, 6); // ahead of the crossmember at z −1.1, over the rail
     tube(br, [[-0.3, yStep + 0.015, TZ0 + 0.035], [-0.26, yStep + 0.006, TZ0 + 0.06]], 0.005, M.kHose, 6); // the short hose into the tank
     const st = part('suctionTube', tankSide, [0, 0.45, 0], [SF.x, SF.y + 0.03, SF.z]);
     place(add(st, cylY(0.04, 0.004, 0.04, 32), M.steel), SF.x, SF.y + 0.002, SF.z); // the flange
@@ -171,9 +174,9 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
     for (const dx of [-0.012, 0.028]) place(add(st, cylY(0.005, 0.03, 0.005, 12), M.steel), SF.x + dx, SF.y + 0.017, SF.z); // suction and return stubs
     bar(st, [SF.x - 0.012, SF.y, SF.z], [SF.x - 0.012, TY0 + 0.025, SF.z - 0.03], 0.004, M.steel, 8); // the tube down into the tank
     place(add(st, cylY(0.012, 0.025, 0.012, 16), M.brass), SF.x - 0.012, TY0 + 0.015, SF.z - 0.03); // the in-tank filter
-    const fs = part('fuelSender', tankSide, [0.2, 0.45, 0], [-0.14, yStep + 0.03, -0.96]);
-    place(add(fs, cylY(0.03, 0.004, 0.03, 24), M.steel), -0.14, yStep + 0.002, -0.96);
-    bar(fs, [-0.14, yStep - 0.005, -0.96], [-0.14, LVL + 0.01, -0.9], 0.003, M.steel, 8); // the float arm
+    const fs = part('fuelSender', tankSide, [0.2, 0.45, 0], [-0.2, yStep + 0.03, -0.96]);
+    place(add(fs, cylY(0.03, 0.004, 0.03, 24), M.steel), -0.17, yStep + 0.002, -0.96); // clear of the top band
+    bar(fs, [-0.17, yStep - 0.005, -0.96], [-0.17, LVL + 0.01, -0.9], 0.003, M.steel, 8); // the float arm
     place(add(fs, cylY(0.012, 0.03, 0.012, 16), M.gbPlastic), -0.14, LVL + 0.005, -0.9).rotation.x = Math.PI / 2; // the float, on the level
   }
 
@@ -197,7 +200,7 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
     const rt = part('returnTube', root, [0.3, -0.4, 0], [xr, 0.53, -0.3]);
     const H2 = [pump.ret, [-0.3, 0.86, 1.25], [-0.33, 0.84, 1.1], [-0.33, 0.83, 1.0], [-0.3, 0.83, ZW + 0.025]]; // down the pump's left to the firewall
     tube(rt, H2, 0.0065, M.kHose, 6);
-    const T2 = [[-0.3, 0.83, ZW + 0.025], [0.0, 0.83, ZW + 0.025], [0.42, 0.83, ZW + 0.025], [0.42, 0.72, ZW - 0.005], [0.39, 0.6, 0.87], [xr, 0.53, 0.86], [xr, 0.53, 0.3], [xr, 0.53, -0.3], [xr, 0.53, -0.7]]; // across the firewall under the main tube, down the corner, along the rail
+    const T2 = [[-0.3, 0.83, ZW + 0.025], [0.0, 0.83, ZW + 0.025], [0.42, 0.83, ZW + 0.025], [0.42, 0.72, ZW - 0.005], [0.4, 0.69, 0.92], [0.378, 0.62, 0.88], [xr, 0.53, 0.86], [xr, 0.53, 0.3], [xr, 0.53, -0.3], [xr, 0.53, -0.7]]; // across the firewall under the main tube, down the corner, along the rail
     tube(rt, T2, 0.004, M.steel, 6);
     const H3 = [[xr, 0.53, -0.7], [0.3, 0.56, -0.75], [RET[0], RET[1] + 0.01, RET[2] - 0.02], RET];
     tube(rt, H3, 0.0065, M.kHose, 6);
@@ -220,7 +223,7 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
     place(add(fd, cylY(0.012, 0.02, 0.012, 16), M.gbPlastic), FH.x - 0.018, FH.y - 0.167, FH.z); // the water level switch
     tube(fd, [[FH.x - 0.018, FH.y - 0.177, FH.z], [FH.x - 0.03, FH.y - 0.19, FH.z - 0.03], [FH.x - 0.03, FH.y - 0.17, FH.z - 0.06]], 0.002, M.kHose, 6); // its wire
     const fhs = part('filterHose', root, [-0.3, 0.45, 0.1], [-0.45, 0.98, 1.15]);
-    const HF = [[FH.x + 0.055, FH.y, FH.z], [-0.57, 1.01, 1.04], [-0.48, 0.95, 1.1], [-0.37, 0.89, 1.2], [-0.29, 0.85, 1.28], pump.inlet]; // ahead of the clutch master cylinder, under the booster's front, outside the air cleaner's drum, to the pump's inlet banjo
+    const HF = [[FH.x + 0.055, FH.y, FH.z], [-0.57, 1.0, 1.0], [-0.575, 0.93, 1.01], [-0.56, 0.885, 1.03], [-0.46, 0.87, 1.09], [-0.37, 0.86, 1.2], [-0.31, 0.82, 1.25], [-0.29, 0.815, 1.28], pump.inlet]; // down past the clutch master cylinder, under the booster, under the return tube to the pump's inlet banjo
     tube(fhs, HF, 0.0065, M.kHose, 6);
     clamp(fhs, [FH.x + 0.06, FH.y, FH.z], [1, 0, 0], 0.0065);
     clamp(fhs, [...pump.inlet], [1, -0.3, 0.3], 0.0065);
@@ -232,16 +235,17 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
 
   // ============================================================ the radiator, hoses, water outlet, reserve tank, shroud
   const RZ = 2.06; // the radiator's plane, ahead of the front crossmember
-  const RW = 0.6;
-  const RY0 = 0.46;
-  const RY1 = 0.96;
+  const RW = 0.53; // the core: 528 × 475 × 48 (Motorkool TIH-34004 for the LN106 2.8 D)
+  const RY0 = 0.535;
+  const RY1 = 1.01;
   const RC = new V3(0, (RY0 + RY1) / 2, RZ);
-  const neck = new V3(-0.2, RY1 + 0.075, RZ); // the filler neck's top
-  const RT = new V3(-0.45, 0.8, 1.98); // the reserve tank's centre
+  const neck = new V3(-0.2, RY1 + 0.087, RZ); // the filler neck's top, the neck standing on the top tank
+  const RT = new V3(-0.45, 0.835, 1.98); // the reserve tank's centre, its bottom just above the steering gear's bracket on the rail
   const fanY = fanYIn ?? L.crankY + 0.08; // the fan's axis (the water pump's)
   {
     const rd = part('radiator', root, [0, 0, 0.5], [RC.x + 0.2, RC.y, RC.z]);
-    box(rd, RW, RY1 - RY0, 0.04, HOUSE.radiator, RC.x, RC.y, RZ); // the core
+    box(rd, RW, RY1 - RY0, 0.048, HOUSE.radiator, RC.x, RC.y, RZ); // the core
+    for (const sx of [-1, 1]) box(rd, 0.05, RY0 - 0.088 - 0.37, 0.03, M.kFrame, sx * 0.25, (RY0 - 0.088 + 0.37) / 2, RZ); // the support legs from the cushions down to the No.1 crossmember
     box(rd, RW + 0.02, 0.06, 0.06, HOUSE.radiator, RC.x, RY1 + 0.03, RZ); // the upper tank
     box(rd, RW + 0.02, 0.06, 0.06, HOUSE.radiator, RC.x, RY0 - 0.03, RZ); // the lower tank
     for (const sx of [-1, 1]) box(rd, 0.02, RY1 - RY0 + 0.12, 0.045, M.kFrame, sx * (RW / 2 + 0.01), RC.y, RZ); // side columns
@@ -289,7 +293,7 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
     clamp(uh, [0.2, RY1 + 0.03, RZ - 0.065], [0, 0, 1], 0.019);
     const lh = part('lowerHose', root, [0, -0.3, 0.3], [0.05, 0.45, 1.82]);
     const PI = [TI[0] + 0.045, TI[1], TI[2]]; // the inlet housing's stub mouth, right
-    const LH1 = [PI, [0.34, 0.625, 1.70], [0.36, 0.58, 1.74], [0.36, 0.5, 1.80], [0.33, 0.44, 1.84], [0.29, 0.42, 1.85]]; // hose No.2: right behind the pulleys, down between the alternator pulley and the frame rail, ahead of the power steering hose
+    const LH1 = [PI, [0.255, 0.667, 1.693], [0.27, 0.687, 1.69], [0.31, 0.677, 1.69], [0.345, 0.625, 1.71], [0.36, 0.56, 1.75], [0.36, 0.5, 1.80], [0.33, 0.44, 1.84], [0.29, 0.42, 1.85]]; // hose No.2: arching over the alternator's front frame and its upper lug, under the power steering pulley, down between the alternator and the frame rail, ahead of the power steering hose
     const LHP = [[0.29, 0.42, 1.85], [0.26, 0.42, 1.85], [-0.2, 0.42, 1.85]]; // the steel radiator pipe No.7 across under the crank pulley, behind the steering tubes
     const LH2 = [[-0.2, 0.42, 1.85], [-0.25, 0.44, 1.9], [-0.25, 0.45, 1.96], [-0.24, RY0 - 0.03, RZ - 0.06]]; // hose No.1 over the steering tubes up to the radiator's lower left outlet
     tube(lh, LH1, 0.019, M.kHose);
@@ -303,23 +307,33 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
     bar(lh, [0.05, 0.43, 1.845], [0.05, 0.465, 1.64], 0.004, M.kFrame, 6); // the pipe's stay back to the timing case's lower edge
     place(add(lh, ringZ(0.016, 0.02, 0.008, 16), M.kFrame), 0.05, 0.42, 1.85).rotation.y = Math.PI / 2; // its clip round the pipe
     const rv = part('reserveTank', root, [-0.45, 0.3, 0.3], [RT.x, RT.y + 0.1, RT.z]);
-    place(add(rv, cylY(0.04, 0.16, 0.04, 32), M.stPlastic), RT.x, RT.y, RT.z);
-    place(add(rv, cylY(0.025, 0.012, 0.028, 24), M.gbPlastic), RT.x, RT.y + 0.086, RT.z); // the cap
-    place(add(rv, ringZ(0.04, 0.046, 0.012, 32), M.kFrame), RT.x, RT.y + 0.02, RT.z).rotation.x = Math.PI / 2; // the support strap
+    box(rv, 0.1, 0.24, 0.11, M.stPlastic, RT.x, RT.y, RT.z); // a tall rectangular translucent bottle, 100 × 240 × 110 (16470-54120)
+    place(add(rv, cylY(0.025, 0.012, 0.028, 24), M.gbPlastic), RT.x, RT.y + 0.126, RT.z); // the flat screw cap
+    box(rv, 0.106, 0.012, 0.116, M.kFrame, RT.x, RT.y + 0.02, RT.z); // the sheet bracket's band round it
     bar(rv, [RT.x + 0.045, RT.y + 0.02, RT.z], [-RW / 2 - 0.02, RT.y + 0.02, RZ], 0.006, M.kFrame, 8); // to the radiator's side column
     const rh = part('reserveHose', root, [-0.3, 0.5, 0.3], [-0.35, 0.98, 2.0]);
-    tube(rh, [[neck.x - 0.045, neck.y - 0.012, neck.z], [-0.36, 1.0, 2.0], [-0.44, 0.92, RT.z], [RT.x, RT.y + 0.095, RT.z]], 0.006, M.kHose, 6);
-    tube(rh, [[RT.x + 0.02, RT.y + 0.09, RT.z], [RT.x + 0.045, RT.y + 0.05, RT.z], [RT.x + 0.05, RT.y - 0.12, RT.z]], 0.005, M.kHose, 6); // the breather hose, hanging
+    tube(rh, [[neck.x - 0.045, neck.y - 0.012, neck.z], [-0.36, 1.03, 2.0], [-0.44, 0.995, RT.z], [RT.x, RT.y + 0.125, RT.z]], 0.006, M.kHose, 6);
+    tube(rh, [[RT.x + 0.025, RT.y + 0.12, RT.z], [RT.x + 0.06, RT.y + 0.05, RT.z], [RT.x + 0.065, RT.y - 0.14, RT.z]], 0.005, M.kHose, 6); // the breather hose, hanging
     clamp(rh, [neck.x - 0.044, neck.y - 0.012, neck.z], [1, 0, 0], 0.006);
-    clamp(rh, [RT.x, RT.y + 0.093, RT.z], [0, 1, 0], 0.006);
+    clamp(rh, [RT.x, RT.y + 0.123, RT.z], [0, 1, 0], 0.006);
     flows.add('coolant', [[headFront[0], headFront[1] + 0.005, headFront[2] + 0.07], UH[1], UH[2], UH[3], [0.12, 0.86, RZ - 0.005], [-0.06, 0.62, RZ - 0.005], ...LH, TI, [0.16, 0.665, 1.662], [0.12, 0.69, 1.65], [0.03, 0.76, 1.65], [0.0, 0.78, 1.6], [0.09, 0.78, 1.4], [0.06, 0.9, 1.22], [-0.02, 0.96, 1.3], [0.08, 0.93, 1.5]], {n: 90, r: 0.0055, speed: 0.09, closed: true});
     flows.add('coolant', [[headFront[0], headFront[1] - 0.01, headFront[2] + 0.03], ...BP, TI], {n: 12, r: 0.0045, speed: 0.07}); // the by-pass
     const sh = part('fanShroud', root, [0, 0, 0.25], [0.2, fanY + 0.2, RZ - 0.08]);
-    const cone = add(sh, new THREE.CylinderGeometry(0.215, 0.195, 0.13, 48, 1, true), M.flShroud, false);
+    const cone = add(sh, new THREE.CylinderGeometry(0.225, 0.225, 0.135, 48, 1, true), M.flShroud, false); // the ring round the Ø420 fan, z 1.9..2.035
     cone.rotation.x = Math.PI / 2;
-    cone.position.set(0, fanY, RZ - 0.09);
-    const plate = add(sh, new THREE.RingGeometry(0.215, 0.29, 48), M.flShroud, false);
-    plate.position.set(0, fanY, RZ - 0.025);
+    cone.position.set(0, fanY, RZ - 0.0925);
+    const shp = new THREE.Shape(); // the plate: the core's rectangle with the round opening (two-piece plastic shroud, split at the fan's axis)
+    shp.moveTo(-RW / 2, RY0);
+    shp.lineTo(RW / 2, RY0);
+    shp.lineTo(RW / 2, RY1);
+    shp.lineTo(-RW / 2, RY1);
+    shp.closePath();
+    const hole = new THREE.Path();
+    hole.absarc(0, fanY, 0.225, 0, Math.PI * 2, true);
+    shp.holes.push(hole);
+    const plate = add(sh, new THREE.ShapeGeometry(shp, 48), M.flShroud, false);
+    plate.position.set(0, 0, RZ - 0.03);
+    box(sh, RW, 0.006, 0.012, M.flShroud, 0, fanY, RZ - 0.03); // the split line's lip
   }
 
   for (const p of parts) {

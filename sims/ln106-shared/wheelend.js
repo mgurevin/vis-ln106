@@ -19,8 +19,8 @@ const PCD = 0.1397 / 2; // 6 × 139.7 mm
 
 // ------------------------------------------------------------ geometry helpers (all about the x axis)
 // a lathe about the x axis from (r, x) points
-const latheX = (pts, seg = 48) => {
-  const g = new THREE.LatheGeometry(pts.map(([r, x]) => new THREE.Vector2(r, x)), seg);
+const latheX = (pts, seg = 48, phiStart = 0, phiLength = Math.PI * 2) => {
+  const g = new THREE.LatheGeometry(pts.map(([r, x]) => new THREE.Vector2(r, x)), seg, phiStart, phiLength);
   g.rotateZ(-Math.PI / 2);
   return g;
 };
@@ -162,7 +162,7 @@ export const WHEEL_PARTS = {
  * that. Pointing mostly inboard (68° off the tie-rod arm's line), this branch keeps a lever for the fore-aft drag
  * link at both locks instead of running toward a dead centre on one of them.
  */
-export const KNUCKLE = {BX: -0.13, a: 0.075, b: 0.2, h: 0.045, ad: 0.075, bd: 0.05, hd: 0.14, drag: 0.065};
+export const KNUCKLE = {BX: -0.13, a: 0.075, b: 0.2, h: 0.075, ad: 0.075, bd: 0.05, hd: 0.155, drag: 0.065}; // h: the arms' bosses sit high enough for the tie rod (hung under them) to pass over the differential's pinion nose
 
 export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
   const root = new THREE.Group();
@@ -203,7 +203,7 @@ export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
   const barrel = add(rimG, ringX(0.196, 0.204, 0.152), rimMat);
   barrel.position.x = RIM_C;
   for (const dx of [-0.071, 0.071]) add(rimG, ringX(0.2, 0.217, 0.01), rimMat).position.x = RIM_C + dx;
-  const plate = add(rimG, latheX([[0.045, 0.02], [0.14, 0.02], [0.196, 0.05], [0.196, 0.038], [0.14, 0.008], [0.045, 0.008], [0.045, 0.02]], 48), rimMat);
+  const plate = add(rimG, latheX([[0.064, 0.02], [0.1, 0.02], [0.196, 0.05], [0.196, 0.038], [0.1, 0.008], [0.064, 0.008], [0.064, 0.02]], 48), rimMat); // hub-centric bore Ø128, the dish starts at r 100 so the caliper's outer half clears it
   // hand holes read as darker recesses
   for (let k = 0; k < 6; k++) {
     const a = (k / 6) * TAU + Math.PI / 6;
@@ -257,24 +257,24 @@ export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
     }
     add(bf, cylX(0.024, 0.03, 20), M.steel).position.x = BX + 0.005;
     const ballG = part('ball', [0, 0, 0], [BX, 0.06, 0.08]);
-    const ball = add(ballG, new THREE.SphereGeometry(0.1, 32, 20, 0, TAU, 0, Math.PI), casting);
+    const ball = add(ballG, new THREE.SphereGeometry(0.078, 32, 20, 0, TAU, 0, Math.PI), casting); // Ø 156 swivel ball
     ball.position.x = BX;
     const bs = part('ballSeal', [-0.06, 0, 0], [BX - 0.09, -0.06, 0.0]);
-    add(bs, latheX([[0.06, -0.012], [0.1, -0.012], [0.1, -0.004], [0.06, -0.004], [0.06, -0.012]], 40), seal).position.x = BX - 0.072;
-    add(bs, ringX(0.062, 0.102, 0.003), M.steelDark).position.x = BX - 0.086;
+    add(bs, latheX([[0.05, -0.012], [0.085, -0.012], [0.085, -0.004], [0.05, -0.004], [0.05, -0.012]], 40), seal).position.x = BX - 0.058;
+    add(bs, ringX(0.052, 0.087, 0.003), M.steelDark).position.x = BX - 0.072;
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * TAU;
       const b = add(bs, new THREE.CylinderGeometry(0.0045, 0.0045, 0.005, 6), M.steel);
       b.rotation.z = Math.PI / 2;
-      b.position.set(BX - 0.09, Math.cos(a) * 0.082, Math.sin(a) * 0.082);
+      b.position.set(BX - 0.076, Math.cos(a) * 0.07, Math.sin(a) * 0.07);
     }
     // the grease plug on the knuckle's crown, ahead of the kingpin cap; the grease charge the swivel is packed with
     const kpl = part('knucklePlug', [0, 0.18, 0], [BX, 0.125, 0.05]);
-    add(kpl, new THREE.CylinderGeometry(0.0075, 0.0075, 0.014, 12), M.steelDark).position.set(BX, 0.102, 0.05);
-    add(kpl, new THREE.BoxGeometry(0.011, 0.008, 0.011), M.steelDark).position.set(BX, 0.113, 0.05);
+    add(kpl, new THREE.CylinderGeometry(0.0075, 0.0075, 0.014, 12), M.steelDark).position.set(BX, 0.077, 0.05);
+    add(kpl, new THREE.BoxGeometry(0.011, 0.008, 0.011), M.steelDark).position.set(BX, 0.088, 0.05);
     const gr = part('grease', [0, 0, 0], [BX, -0.05, 0.0]);
     {
-      const rG = 0.094;
+      const rG = 0.072;
       const lvl = 0.02;
       const th0 = Math.acos(lvl / rG);
       add(gr, new THREE.SphereGeometry(rG, 32, 16, 0, TAU, th0, Math.PI - th0), M.grease, false).position.x = BX;
@@ -288,49 +288,50 @@ export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
     const kp = part('kingpin', [0, 0.14, 0], [BX, 0.135, 0.0]);
     for (const sy of [-1, 1]) {
       const cap = add(kp, new THREE.CylinderGeometry(0.032, 0.032, 0.02, 24), M.steelDark);
-      cap.position.set(BX, sy * 0.1, 0);
+      cap.position.set(BX, sy * 0.102, 0);
       const cone = add(kp, new THREE.CylinderGeometry(0.02, 0.026, 0.022, 20), M.steel);
-      cone.position.set(BX, sy * 0.085, 0);
+      cone.position.set(BX, sy * 0.068, 0);
     }
     const ks = part('kpShims', [0, 0.2, 0], [BX + 0.02, 0.12, 0.0]);
     for (const sy of [-1, 1]) {
       for (let i = 0; i < 3; i++) {
         const sh = add(ks, new THREE.CylinderGeometry(0.03, 0.03, 0.0012, 24), i === 1 ? seal : M.steel);
-        sh.position.set(BX, sy * (0.0905 + i * 0.0025), 0);
+        sh.position.set(BX, sy * (0.0865 + i * 0.0025), 0);
       }
     }
     const kn = part('knuckle', [0, 0, 0], [-0.07, -0.1, 0.08]);
     // the knuckle wraps the outboard half of the ball and carries the spindle flange, the arm and the caliper ears
-    const shell = add(kn, latheX([[0.06, -0.08], [0.105, -0.05], [0.108, 0.0], [0.09, 0.04], [0.06, 0.06], [0.06, -0.08]], 40), casting);
+    const shell = add(kn, latheX([[0.05, -0.062], [0.084, -0.04], [0.086, 0.0], [0.072, 0.035], [0.05, 0.062], [0.05, -0.062]], 40), casting);
     shell.position.x = BX;
+    add(kn, ringX(0.025, 0.08, 0.016), casting).position.x = -0.06; // the end wall the spindle bolts to
     // the knuckle arm: from the knuckle's crown rearward and inboard to the tie-rod ball (a inboard, b behind the
     // kingpin), a boss at its end with the taper eye for the tie-rod end's stud (the left arm's boss also carries
     // the drag link's ball on top). The angle sets the Ackermann split between the two wheels in a turn
     const {a: KA, b: KB, h: KH} = KNUCKLE;
-    const A0 = new THREE.Vector3(BX - 0.01, 0.1, -0.01); // from the crown
+    const A0 = new THREE.Vector3(BX - 0.01, 0.1325, -0.01); // from the top of the upper kingpin cap (the arm bolts on over it; its base 0.5 mm above the cap's face), sloping down to the boss
     const B0 = new THREE.Vector3(BX - KA, KH + 0.01, -KB); // down and back to the boss
     const d0 = B0.clone().sub(A0);
     const arm = add(kn, new THREE.BoxGeometry(0.04, 0.04, d0.length() + 0.03), M.iron);
     arm.position.copy(A0).lerp(B0, 0.5);
-    arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d0.clone().normalize());
+    arm.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(A0, B0, new THREE.Vector3(0, 1, 0))); // its section upright (a bare axis-to-axis rotation rolls the square section 45°, dropping a corner into the kingpin cap)
     const boss = add(kn, new THREE.CylinderGeometry(0.024, 0.024, 0.052, 20), M.iron);
     boss.position.set(BX - KA, KH + 0.01, -KB);
     if (dragArm) {
       // the left arm's second branch: from the arm's root it rises inboard over the spring plate to the drag
       // link's boss (ad inboard, bd behind the kingpin, hd up); the drag link's stud comes down into this boss
       const {ad, bd, hd} = KNUCKLE;
-      const A = new THREE.Vector3(BX - 0.012, 0.1, -0.012);
+      const A = new THREE.Vector3(BX - 0.012, 0.1275, -0.012); // from the same base over the kingpin cap
       const B = new THREE.Vector3(BX - ad, hd, -bd);
       const dir = B.clone().sub(A);
       const br = add(kn, new THREE.BoxGeometry(0.036, 0.03, dir.length() + 0.03), M.iron);
       br.position.copy(A).lerp(B, 0.5);
-      br.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.clone().normalize());
+      br.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(A, B, new THREE.Vector3(0, 1, 0)));
       const boss2 = add(kn, new THREE.CylinderGeometry(0.024, 0.024, 0.052, 20), M.iron);
       boss2.position.set(BX - ad, hd + 0.01, -bd);
     }
     for (const sy of [-1, 1]) {
-      const ear = add(kn, new THREE.BoxGeometry(0.03, 0.03, 0.06), casting);
-      ear.position.set(-0.055, sy * 0.04 + 0.03, -0.1);
+      const ear = add(kn, new THREE.BoxGeometry(0.02, 0.03, 0.06), casting); // the caliper ears, inboard of the caliper's inner half (the bridge straddles the disc from there)
+      ear.position.set(-0.102, sy * 0.04 + 0.03, -0.1);
     }
     // ------------------------------------------------------------ spindle, shield, seal, bearings, hub, disc, brake
     const sp = part('spindle', [0, 0, 0], [0.0, -0.045, 0.0]);
@@ -348,7 +349,7 @@ export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
     add(sbush, ringX(0.018, 0.024, 0.004), seal).position.x = -0.034;
     add(sbush, ringX(0.018, 0.028, 0.002), M.steelDark).position.x = -0.03;
     const sh = part('shield', [-0.055, 0, 0], [-0.05, 0.15, 0.0]);
-    add(sh, latheX([[0.078, -0.05], [0.165, -0.05], [0.168, -0.04], [0.165, -0.03], [0.165, -0.04], [0.078, -0.04], [0.078, -0.05]], 48), M.aluDark, false);
+    add(sh, latheX([[0.082, -0.067], [0.16, -0.067], [0.16, -0.055], [0.165, -0.055], [0.165, -0.065], [0.082, -0.065], [0.082, -0.067]], 64, 3.997, 5.166), M.aluDark, false); // against the knuckle's face round the spindle flange, its lip short of the disc, notched round the caliper
     const se = part('seal', [0.0, 0, 0], [-0.034, 0.055, 0.0]);
     add(se, ringX(0.035, 0.052, 0.008), seal).position.x = -0.036;
     const bearing = (rIn, rOut, w, x, key, ex, at) => {
@@ -367,33 +368,31 @@ export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
     bearing(0.025, 0.041, 0.0215, -0.016, 'bearingIn', [0.036, 0, 0], [-0.016, 0.045, 0.0]);
     bearing(0.0226, 0.0367, 0.0196, 0.032, 'bearingOut', [0.22, 0, 0], [0.032, 0.04, 0.0]);
     const hub = part('hub', [0.17, 0, 0], [0.0, 0.09, -0.02], 'wheel');
-    add(hub, latheX([[0.042, -0.03], [0.062, -0.03], [0.062, -0.005], [0.088, -0.005], [0.088, 0.007], [0.062, 0.007], [0.062, 0.04], [0.048, 0.04], [0.048, 0.07], [0.038, 0.07], [0.038, 0.045], [0.042, -0.03]], 48), M.alu);
+    add(hub, latheX([[0.042, -0.03], [0.062, -0.03], [0.062, -0.005], [0.088, -0.005], [0.088, 0.007], [0.062, 0.007], [0.062, 0.03], [0.066, 0.03], [0.066, 0.053], [0.048, 0.053], [0.048, 0.07], [0.044, 0.07], [0.044, 0.03], [0.042, 0.02], [0.042, -0.03]], 48), M.alu); // the bore widens past the nut, the shoulder the hub body bolts to at x 0.053
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * TAU;
       const st = add(hub, cylX(0.006, 0.05, 10), M.steel);
       st.position.set(0.028, Math.cos(a) * PCD, Math.sin(a) * PCD);
-      const bolt = add(hub, new THREE.CylinderGeometry(0.005, 0.005, 0.006, 6), M.steel);
-      bolt.rotation.z = Math.PI / 2;
-      bolt.position.set(0.073, Math.cos(a + 0.5) * 0.047, Math.sin(a + 0.5) * 0.047);
+      const stud = add(hub, cylX(0.004, 0.038, 8), M.steel); // the six studs for the locking hub body
+      stud.position.set(0.072, Math.cos(a + 0.5) * 0.059, Math.sin(a + 0.5) * 0.059);
     }
-    const DX = -0.02; // the disc's mid plane
+    const DX = -0.04; // the disc's mid plane: a deep hat puts the friction ring 4 cm inboard of the hub flange, so the caliper's outer half clears the wheel's centre disc
     const RD = 0.151; // 302 mm rotor
     const disc = part('disc', [0.1, 0, 0], [DX, -RD + 0.01, 0.0], 'wheel');
-    for (const dx of [-0.0065, 0.0065]) add(disc, ringX(0.085, RD, 0.007), M.steelDark).position.x = DX + dx;
+    for (const dx of [-0.0065, 0.0065]) add(disc, ringX(0.088, RD, 0.007), M.steelDark).position.x = DX + dx;
     for (let k = 0; k < 36; k++) {
       const a = (k / 36) * TAU;
       const v = add(disc, new THREE.BoxGeometry(0.006, 0.05, 0.004), M.steelDark, false);
       v.position.set(DX, Math.cos(a) * 0.112, Math.sin(a) * 0.112);
       v.rotation.x = -a;
     }
-    add(disc, latheX([[0.062, -0.03], [0.09, -0.03], [0.09, DX - 0.01 + 0.03], [0.062, DX - 0.01 + 0.03], [0.062, -0.03]], 40), M.steelDark);
-    add(disc, ringX(0.062, 0.09, 0.006), M.steelDark).position.x = -0.003;
-    const db = part('discBolts', [0.07, 0, 0], [-0.036, 0.078, 0.02], 'wheel');
+    add(disc, latheX([[0.085, -0.0465], [0.09, -0.0465], [0.09, -0.006], [0.066, -0.006], [0.066, -0.011], [0.085, -0.011], [0.085, -0.0465]], 40), M.steelDark); // the hat: a 5 mm flange plate 1 mm off the hub flange's inboard face, a thin wall out to the friction ring; its bore 4 mm clear of the hub's boss, the wall 7 mm clear of the spindle flange
+    const db = part('discBolts', [0.07, 0, 0], [-0.016, 0.078, 0.02], 'wheel');
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * TAU + 0.52;
       const b = add(db, new THREE.CylinderGeometry(0.005, 0.005, 0.007, 6), M.steel);
       b.rotation.z = Math.PI / 2;
-      b.position.set(-0.034, Math.cos(a) * 0.076, Math.sin(a) * 0.076);
+      b.position.set(-0.015, Math.cos(a) * 0.076, Math.sin(a) * 0.076); // the heads against the hat's flange plate
     }
     // the caliper, behind the axle, lifted a little above the horizontal
     const PHI = 0.3;
@@ -402,51 +401,50 @@ export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
     const padG = part('pads', [0, 0.03 * Math.sin(PHI), -0.08], [DX, 0.13 * Math.sin(PHI), -0.125 * Math.cos(PHI)]);
     padG.rotation.x = PHI;
     const RC = 0.125; // the pads' mean radius, in -z of the caliper frame
-    const body = (x) => {
-      const b = add(calG, new THREE.BoxGeometry(0.03, 0.105, 0.075), casting);
+    const body = (x, t, xp, lp) => { // a half: its casting t thick about x, the two pistons lp long about xp (their mouths just short of the released pad plate)
+      const b = add(calG, new THREE.BoxGeometry(t, 0.1, 0.06), casting);
       b.position.set(x, 0, -RC);
       for (const dy of [-0.026, 0.026]) {
-        const pi = add(calG, cylX(0.0215, 0.022, 20), M.steelDark);
-        pi.position.set(x - Math.sign(x - DX) * 0.02, dy, -RC);
+        const pi = add(calG, cylX(0.0215, lp, 20), M.steelDark);
+        pi.position.set(xp, dy, -RC);
       }
     };
-    body(DX - 0.05);
-    body(DX + 0.03);
-    const bridge = add(calG, new THREE.BoxGeometry(0.11, 0.095, 0.025), casting);
-    bridge.position.set(DX - 0.01, 0, -(RD + 0.016));
+    body(DX - 0.042, 0.02, DX - 0.038, 0.018); // the inboard half, 7 mm off its pad's plate, outside the knuckle's shell
+    body(DX + 0.038, 0.014, DX + 0.034, 0.012); // the outboard half, thin: the wheel's centre disc is 3 mm beyond its face
+    const bridge = add(calG, new THREE.BoxGeometry(0.097, 0.095, 0.025), casting);
+    bridge.position.set(DX - 0.0035, 0, -(RD + 0.016));
     const cb = part('calBolts', [0, 0.05 * Math.sin(PHI), -0.22], [-0.06, 0.08 * Math.sin(PHI) + 0.07, -0.12]);
     cb.rotation.x = PHI;
     for (const dy of [-0.045, 0.045]) {
       const b = add(cb, new THREE.CylinderGeometry(0.007, 0.007, 0.014, 6), M.steel);
       b.rotation.x = Math.PI / 2;
-      b.position.set(-0.055, dy + 0.03, -0.132);
+      b.position.set(DX - 0.062, dy + 0.03, -0.132); // in the knuckle's ears
     }
     const pp2 = part('padPins', [0, 0.03 * Math.sin(PHI), -0.11], [DX, 0.15 * Math.sin(PHI) + 0.06, -0.125 * Math.cos(PHI)]);
     pp2.rotation.x = PHI;
     for (const dy of [-0.04, 0.04]) {
       const pin = add(pp2, new THREE.CylinderGeometry(0.0035, 0.0035, 0.1, 8), M.steel);
       pin.rotation.z = Math.PI / 2;
-      pin.position.set(DX - 0.01, dy, -(RC + 0.03));
+      pin.position.set(DX - 0.0035, dy, -(RC + 0.03));
     }
     const spr = add(pp2, new THREE.BoxGeometry(0.06, 0.02, 0.002), M.steelDark);
-    spr.position.set(DX - 0.01, 0, -(RC + 0.034));
+    spr.position.set(DX - 0.0035, 0, -(RC + 0.034));
     const cs = part('calSeals', [0, 0.06 * Math.sin(PHI), -0.26], [DX, 0.2 * Math.sin(PHI) + 0.05, -0.2 * Math.cos(PHI)]);
     cs.rotation.x = PHI;
-    for (const x of [DX - 0.05, DX + 0.03]) {
+    for (const [xFace, sx] of [[DX - 0.032, 1], [DX + 0.031, -1]]) { // the halves' faces toward the disc: the boots just outside them, the square seals in the bores
       for (const dy of [-0.026, 0.026]) {
-        const sx = Math.sign(x - DX);
-        add(cs, ringX(0.0215, 0.0245, 0.003), seal).position.set(x - sx * 0.02 - sx * 0.012, dy, -RC);
-        add(cs, ringX(0.0205, 0.0255, 0.005), seal).position.set(x - sx * 0.02 + sx * 0.012, dy, -RC);
+        add(cs, ringX(0.0215, 0.0245, 0.003), seal).position.set(xFace + sx * 0.0015, dy, -RC);
+        add(cs, ringX(0.0205, 0.0255, 0.005), seal).position.set(xFace - sx * 0.006, dy, -RC);
       }
     }
     const bleed = add(cs, new THREE.CylinderGeometry(0.004, 0.004, 0.018, 8), M.steel);
-    bleed.position.set(DX - 0.05, 0.045, -(RC + 0.03));
+    bleed.position.set(DX - 0.042, 0.045, -(RC + 0.03));
     const padMeshes = [];
     for (const s of [-1, 1]) {
-      const plate = add(padG, new THREE.BoxGeometry(0.005, 0.1, 0.05), padPlate);
-      plate.position.set(DX + s * 0.0245, 0, -RC);
-      const fric = add(padG, new THREE.BoxGeometry(0.012, 0.094, 0.046), pad);
-      fric.position.set(DX + s * 0.016, 0, -RC);
+      const plate = add(padG, new THREE.BoxGeometry(0.004, 0.1, 0.05), padPlate);
+      plate.position.set(DX + s * 0.0235, 0, -RC);
+      const fric = add(padG, new THREE.BoxGeometry(0.01, 0.094, 0.046), pad);
+      fric.position.set(DX + s * 0.0165, 0, -RC);
       padMeshes.push({s, plate, fric});
     }
     // ------------------------------------------------------------ hub nut, stub, the locking hub
@@ -478,34 +476,33 @@ export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
     const ls = part('lockSpring', [0.35, 0, 0], [0.13, 0.05, 0.0], 'wheel');
     add(ls, helixX(0.044, 0.0018, 5, 0.016), M.steel, false).position.x = 0.124;
     const lg = part('lockGasket', [0.44, 0, 0], [0.07, 0.066, 0.0], 'wheel');
-    add(lg, ringX(0.045, 0.062, 0.0015), seal).position.x = 0.0695;
-    add(lg, ringX(0.05, 0.064, 0.0015), seal).position.x = 0.117;
+    add(lg, ringX(0.045, 0.066, 0.0015), seal).position.x = 0.054; // body to hub
+    add(lg, ringX(0.047, 0.054, 0.0015), seal).position.x = 0.1165; // cover to body
     const lb = part('lockBody', [0.465, 0, 0], [0.09, 0.07, 0.0], 'wheel');
-    add(lb, latheX([[0.048, -0.02], [0.062, -0.02], [0.064, 0.0], [0.064, 0.042], [0.057, 0.042], [0.057, -0.008], [0.048, -0.008], [0.048, -0.02]], 40), casting).position.x = 0.075;
-    const lbT = toothRing(0.05, 0.057, 0.04, 30, 0.004, false, 30);
+    add(lb, latheX([[0.049, -0.02], [0.066, -0.02], [0.066, 0.0], [0.054, 0.0], [0.054, 0.041], [0.047, 0.041], [0.047, -0.008], [0.049, -0.008], [0.049, -0.02]], 40), casting).position.x = 0.075; // the flange round the hub's nose, the barrel beyond it
+    const lbT = toothRing(0.047, 0.052, 0.038, 30, 0.003, false, 30);
     add(lb, lbT.teeth, casting).position.x = 0.097;
-    add(lb, ringX(0.057, 0.064, 0.012), casting).position.x = 0.069;
     const ln = part('lockNuts', [0.5, 0, 0], [0.084, 0.064, 0.0], 'wheel');
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * TAU + 0.5;
       const b = add(ln, new THREE.CylinderGeometry(0.0055, 0.0055, 0.007, 6), M.steel);
       b.rotation.z = Math.PI / 2;
-      b.position.set(0.0825, Math.cos(a) * 0.056, Math.sin(a) * 0.056);
+      b.position.set(0.0825, Math.cos(a) * 0.059, Math.sin(a) * 0.059); // on the hub's six studs
       const cw = add(ln, new THREE.CylinderGeometry(0.0075, 0.005, 0.004, 12), M.steelDark);
       cw.rotation.z = Math.PI / 2;
-      cw.position.set(0.077, Math.cos(a) * 0.056, Math.sin(a) * 0.056);
+      cw.position.set(0.077, Math.cos(a) * 0.059, Math.sin(a) * 0.059);
     }
     const di = part('dial', [0.49, 0, 0], [0.135, 0.02, 0.0], 'wheel');
     // the cover with its six M6 bolts, the dial in its centre
-    add(di, latheX([[0.03, -0.02], [0.062, -0.02], [0.064, -0.01], [0.064, 0.008], [0.05, 0.012], [0.03, 0.012], [0.03, -0.02]], 40), casting).position.x = 0.118;
+    add(di, latheX([[0.0465, -0.001], [0.054, -0.001], [0.054, 0.004], [0.048, 0.004], [0.048, 0.02], [0.03, 0.02], [0.03, 0.017], [0.0465, 0.017], [0.0465, -0.001]], 40), casting).position.x = 0.118; // a cup: flange on the body, thin wall round the lock ring, end plate under the dial
     const cbolts = part('coverBolts', [0.53, 0, 0], [0.136, 0.06, 0.0], 'wheel');
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * TAU;
       const b = add(cbolts, new THREE.CylinderGeometry(0.004, 0.004, 0.005, 6), M.steel);
       b.rotation.z = Math.PI / 2;
-      b.position.set(0.133, Math.cos(a) * 0.056, Math.sin(a) * 0.056);
+      b.position.set(0.1245, Math.cos(a) * 0.0505, Math.sin(a) * 0.0505);
     }
-    add(di, latheX([[0.0, 0.0], [0.03, 0.0], [0.03, 0.012], [0.022, 0.018], [0.0, 0.018], [0.0, 0.0]], 40), M.alu).position.x = 0.13;
+    add(di, latheX([[0.0, 0.0], [0.03, 0.0], [0.03, 0.012], [0.022, 0.018], [0.0, 0.018], [0.0, 0.0]], 40), M.alu).position.x = 0.136;
     const bar = add(di, new THREE.BoxGeometry(0.006, 0.062, 0.014), M.iron);
     bar.position.x = 0.148;
     const followers = [];
@@ -520,49 +517,49 @@ export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
     void followers;
   } else {
     // ------------------------------------------------------------ rear: housing end, shaft, bearing, retainer, backing plate, brake, drum
-    const hs = part('housing', [0, 0, 0], [-0.1, 0.075, 0.0]);
-    add(hs, cylX(0.04, 0.24, 24), HOUSE.axle).position.x = -0.18;
-    add(hs, ringX(0.04, 0.078, 0.012), HOUSE.axle).position.x = -0.062;
+    const hs = part('housing', [0, 0, 0], [-0.14, 0.075, 0.0]);
+    add(hs, cylX(0.04, 0.2, 24), HOUSE.axle).position.x = -0.2;
+    add(hs, ringX(0.04, 0.078, 0.012), HOUSE.axle).position.x = -0.102;
     const shaft = part('axleShaft', [0.3, 0, 0], [-0.3, 0.03, 0.0], 'wheel');
     add(shaft, cylX(0.017, 0.655, 16), M.steel).position.x = -0.3575; // to the side gear, 20 mm short of the axle centre
     const fl = part('flange', [0.3, 0, 0], [-0.005, 0.085, -0.02], 'wheel');
-    add(fl, latheX([[0.017, -0.03], [0.03, -0.03], [0.03, -0.014], [0.076, -0.014], [0.076, 0.0], [0.045, 0.0], [0.045, 0.006], [0.017, 0.006], [0.017, -0.03]], 40), M.steel);
+    add(fl, latheX([[0.017, -0.03], [0.03, -0.03], [0.03, -0.014], [0.076, -0.014], [0.076, 0.0], [0.062, 0.0], [0.062, 0.009], [0.017, 0.009], [0.017, -0.03]], 40), M.steel); // the pilot through the drum into the rim's bore
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * TAU;
       const st = add(fl, cylX(0.006, 0.05, 10), M.steel);
       st.position.set(0.02, Math.cos(a) * PCD, Math.sin(a) * PCD);
     }
     const seG = part('seal', [0.0, 0, 0], [-0.1, 0.045, 0.0]);
-    add(seG, ringX(0.019, 0.038, 0.008), seal).position.x = -0.095;
-    const br = part('bearing', [0.22, 0, 0], [-0.062, 0.052, 0.0], 'wheel');
-    add(br, ringX(0.02, 0.027, 0.023), M.steel).position.x = -0.062;
-    add(br, ringX(0.038, 0.045, 0.023), M.steel).position.x = -0.062;
+    add(seG, ringX(0.019, 0.038, 0.008), seal).position.x = -0.135;
+    const br = part('bearing', [0.22, 0, 0], [-0.102, 0.052, 0.0], 'wheel');
+    add(br, ringX(0.02, 0.027, 0.023), M.steel).position.x = -0.102;
+    add(br, ringX(0.038, 0.045, 0.023), M.steel).position.x = -0.102;
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * TAU;
       const b = add(br, new THREE.SphereGeometry(0.0085, 12, 8), M.steel);
-      b.position.set(-0.062, Math.cos(a) * 0.0325, Math.sin(a) * 0.0325);
+      b.position.set(-0.102, Math.cos(a) * 0.0325, Math.sin(a) * 0.0325);
     }
-    const col = part('collar', [0.18, 0, 0], [-0.082, 0.03, 0.0], 'wheel');
-    add(col, ringX(0.017, 0.028, 0.014), M.steelDark).position.x = -0.082;
-    add(col, ringX(0.016, 0.024, 0.002), M.steel).position.x = -0.092;
-    const rt = part('retainer', [0.1, 0, 0], [-0.052, 0.08, 0.0]);
-    add(rt, ringX(0.047, 0.08, 0.008), M.steelDark).position.x = -0.052;
+    const col = part('collar', [0.18, 0, 0], [-0.122, 0.03, 0.0], 'wheel');
+    add(col, ringX(0.017, 0.028, 0.014), M.steelDark).position.x = -0.122;
+    add(col, ringX(0.016, 0.024, 0.002), M.steel).position.x = -0.132;
+    const rt = part('retainer', [0.1, 0, 0], [-0.092, 0.08, 0.0]);
+    add(rt, ringX(0.047, 0.08, 0.008), M.steelDark).position.x = -0.092;
     const pnuts = part('plateNuts', [0.13, 0, 0], [-0.045, 0.066, 0.03]);
     for (let k = 0; k < 4; k++) {
       const a = (k / 4) * TAU + Math.PI / 4;
       const n = add(pnuts, new THREE.CylinderGeometry(0.0065, 0.0065, 0.009, 6), M.steel);
       n.rotation.z = Math.PI / 2;
-      n.position.set(-0.044, Math.cos(a) * 0.066, Math.sin(a) * 0.066);
+      n.position.set(-0.084, Math.cos(a) * 0.066, Math.sin(a) * 0.066);
     }
     const os = part('outerSeal', [0.115, 0, 0], [-0.05, 0.04, 0.0]);
-    add(os, ringX(0.028, 0.046, 0.006), seal).position.x = -0.05;
+    add(os, ringX(0.028, 0.046, 0.006), seal).position.x = -0.09;
     const bg = part('bpGasket', [0.07, 0, 0], [-0.049, 0.07, 0.03]);
-    add(bg, ringX(0.046, 0.082, 0.0015), seal).position.x = -0.0485;
+    add(bg, ringX(0.046, 0.082, 0.0015), seal).position.x = -0.0885;
     const bk = part('backing', [0.045, 0, 0], [-0.045, 0.15, 0.0]);
-    add(bk, latheX([[0.05, -0.046], [0.15, -0.046], [0.158, -0.03], [0.158, -0.025], [0.154, -0.025], [0.147, -0.04], [0.05, -0.04], [0.05, -0.046]], 48), M.aluDark);
+    add(bk, latheX([[0.05, -0.086], [0.166, -0.086], [0.166, -0.062], [0.161, -0.062], [0.161, -0.08], [0.05, -0.08], [0.05, -0.086]], 48), M.aluDark); // the lip wraps outside the drum's rim
     // shoes: two arcs, leading (forward) and trailing (aft), the lining on the outside; the web in the middle
     const RL = 0.147; // 295 mm drum
-    const shoesG = part('shoes', [0.045, 0, 0], [-0.015, 0.0, 0.135]);
+    const shoesG = part('shoes', [0.045, 0, 0], [-0.055, 0.0, 0.135]);
     const shoeMeshes = [];
     for (const s of [-1, 1]) {
       const g = new THREE.Group();
@@ -577,45 +574,45 @@ export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
         const a = a0 + (a1 - a0) * (i / 24);
         const y = Math.cos(a) * ro;
         const z = s * Math.sin(a) * ro;
-        i ? sh.lineTo(y, z) : sh.moveTo(y, z);
+        i ? sh.lineTo(z, y) : sh.moveTo(z, y);
       }
       for (let i = 24; i >= 0; i--) {
         const a = a0 + (a1 - a0) * (i / 24);
-        sh.lineTo(Math.cos(a) * ri, s * Math.sin(a) * ri);
+        sh.lineTo(s * Math.sin(a) * ri, Math.cos(a) * ri);
       }
       sh.closePath();
       const lin = new THREE.ExtrudeGeometry(sh, {depth: 0.05, bevelEnabled: false});
-      lin.rotateY(Math.PI / 2); // shape (y,z) plane → extrude along x
-      lin.translate(-0.04, 0, 0);
+      lin.rotateY(-Math.PI / 2); // shape (z,y) plane → extrude along -x
+      lin.translate(-0.03, 0, 0);
       add(g, lin, lining);
       const rim = new THREE.Shape();
       for (let i = 0; i <= 24; i++) {
         const a = a0 + (a1 - a0) * (i / 24);
-        rim[i ? 'lineTo' : 'moveTo'](Math.cos(a) * (ri + 0.001), s * Math.sin(a) * (ri + 0.001));
+        rim[i ? 'lineTo' : 'moveTo'](s * Math.sin(a) * (ri + 0.001), Math.cos(a) * (ri + 0.001));
       }
       for (let i = 24; i >= 0; i--) {
         const a = a0 + (a1 - a0) * (i / 24);
-        rim.lineTo(Math.cos(a) * (ri - 0.004), s * Math.sin(a) * (ri - 0.004));
+        rim.lineTo(s * Math.sin(a) * (ri - 0.004), Math.cos(a) * (ri - 0.004));
       }
       rim.closePath();
       const rimG2 = new THREE.ExtrudeGeometry(rim, {depth: 0.05, bevelEnabled: false});
-      rimG2.rotateY(Math.PI / 2);
-      rimG2.translate(-0.04, 0, 0);
+      rimG2.rotateY(-Math.PI / 2);
+      rimG2.translate(-0.03, 0, 0);
       add(g, rimG2, M.steelDark);
       // the web: a flat plate on the shoe's mid plane
       const web = new THREE.Shape();
       for (let i = 0; i <= 24; i++) {
         const a = a0 + (a1 - a0) * (i / 24);
-        web[i ? 'lineTo' : 'moveTo'](Math.cos(a) * (ri - 0.004), s * Math.sin(a) * (ri - 0.004));
+        web[i ? 'lineTo' : 'moveTo'](s * Math.sin(a) * (ri - 0.004), Math.cos(a) * (ri - 0.004));
       }
       for (let i = 24; i >= 0; i--) {
         const a = a0 + (a1 - a0) * (i / 24);
-        web.lineTo(Math.cos(a) * (ri - 0.03), s * Math.sin(a) * (ri - 0.03));
+        web.lineTo(s * Math.sin(a) * (ri - 0.03), Math.cos(a) * (ri - 0.03));
       }
       web.closePath();
       const webG = new THREE.ExtrudeGeometry(web, {depth: 0.005, bevelEnabled: false});
-      webG.rotateY(Math.PI / 2);
-      webG.translate(-0.02, 0, 0);
+      webG.rotateY(-Math.PI / 2);
+      webG.translate(-0.0575, 0, 0);
       add(g, webG, M.steelDark);
       shoeMeshes.push({s, g});
     }
@@ -623,54 +620,59 @@ export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
     for (const sz of [-1, 1]) {
       const pin = add(hd, new THREE.CylinderGeometry(0.003, 0.003, 0.05, 8), M.steel);
       pin.rotation.z = Math.PI / 2;
-      pin.position.set(-0.02, 0.0, sz * 0.095);
+      pin.position.set(-0.06, 0.0, sz * 0.095);
       const cup = add(hd, new THREE.CylinderGeometry(0.008, 0.008, 0.004, 12), M.steelDark);
       cup.rotation.z = Math.PI / 2;
-      cup.position.set(0.0, 0.0, sz * 0.095);
+      cup.position.set(-0.04, 0.0, sz * 0.095);
       const hs = add(hd, helixX(0.006, 0.0008, 5, 0.02), M.steel, false);
-      hs.position.set(-0.016, 0.0, sz * 0.095);
+      hs.position.set(-0.056, 0.0, sz * 0.095);
     }
     const cyl = part('cylinder', [0.045, 0, 0], [-0.02, 0.11, 0.0]);
     const wc = add(cyl, new THREE.CylinderGeometry(0.0135, 0.0135, 0.07, 20), M.alu);
     wc.rotation.x = Math.PI / 2;
-    wc.position.set(-0.02, 0.112, 0);
+    wc.position.set(-0.06, 0.112, 0);
     for (const s of [-1, 1]) {
       const pin = add(cyl, new THREE.CylinderGeometry(0.006, 0.006, 0.02, 10), M.steel);
       pin.rotation.x = Math.PI / 2;
-      pin.position.set(-0.02, 0.112, s * 0.044);
+      pin.position.set(-0.06, 0.112, s * 0.044);
     }
     const ws = part('wcSeals', [0.045, 0.03, 0], [-0.02, 0.13, 0.0]);
     for (const sz of [-1, 1]) {
       const boot = add(ws, new THREE.CylinderGeometry(0.015, 0.012, 0.012, 16), seal);
       boot.rotation.x = Math.PI / 2;
-      boot.position.set(-0.02, 0.112, sz * 0.04);
+      boot.position.set(-0.06, 0.112, sz * 0.04);
       const cup = add(ws, new THREE.CylinderGeometry(0.0125, 0.0125, 0.004, 16), seal);
       cup.rotation.x = Math.PI / 2;
-      cup.position.set(-0.02, 0.112, sz * 0.022);
+      cup.position.set(-0.06, 0.112, sz * 0.022);
     }
     const wb = add(ws, new THREE.CylinderGeometry(0.0035, 0.0035, 0.016, 8), M.steel);
-    wb.position.set(-0.02, 0.134, 0);
+    wb.position.set(-0.06, 0.134, 0);
     const sprG = part('springs', [0.045, 0, 0], [-0.02, 0.07, 0.04]);
     for (const [y, r] of [[0.075, 0.006], [-0.08, 0.005]]) {
       const sp = add(sprG, helixX(r, 0.0012, 9, 0.11), M.steel, false);
       sp.rotation.y = Math.PI / 2; // helix along x → along -z
-      sp.position.set(-0.02, y, 0.055);
+      sp.position.set(-0.06, y, 0.055);
     }
-    const adj = part('adjuster', [0.045, 0, 0], [-0.02, -0.115, 0.0]);
+    // the adjuster strut sits just under the wheel cylinder between the shoes' upper ends; the anchor block at the
+    // bottom takes their lower ends (the leading-trailing layout of the FSM figure)
+    const adj = part('adjuster', [0.045, 0, 0], [-0.06, 0.085, 0.0]);
     const star = add(adj, new THREE.CylinderGeometry(0.009, 0.009, 0.014, 12), M.brass);
     star.rotation.x = Math.PI / 2;
-    star.position.set(-0.02, -0.118, 0);
+    star.position.set(-0.06, 0.082, 0);
     const rod = add(adj, new THREE.CylinderGeometry(0.004, 0.004, 0.07, 8), M.steel);
     rod.rotation.x = Math.PI / 2;
-    rod.position.set(-0.02, -0.118, 0);
+    rod.position.set(-0.06, 0.082, 0);
+    add(adj, new THREE.BoxGeometry(0.022, 0.028, 0.07), M.steelDark).position.set(-0.06, -0.125, 0); // the anchor block
     const hb = part('handbrake', [0.045, 0, 0], [-0.01, -0.03, -0.1]);
-    const lever = add(hb, new THREE.BoxGeometry(0.004, 0.16, 0.014), M.steelDark);
-    lever.position.set(-0.012, 0.0, -0.1);
-    const cable = add(hb, new THREE.CylinderGeometry(0.003, 0.003, 0.2, 8), seal);
-    cable.position.set(-0.03, -0.1, -0.06);
-    cable.rotation.x = 0.9;
+    const lever = add(hb, new THREE.BoxGeometry(0.004, 0.14, 0.014), M.steelDark); // pinned at the trailing shoe's top, down its web
+    lever.position.set(-0.052, 0.0, -0.1);
+    const c0 = new V3(-0.052, -0.07, -0.1);
+    const c1 = new V3(-0.086, -0.095, -0.035); // the cable's hole in the backing plate, low and aft (handbrake.js brings cable No.2 there)
+    const cable = add(hb, new THREE.CylinderGeometry(0.003, 0.003, c0.distanceTo(c1), 8), seal);
+    cable.position.copy(c0).add(c1).multiplyScalar(0.5);
+    cable.quaternion.setFromUnitVectors(new V3(0, 1, 0), c1.clone().sub(c0).normalize());
     const dr = part('drum', [0.5, 0, 0], [0.0, 0.16, 0.0], 'wheel');
-    add(dr, latheX([[0.045, 0.02], [0.148, 0.02], [0.148, -0.045], [0.16, -0.045], [0.16, 0.024], [0.158, 0.028], [0.045, 0.028], [0.045, 0.02]], 56), drumMat);
+    add(dr, latheX([[0.063, 0.0], [0.148, 0.0], [0.148, -0.078], [0.16, -0.078], [0.16, 0.004], [0.158, 0.008], [0.063, 0.008], [0.063, 0.0]], 56), drumMat); // 295 × 78 deep, its face on the flange
     Object.assign(wheel, {shoeMeshes, drumMat});
   }
 
@@ -719,8 +721,8 @@ export function buildWheelEnd({front, M, HOUSE, dragArm = false}) {
       // the pads close the 3 mm gap, the clutch ring slides inboard to LOCK, the dial turns a quarter
       for (const {s, plate, fric} of wheel.padMeshes) {
         const gap = 0.003 * (1 - br);
-        plate.position.x = -0.02 + s * (0.0245 + gap);
-        fric.position.x = -0.02 + s * (0.016 + gap);
+        plate.position.x = -0.04 + s * (0.0235 + gap); // about the disc's mid plane DX (-0.04)
+        fric.position.x = -0.04 + s * (0.0165 + gap);
       }
       const lock = st.lock ?? 0;
       byKey.lockRing.g.position.x -= 0.014 * lock;

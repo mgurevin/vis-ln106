@@ -208,26 +208,42 @@ export function buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront, zRe
   const yPivot = 0.182; // the lever's ball
   const zPivot = 0.245;
 
+  // a rounded-rectangle prism along +z from 0 to d, centred on the shape's origin (the cast cases have no sharp corners)
+  const roundRectZ = (w, h, r, d) => {
+    const s = new THREE.Shape();
+    s.moveTo(-w / 2 + r, -h / 2);
+    s.lineTo(w / 2 - r, -h / 2);
+    s.absarc(w / 2 - r, -h / 2 + r, r, -Math.PI / 2, 0, false);
+    s.lineTo(w / 2, h / 2 - r);
+    s.absarc(w / 2 - r, h / 2 - r, r, 0, Math.PI / 2, false);
+    s.lineTo(-w / 2 + r, h / 2);
+    s.absarc(-w / 2 + r, h / 2 - r, r, Math.PI / 2, Math.PI, false);
+    s.lineTo(-w / 2, -h / 2 + r);
+    s.absarc(-w / 2 + r, -h / 2 + r, r, Math.PI, 1.5 * Math.PI, false);
+    return new THREE.ExtrudeGeometry(s, {depth: d, bevelEnabled: false});
+  };
+
   // ============================================================ case, adapter, sealing, retainer, plugs, switch, mount
   {
     const cs = part('case', root, [0, 0.42, 0], [0.13, 0.08, 0.5]);
-    place(add(cs, new THREE.BoxGeometry(0.25, 0.29, zFront - zCaseRear), HOUSE.box), 0, -0.045, (zFront + zCaseRear) / 2);
+    place(add(cs, roundRectZ(0.25, 0.29, 0.035, zFront - zCaseRear), HOUSE.box), 0, -0.045, zCaseRear);
     place(add(cs, new THREE.BoxGeometry(0.2, 0.04, 0.3), HOUSE.box), 0, -0.205, 0.5);
     for (const x of [-0.06, 0, 0.06]) place(add(cs, new THREE.BoxGeometry(0.014, 0.012, 0.36), HOUSE.box), x, 0.105, 0.5);
     const ad = part('adapter', root, [0, -0.22, -0.38], [0.12, 0.02, 0.2]);
     const zFl = zCaseRear - 0.008; // the adapter's front flange, on the FIPG bead
-    place(add(ad, cylZ(0.115, zFl - 0.006 - zRear, 0.128), HOUSE.box), 0, yAd, (zFl - 0.006 + zRear) / 2);
-    place(add(ad, ringZ(0.105, 0.14, 0.012), HOUSE.box), 0, -0.045, zFl);
-    place(add(ad, cylZ(0.125, 0.01), HOUSE.box), 0, yAd, zRear + 0.005);
-    place(add(ad, cylY(0.03, 0.05, 0.036, 24), HOUSE.box), 0, 0.12, zPivot);
+    // the adapter (extension housing): a boxy ribbed casting between the case and the transfer, both lever bosses on
+    // its top (the photo: the gear lever's retainer ahead, the transfer lever's behind it)
+    place(add(ad, new THREE.BoxGeometry(0.24, 0.26, zFl - 0.006 - zRear), HOUSE.box), 0, -0.035, (zFl - 0.006 + zRear) / 2);
+    place(add(ad, new THREE.BoxGeometry(0.28, 0.31, 0.012), HOUSE.box), 0, -0.045, zFl); // the front flange on the case
+    place(add(ad, new THREE.BoxGeometry(0.26, 0.29, 0.01), HOUSE.box), 0, -0.035, zRear + 0.005); // the rear flange on the transfer
+    for (const sx of [-1, 1]) for (const z of [0.16, 0.22]) place(add(ad, new THREE.BoxGeometry(0.01, 0.2, 0.012), HOUSE.box), sx * 0.124, -0.035, z); // the side ribs
+    place(add(ad, new THREE.BoxGeometry(0.14, 0.01, 0.088), HOUSE.box), 0, 0.1, zPivot); // the gear lever's boss
+    place(add(ad, new THREE.BoxGeometry(0.1, 0.01, 0.09), HOUSE.box), 0, 0.1, 0.15); // the transfer lever's boss
     const cg = part('caseGasket', root, [0, 0.2, -0.1], [0.13, 0.1, zCaseRear]);
-    place(add(cg, ringZ(0.105, 0.14, 0.0025), M.gbGasket), 0, -0.045, zCaseRear - 0.00125); // the FIPG bead on the flange face
-    place(add(cg, ringZ(0.1, 0.125, 0.0025), M.gbGasket), 0, yAd, zRear - 0.00125);
+    for (const [w, h, x, y] of [[0.28, 0.02, 0, 0.1], [0.28, 0.02, 0, -0.19], [0.02, 0.31, -0.13, -0.045], [0.02, 0.31, 0.13, -0.045]]) place(add(cg, new THREE.BoxGeometry(w, h, 0.0025), M.gbGasket), x, y, zCaseRear - 0.00125); // the FIPG bead on the flange face
+    for (const [w, h, x, y] of [[0.26, 0.02, 0, 0.1], [0.26, 0.02, 0, -0.17], [0.02, 0.29, -0.12, -0.035], [0.02, 0.29, 0.12, -0.035]]) place(add(cg, new THREE.BoxGeometry(w, h, 0.0025), M.gbGasket), x, y, zRear - 0.00125);
     const cb = part('caseBolts', root, [0, 0.12, -0.22], [0.14, 0.08, 0.26]);
-    for (let k = 0; k < 10; k++) {
-      const a = (k / 10) * TAU + TAU / 20;
-      place(add(cb, cylZ(0.006, 0.022, 0.006, 6), M.steelDark), Math.cos(a) * 0.128, Math.sin(a) * 0.128 - 0.045, zFl - 0.017);
-    }
+    for (const [x, y] of [[-0.127, 0.102], [0.127, 0.102], [-0.127, -0.035], [0.127, -0.035], [-0.127, -0.172], [0.127, -0.172], [-0.08, 0.102], [0.08, 0.102], [-0.08, -0.172], [0.08, -0.172], [0, -0.172]]) place(add(cb, cylZ(0.006, 0.022, 0.006, 6), M.steelDark), x, y, zFl - 0.017);
     const rt = part('retainer', root, [0, 0, 0.3], [0.09, 0.0, 0.73]);
     place(add(rt, cylZ(0.06, 0.035), M.alu), 0, 0, zFront + 0.0175);
     if (quillTo > zFront + 0.04) place(add(rt, cylZ(0.023, quillTo - zFront - 0.035), M.alu), 0, 0, (zFront + 0.035 + quillTo) / 2); // the quill the release hub rides on
@@ -252,12 +268,12 @@ export function buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront, zRe
     // the oil: it stands at the filler hole's bottom edge, the gears dip into it; a body only the glass shows
     const oil = part('oil', root, [0, 0, 0], [0, -0.12, 0.6]);
     place(add(oil, new THREE.BoxGeometry(0.236, 0.125, zFront - zCaseRear - 0.012), M.oil, false), 0, -0.1225, (zFront + zCaseRear) / 2).userData.noPick = true;
-    const bs = part('backupSwitch', root, [-0.3, 0, 0], [-0.14, 0.05, 0.2]);
-    place(add(bs, cylX(0.009, 0.03, 6), M.steelDark), -0.1, 0.05, 0.195);
-    place(add(bs, new THREE.BoxGeometry(0.016, 0.013, 0.013), M.gbPlastic), -0.122, 0.05, 0.195);
+    const bs = part('backupSwitch', root, [-0.3, 0, 0], [-0.165, 0.05, 0.2]);
+    place(add(bs, cylX(0.009, 0.03, 6), M.steelDark), -0.125, 0.05, 0.195); // its thread in the adapter's wall, the hex outside
+    place(add(bs, new THREE.BoxGeometry(0.016, 0.013, 0.013), M.gbPlastic), -0.147, 0.05, 0.195);
     const mt = part('mount', root, [0, -0.3, 0], [0.09, -0.19, 0.2]);
-    place(add(mt, new THREE.BoxGeometry(0.14, 0.01, 0.09), M.steelDark), 0, -0.156, 0.2);
-    place(add(mt, new THREE.BoxGeometry(0.12, 0.05, 0.07), M.rubber), 0, -0.185, 0.2);
+    place(add(mt, new THREE.BoxGeometry(0.14, 0.01, 0.09), M.steelDark), 0, -0.171, 0.2); // the upper plate on the adapter's underside
+    place(add(mt, new THREE.BoxGeometry(0.12, 0.034, 0.07), M.rubber), 0, -0.193, 0.2);
     place(add(mt, new THREE.BoxGeometry(0.17, 0.012, 0.09), M.steelDark), 0, -0.216, 0.2);
   }
 
@@ -265,7 +281,8 @@ export function buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront, zRe
   const [rIn, rCin] = radii(C, GB.input[0], GB.input[1]);
   {
     const inp = part('input', input, [0, 0, 0.22], [0.0, 0.03, 0.8]);
-    place(add(inp, cylZ(0.016, noseZ - 0.03 - (GZ.input - 0.02)), M.steel), 0, 0, (noseZ - 0.03 + GZ.input - 0.02) / 2);
+    place(add(inp, cylZ(0.016, noseZ - 0.0505 - (GZ.input - 0.02)), M.steel), 0, 0, (noseZ - 0.0505 + GZ.input - 0.02) / 2);
+    place(add(inp, gearGeo(21, 0.0149, 0.036, 0.012, 0, 0.0004), M.steel), 0, 0, noseZ - 0.0325); // the 21 splines the clutch disc's hub rides
     place(add(inp, cylZ(0.0118, 0.032), M.steel), 0, 0, noseZ - 0.016); // the nose, in the crank's pilot bearing
     place(add(inp, cylZ(0.009, 0.05), M.steel), 0, 0, GZ.input - 0.045);
     place(add(inp, gearGeo(GB.input[0], rIn, 0.026, 0.012, 0.3), M.gear), 0, 0, GZ.input);
@@ -366,8 +383,8 @@ export function buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront, zRe
     }
     place(add(part('rearBearing', root, [0, 0, zStack(zCaseRear)], [0.04, 0.04, zCaseRear]), ringZ(0.0185, 0.04, 0.02), M.steel), 0, 0, zCaseRear - 0.004);
     const bp = part('bearingPlate', root, [0, 0, zStack(zCaseRear) - 0.02], [0.05, 0.05, zCaseRear - 0.018]);
-    place(add(bp, new THREE.BoxGeometry(0.1, 0.1, 0.004), M.steelDark), 0, 0, zCaseRear - 0.017);
-    for (const [x, y] of [[0.036, 0.036], [-0.036, -0.036]]) place(add(bp, cylZ(0.004, 0.012, 0.004, 6), M.steelDark), x, y, zCaseRear - 0.025);
+    place(add(bp, new THREE.BoxGeometry(0.1, C + 0.09, 0.004), M.steelDark), 0, -C / 2, zCaseRear - 0.017); // one plate over both rear bearings
+    for (const [x, y] of [[0.038, 0.038], [-0.038, 0.038], [0.038, -C - 0.038], [-0.038, -C - 0.038]]) place(add(bp, cylZ(0.004, 0.012, 0.004, 6), M.steelDark), x, y, zCaseRear - 0.025);
   }
 
   // ============================================================ countershaft, the 5th set on it, the reverse idler
@@ -488,15 +505,13 @@ export function buildGearbox({M, HOUSE, GB, GZ, gearGeo, radii, add, zFront, zRe
   const tipLen = yPivot - yRail; // the lever's tip reaches the shift heads
   let leverG;
   {
-    const lr = part('leverRetainer', root, [0, 0.28, 0], [0.05, 0.16, zPivot]);
-    place(add(lr, cylY(0.045, 0.055, 0.038, 32), M.aluDark), 0, 0.1475, zPivot);
-    place(add(lr, cylY(0.056, 0.008, 0.056, 32), M.aluDark), 0, 0.124, zPivot);
-    const lg = part('leverRetGasket', root, [0, 0.22, 0], [0.058, 0.125, zPivot]);
-    place(add(lg, cylY(0.053, 0.002, 0.053, 32), M.gbGasket), 0, 0.121, zPivot);
-    for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * TAU + TAU / 8;
-      place(add(lg, cylY(0.004, 0.014, 0.004, 6), M.steelDark), Math.cos(a) * 0.048, 0.133, zPivot + Math.sin(a) * 0.048);
-    }
+    // the retainer: a rectangular four-bolt casting on the adapter's boss, a round neck up to the ball seat
+    const lr = part('leverRetainer', root, [0, 0.28, 0], [0.05, 0.15, zPivot]);
+    place(add(lr, new THREE.BoxGeometry(0.13, 0.045, 0.09), M.aluDark), 0, 0.1295, zPivot);
+    place(add(lr, cylY(0.036, 0.024, 0.036, 32), M.aluDark), 0, 0.164, zPivot);
+    const lg = part('leverRetGasket', root, [0, 0.22, 0], [0.058, 0.11, zPivot]);
+    place(add(lg, new THREE.BoxGeometry(0.13, 0.002, 0.09), M.gbGasket), 0, 0.106, zPivot);
+    for (const [dx, dz] of [[-0.055, -0.035], [0.055, -0.035], [-0.055, 0.035], [0.055, 0.035]]) place(add(lg, cylY(0.004, 0.012, 0.004, 6), M.steelDark), dx, 0.158, zPivot + dz);
     const seat = part('leverSeat', root, [0, 0.33, 0], [0.025, yPivot, zPivot]);
     place(add(seat, new THREE.LatheGeometry([new THREE.Vector2(0.014, -0.008), new THREE.Vector2(0.023, -0.008), new THREE.Vector2(0.023, 0.006), new THREE.Vector2(0.014, 0.006), new THREE.Vector2(0.014, -0.008)], 32), M.gbPlastic), 0, yPivot, zPivot);
     const cap = part('leverCap', root, [0, 0.38, 0], [0.03, yPivot + 0.03, zPivot]);

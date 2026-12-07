@@ -128,8 +128,8 @@ export function buildHandbrake({M, HOUSE, add, L}) {
     lv.add(levG);
     bar(levG, [HX, HY, ZG + 0.03], [HX, HY, ZE], 0.007, M.steel, 14); // the rod
     place(add(levG, cylZ(0.012, 0.045, 0.012, 20), M.gbPlastic), HX, HY, ZG + 0.022); // the grip's neck
-    bar(levG, [HX - 0.045, HY, ZG], [HX + 0.045, HY, ZG], 0.013, M.rubber, 16); // the T-grip
-    for (const dx of [-0.045, 0.045]) place(add(levG, new THREE.SphereGeometry(0.013, 14, 10), M.rubber), HX + dx, HY, ZG);
+    place(add(levG, new THREE.BoxGeometry(0.1, 0.038, 0.022), M.rubber), HX, HY, ZG); // the flat rubber paddle grip (the photo: not a round T)
+    place(add(levG, new THREE.BoxGeometry(0.106, 0.028, 0.016), M.rubber), HX, HY, ZG); // its rounded edge, read as a second slab
     for (let i = 0; i < 7; i++) place(add(levG, new THREE.BoxGeometry(0.006, 0.005, 0.006), M.steelDark), HX, HY + 0.008, 0.56 + i * 0.016); // the ratchet teeth behind the tube
     const rb = part('releaseButton', root, [0, 0.35, -0.4], [HX, HY + 0.05, 0.46]);
     btnG = new THREE.Group(); // moves with the rod
@@ -150,10 +150,10 @@ export function buildHandbrake({M, HOUSE, add, L}) {
     const wire = [FG.toArray(), [FG.x - 0.02, FG.y - 0.025, FG.z - 0.02], [PU.x + 0.02, PU.y + 0.03, PU.z + RP + 0.03], [PU.x, PU.y + 0.004, PU.z + RP], [PU.x, PU.y - RP * 0.72, PU.z + RP * 0.72], [PU.x, PU.y - RP, PU.z], [PU.x - 0.005, PU.y - RP - 0.003, PU.z - 0.08]];
     tube(c1, wire, 0.0025, M.steel, 6);
     // the sheathed run rearward along the rail, the wire out of its end to the lever's threaded clevis
-    const sheath = [wire[wire.length - 1], [-0.36, 0.465, 0.3], [-0.36, 0.46, -0.3], [-0.37, 0.44, -0.6], [-0.37, 0.39, -0.85], [-0.37, 0.345, -0.94]];
+    const sheath = [wire[wire.length - 1], [-0.36, 0.465, 0.3], [-0.36, 0.455, -0.1], [-0.365, 0.415, -0.24], [-0.365, 0.415, -0.4], [-0.37, 0.43, -0.6], [-0.37, 0.39, -0.85], [-0.37, 0.345, -0.94]]; // dips under the transfer crossmember at z −0.32
     tube(c1, sheath, 0.0055, M.kHose);
     bar(c1, [-0.37, 0.345, -0.94], [B.x, B.y, B.z + 0.03], 0.0025, M.steel, 6);
-    for (const [z, y] of [[0.3, 0.455], [0.0, 0.452], [-0.3, 0.45], [-0.6, 0.43], [-0.85, 0.38]]) place(add(c1, new THREE.BoxGeometry(0.008, 0.016, 0.01), M.kFrame), -0.378, y, z); // clips to the rail
+    for (const [z, y] of [[0.3, 0.455], [0.0, 0.452], [-0.45, 0.418], [-0.6, 0.43], [-0.85, 0.38]]) place(add(c1, new THREE.BoxGeometry(0.008, 0.016, 0.01), M.kFrame), -0.378, y, z); // clips to the rail
     const pu = part('pulley', root, [-0.3, -0.2, 0.2], [PU.x, PU.y, PU.z]);
     const disc = add(pu, new THREE.CylinderGeometry(RP, RP, 0.012, 32), M.steel);
     disc.rotation.z = Math.PI / 2;
@@ -202,26 +202,26 @@ export function buildHandbrake({M, HOUSE, add, L}) {
     const c2 = part('cable2', root, [0, -0.3, 0.3], [0.0, 0.26, L.ZR + 0.2]);
     const path = [
       GL.toArray(),
-      [GL.x + 0.035, GL.y + 0.025, GL.z + 0.05],
-      [GL.x + 0.075, GL.y + 0.05, GL.z + 0.1],
+      [GL.x + 0.035, GL.y + 0.015, GL.z + 0.045],
+      [GL.x + 0.075, GL.y + 0.03, GL.z + 0.09],
       [-0.5, 0.38, L.ZR + 0.14],
       [-0.42, 0.4, L.ZR + 0.3],
       E.toArray(),
-      [-0.25, 0.34, L.ZR + 0.34],
+      [-0.3, 0.3, L.ZR + 0.33], // under the muffler's outboard edge
       [-0.05, 0.245, L.ZR + 0.22],
       [0.2, 0.25, L.ZR + 0.16],
       [0.42, 0.33, L.ZR + 0.12],
       [0.52, 0.37, L.ZR + 0.12],
-      [GR.x - 0.075, GR.y + 0.05, GR.z + 0.1],
-      [GR.x - 0.035, GR.y + 0.025, GR.z + 0.05],
+      [GR.x - 0.075, GR.y + 0.03, GR.z + 0.09],
+      [GR.x - 0.035, GR.y + 0.015, GR.z + 0.045],
       GR.toArray(),
     ];
     tube(c2, path, 0.0055, M.kHose);
     for (const G of [GL, GR]) place(add(c2, new THREE.BoxGeometry(0.012, 0.012, 0.03), M.steelDark), G.x, G.y, G.z - 0.01); // the end clevises at the drums
     const gl = part('guideLevers', root, [0, -0.3, 0.6], [GR.x - 0.02, GR.y + 0.03, GR.z]);
     for (const [G, s] of [[GL, 1], [GR, -1]]) {
-      place(add(gl, new THREE.BoxGeometry(0.012, 0.04, 0.06), M.kFrame), G.x + s * 0.012, G.y + 0.02, G.z + 0.01);
-      bar(gl, [G.x + s * 0.004, G.y, G.z - 0.022], [G.x + s * 0.02, G.y, G.z - 0.022], 0.004, M.steel, 8); // the pin
+      place(add(gl, new THREE.BoxGeometry(0.012, 0.04, 0.06), M.kFrame), G.x + s * 0.048, G.y + 0.007, G.z + 0.045); // on the backing plate's back, under the housing's end flange, where the cable comes through
+      bar(gl, [G.x + s * 0.042, G.y + 0.015, G.z + 0.045], [G.x + s * 0.058, G.y + 0.015, G.z + 0.045], 0.004, M.steel, 8); // the pin
     }
   }
 

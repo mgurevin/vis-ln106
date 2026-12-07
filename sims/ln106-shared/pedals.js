@@ -58,7 +58,7 @@ const Y = new V3(0, 1, 0);
  * vacuum hose's points after the booster, the last one the vacuum pump's port (engine.js owns the pump).
  * Returns {root, parts, byKey, update}.
  */
-export function buildPedals({M, HOUSE, add, L, pump, vacRoute = null, xClutch = -0.53, xBrake = -0.37, xAccel = -0.23, yPivot = 1.1, zPivot = 0.875, zWall = 0.95}) {
+export function buildPedals({M, HOUSE, add, L, pump, vacRoute = null, xClutch = -0.53, xBrake = -0.4, xAccel = -0.23, yPivot = 1.1, zPivot = 0.875, zWall = 0.95}) {
   const names = Object.fromEntries(PEDAL_PARTS.map(([k, tr, en]) => [k, {tr, en}]));
   M.gbBoot ||= new THREE.MeshStandardMaterial({color: '#17181a', roughness: 0.95, metalness: 0});
   M.gbPlastic ||= new THREE.MeshStandardMaterial({color: '#202125', roughness: 0.42, metalness: 0.05});
@@ -107,7 +107,7 @@ export function buildPedals({M, HOUSE, add, L, pump, vacRoute = null, xClutch = 
 
   const railX = L.railX;
   const railTop = L.railY + 0.075;
-  const yMc = yPivot - 0.1; // the booster's and the master cylinders' axis: level with the pedals' clevises
+  const yMc = yPivot - 0.13; // the booster's and the master cylinders' axis, the pedals' clevises: the 9" booster's rim then clears the cowl harness and the wiper pivot's crank
   const yTunnel = L.crankY ?? 0.6;
   const rTunnel = 0.25;
 
@@ -220,14 +220,17 @@ export function buildPedals({M, HOUSE, add, L, pump, vacRoute = null, xClutch = 
     const bs = part('booster', root, [-0.15, 0.1, 0.2], [xBrake - 0.06, yMc + 0.07, zBoost + 0.06]);
     place(add(bs, new THREE.BoxGeometry(0.09, 0.09, 0.006), M.steelDark), xBrake, yMc, zBoost + 0.003); // the rear plate on the wall
     for (const dx of [-0.032, 0.032]) for (const dy of [-0.032, 0.032]) place(add(bs, cylZ(0.0045, 0.03), M.steel), xBrake + dx, yMc + dy, zBoost - 0.012); // the studs through the wall
-    place(add(bs, cylZ(0.085, 0.02, 0.1), M.steelDark), xBrake, yMc, zBoost + 0.016);
-    place(add(bs, cylZ(0.1, 0.09), M.steelDark), xBrake, yMc, zBoost + 0.071); // the shell
-    place(add(bs, cylZ(0.1, 0.028, 0.07), M.steelDark), xBrake, yMc, zBoost + 0.13);
+    // a 9" single-diaphragm booster: the rear shell flares out from the wall plate, the seam ring round the middle,
+    // the front shell dishes in to the master cylinder's seat
+    place(add(bs, cylZ(0.115, 0.03, 0.085), M.steelDark), xBrake, yMc, zBoost + 0.021);
+    place(add(bs, cylZ(0.115, 0.07), M.steelDark), xBrake, yMc, zBoost + 0.071); // the shell
+    place(add(bs, ringZ(0.115, 0.123, 0.005), M.steelDark), xBrake, yMc, zBoost + 0.106); // the crimped seam
+    place(add(bs, cylZ(0.05, 0.04, 0.115), M.steelDark), xBrake, yMc, zBoost + 0.126);
     place(add(bs, new THREE.BoxGeometry(0.07, 0.07, 0.008), M.steelDark), xBrake, yMc, zBoost + 0.148); // the master cylinder's seat
     for (const dy of [-0.025, 0.025]) place(add(bs, cylZ(0.0045, 0.02), M.steel), xBrake, yMc + dy, zBoost + 0.16); // the master's studs
-    place(add(bs, cylY(0.009, 0.022), M.gbPlastic), xBrake, yMc + 0.108, zBoost + 0.075); // the check valve on top
+    place(add(bs, cylY(0.009, 0.022), M.gbPlastic), xBrake, yMc + 0.123, zBoost + 0.075); // the check valve on top
     const vh = part('vacuumHose', root, [-0.3, 0.3, 0.3], [-0.1, 1.17, 1.3]);
-    const P0 = [xBrake, yMc + 0.12, zBoost + 0.075];
+    const P0 = [xBrake, yMc + 0.135, zBoost + 0.075];
     const route = vacRoute || [[pump.x - 0.1, pump.y - 0.04, pump.z + 0.02], [pump.x - 0.08, pump.y - 0.12, pump.z + 0.085]];
     const P1 = route[route.length - 1];
     add(vh, tube([P0, [xBrake + 0.01, yMc + 0.13, zBoost + 0.2], ...route], 0.006), M.kHose);
@@ -260,34 +263,35 @@ export function buildPedals({M, HOUSE, add, L, pump, vacRoute = null, xClutch = 
   const zX = 2.0 - 0.038; // the front crossmember's rear face, where the crossover tube runs
   {
     const ft = part('frontTubes', root, [-0.2, -0.2, 0], [-railX, railTop + 0.01, 1.6]);
-    const W3 = [-railX, railTop + 0.007, 1.22]; // the 3-way on the left rail's top
+    const W3 = [-railX, railTop + 0.009, 1.22]; // the 3-way on the left rail's top
     add(ft, tube([fOut, [xOut - 0.02, yMc - 0.08, zMc + 0.1], [-railX - 0.04, 0.8, 1.2], [-railX - 0.03, railTop + 0.03, 1.21], W3], 0.0025), M.steel);
     place(add(ft, new THREE.BoxGeometry(0.022, 0.014, 0.022), M.steelDark), W3[0], W3[1], W3[2]); // the 3-way
     place(hex(ft, 0.004, 0.006, 'y'), W3[0], W3[1] + 0.01, W3[2]); // its bolt
     const BL = [-railX - 0.037, railTop - 0.035, 1.36]; // the LH hose bracket on the rail's outer face
     const BR = [railX + 0.037, railTop - 0.035, 1.36]; // the RH
-    add(ft, tube([W3, [-railX - 0.02, railTop + 0.003, 1.3], [-railX - 0.0385, railTop - 0.02, 1.345], BL], 0.0025), M.steel); // No.1 to the left bracket
+    add(ft, tube([W3, [-railX - 0.02, railTop + 0.007, 1.3], [-railX - 0.045, railTop + 0.007, 1.335], [-railX - 0.052, railTop - 0.01, 1.35], [BL[0] - 0.014, BL[1] + 0.012, BL[2]]], 0.0025), M.steel); // No.1 over the rail's outer edge and down to the union on the left bracket
     add(
       ft,
-      tube([W3, [-railX, railTop + 0.003, 1.4], [-railX, railTop + 0.003, 1.9], [-railX + 0.04, railTop - 0.02, zX - 0.008], [-railX + 0.04, railTop - 0.03, zX], [0, railTop - 0.03, zX], [railX - 0.04, railTop - 0.03, zX], [railX - 0.01, railTop - 0.02, zX - 0.008], [railX, railTop + 0.003, 1.9], [railX, railTop + 0.003, 1.42], [railX + 0.034, railTop - 0.02, 1.345], BR], 0.0025),
+      tube([W3, [-railX, railTop + 0.007, 1.4], [-railX, railTop + 0.007, 1.86], [-railX + 0.02, railTop + 0.007, 1.9], [-railX + 0.05, railTop + 0.007, zX - 0.045], [-railX + 0.055, railTop - 0.02, zX - 0.045], [-railX + 0.055, 0.5, zX - 0.045], [-railX + 0.052, 0.475, zX - 0.045], [-railX + 0.03, 0.475, zX - 0.045], [0, 0.475, zX - 0.045], [railX - 0.03, 0.475, zX - 0.045], [railX - 0.052, 0.475, zX - 0.045], [railX - 0.055, 0.5, zX - 0.045], [railX - 0.055, railTop - 0.02, zX - 0.045], [railX - 0.05, railTop + 0.007, zX - 0.045], [railX - 0.02, railTop + 0.007, 1.9], [railX, railTop + 0.007, 1.86], [railX, railTop + 0.007, 1.42], [railX + 0.02, railTop + 0.007, 1.37], [railX + 0.045, railTop + 0.007, 1.345], [railX + 0.052, railTop - 0.01, 1.352], [BR[0] + 0.014, BR[1] + 0.012, BR[2]]], 0.0025),
       M.steel,
-    ); // No.2 across the front crossmember to the right bracket
-    for (const [x, y, z] of [[-railX, railTop, 1.6], [-railX, railTop, 1.85], [0, railTop - 0.03, zX + 0.004], [railX, railTop, 1.85], [railX, railTop, 1.6], [-railX, railTop, 0.4], [-railX, railTop, -0.4], [-railX, railTop, -0.9]]) clamp(ft, x, y, z); // the clamps on the rails and the crossmember
+    ); // No.2 down the rails' inner faces and under the front crossmember (below the fan shroud and the radiator's outlet) to the right bracket
+    for (const [x, y, z] of [[-railX, railTop + 0.007, 1.6], [-railX, railTop + 0.007, 1.85], [0, 0.475, zX - 0.041], [railX, railTop + 0.007, 1.85], [railX, railTop + 0.007, 1.6], [-railX + 0.012, railTop + 0.007, 0.4], [-railX + 0.012, railTop + 0.007, -0.4], [-railX + 0.012, railTop + 0.007, -0.9]]) clamp(ft, x, y, z); // the clamps round the tubes on the rails' tops and under the crossmember
     const fh = part('frontHoses', root, [-0.1, -0.3, 0], [-railX - 0.1, railTop - 0.12, 1.37]);
     for (const [s, B] of [[-1, BL], [1, BR]]) {
       place(add(fh, new THREE.BoxGeometry(0.004, 0.034, 0.03), M.steelDark), B[0] + s * 0.003, B[1], B[2]); // the frame bracket
       place(hex(fh, 0.007, 0.012, 'x'), B[0] + s * 0.01, B[1], B[2]); // the hose end on it
-      const A = [s * (railX + 0.1), L.TR + 0.052, L.ZF - 0.035]; // the bracket on the axle tube
-      place(add(fh, new THREE.BoxGeometry(0.03, 0.004, 0.03), M.steelDark), A[0], A[1] - 0.004, A[2]);
+      const A = [s * (railX + 0.056), L.TR + 0.06, L.ZF - 0.02]; // the bracket on the axle tube's top, between the U-bolt and the housing's end flange
+      place(add(fh, new THREE.BoxGeometry(0.024, 0.004, 0.03), M.steelDark), A[0], A[1] - 0.004, A[2]);
+      place(add(fh, new THREE.BoxGeometry(0.004, 0.013, 0.03), M.steelDark), A[0] - s * 0.01, A[1] - 0.0125, A[2]); // the bracket's tab, standing on the tube's top
       place(hex(fh, 0.007, 0.012, 'y'), A[0], A[1] + 0.004, A[2]);
-      add(fh, tube([[B[0] + s * 0.016, B[1], B[2]], [s * (railX + 0.06), railTop - 0.06, 1.37], [s * (railX + 0.1), L.TR + 0.13, 1.38], [A[0], A[1] + 0.02, A[2]]], 0.0055), M.kHose);
+      add(fh, tube([[B[0] + s * 0.016, B[1], B[2]], [s * (railX + 0.049), 0.6, 1.345], [s * (railX + 0.05), 0.5, 1.34], [s * (railX + 0.052), L.TR + 0.088, 1.342], [s * (railX + 0.06), L.TR + 0.085, 1.375], [A[0], A[1] + 0.02, A[2]]], 0.0055), M.kHose); // straight down behind the spring plate, between the U-bolt and the shock's lower eye, then forward under the plate to the bracket
     }
     const ct = part('caliperTubes', root, [0, -0.3, 0.1], [-railX - 0.18, L.TR + 0.07, L.ZF - 0.1]);
     for (const s of [-1, 1]) {
-      const A = [s * (railX + 0.1), L.TR + 0.046, L.ZF - 0.035];
-      const C = [s * (L.XF - 0.05), L.TR + 0.085, L.ZF - 0.13]; // the caliper's inboard body, its top
-      add(ct, tube([A, [s * (railX + 0.14), L.TR + 0.05, L.ZF - 0.08], [s * (L.XF - 0.09), L.TR + 0.075, L.ZF - 0.13], C], 0.0025), M.steel);
-      place(hex(ct, 0.005, 0.008, 'y'), C[0], C[1] + 0.002, C[2]); // the fitting on the caliper
+      const A = [s * (railX + 0.056), L.TR + 0.054, L.ZF - 0.02];
+      const C = [s * (L.XF - 0.094), L.TR + 0.03, L.ZF - 0.12]; // the caliper's inboard half, its inner face
+      add(ct, tube([A, [s * (railX + 0.08), L.TR + 0.013, L.ZF - 0.09], [s * (railX + 0.095), L.TR - 0.012, L.ZF - 0.11], [s * (L.XF - 0.125), L.TR + 0.003, L.ZF - 0.12], C], 0.0025), M.steel); // under the steering arm, outside the swivel seal and the knuckle's shell
+      place(hex(ct, 0.005, 0.008, 'x'), C[0] - s * 0.004, C[1], C[2]); // the fitting on the caliper
     }
   }
 
@@ -298,9 +302,9 @@ export function buildPedals({M, HOUSE, add, L, pump, vacRoute = null, xClutch = 
     const V = [-railX + 0.062, L.railY + 0.01, zV]; // the valve body's centre
     const inlet = [V[0], V[1] + 0.05, V[2] + 0.01];
     const outlet = [V[0], V[1] - 0.05, V[2] + 0.02];
-    add(rt, tube([rOut, [xOut - 0.02, yMc - 0.1, zMc + 0.03], [-railX - 0.04, 0.78, 1.08], [-railX - 0.015, railTop + 0.03, 1.06], [-railX + 0.012, railTop + 0.003, 1.0], [-railX + 0.012, railTop + 0.003, 0.0], [-railX + 0.012, railTop + 0.003, -1.0], [-railX + 0.012, railTop + 0.003, zV - 0.03], [-railX + 0.04, railTop - 0.005, zV], inlet], 0.0025), M.steel); // No.1-3: master to the LSPV
-    const HB = [-0.25, L.railY - 0.035, L.cbZ - 0.44]; // the rear hose bracket under the crossmember at z −1.1
-    add(rt, tube([outlet, [V[0] + 0.02, V[1] - 0.07, zV + 0.06], [HB[0] - 0.03, HB[1] + 0.012, HB[2] - 0.03], HB], 0.0025), M.steel); // No.4: LSPV to the hose
+    add(rt, tube([rOut, [xOut - 0.02, yMc - 0.09, zMc + 0.055], [-railX - 0.04, 0.8, zMc + 0.06], [-railX - 0.015, railTop + 0.03, 1.15], [-railX + 0.012, railTop + 0.007, 1.09], [-railX + 0.012, railTop + 0.007, 0.9], [-railX + 0.012, railTop + 0.007, 0.0], [-railX + 0.012, railTop + 0.007, -1.0], [-railX + 0.012, railTop + 0.007, zV - 0.03], [-railX + 0.04, railTop - 0.005, zV], inlet], 0.0025), M.steel); // No.1-3: master to the LSPV
+    const HB = [-0.25, L.railY - 0.042, L.cbZ - 0.44]; // the rear hose bracket under the crossmember at z −1.1
+    add(rt, tube([outlet, [V[0] + 0.02, V[1] - 0.07, zV + 0.06], [HB[0] - 0.03, HB[1] + 0.002, HB[2] - 0.035], HB], 0.0025), M.steel); // No.4: LSPV to the hose, under the crossmember
     const lv = part('lspv', root, [-0.35, 0, 0], [V[0], V[1] + 0.07, V[2]]);
     place(add(lv, new THREE.BoxGeometry(0.05, 0.09, 0.06), M.alu), V[0], V[1], V[2]);
     place(add(lv, new THREE.BoxGeometry(0.004, 0.1, 0.09), M.steelDark), -railX + 0.037, V[1], V[2]); // the bracket on the rail
@@ -326,20 +330,20 @@ export function buildPedals({M, HOUSE, add, L, pump, vacRoute = null, xClutch = 
       ring.rotation.y = Math.PI / 2;
     }
     const rh = part('rearHose', root, [0, -0.15, 0.2], [HB[0] - 0.03, HB[1] - 0.06, HB[2] - 0.15]);
-    place(add(rh, new THREE.BoxGeometry(0.03, 0.004, 0.034), M.steelDark), HB[0], HB[1] + 0.004, HB[2]); // the bracket under the crossmember
+    place(add(rh, new THREE.BoxGeometry(0.03, 0.004, 0.034), M.steelDark), HB[0], HB[1] + 0.009, HB[2]); // the bracket under the crossmember
     place(hex(rh, 0.007, 0.012, 'y'), HB[0], HB[1] - 0.006, HB[2]);
     const T = [-0.3, L.TR + 0.046, L.ZR - 0.02]; // the tee on the axle tube's top
-    add(rh, tube([[HB[0], HB[1] - 0.012, HB[2]], [HB[0] - 0.02, HB[1] - 0.06, HB[2] - 0.12], [T[0] + 0.01, T[1] + 0.07, T[2] + 0.06], [T[0], T[1] + 0.012, T[2]]], 0.0055), M.kHose);
+    add(rh, tube([[HB[0], HB[1] - 0.012, HB[2]], [HB[0] - 0.02, HB[1] - 0.09, HB[2] - 0.1], [T[0] + 0.01, T[1] + 0.025, T[2] + 0.08], [T[0], T[1] + 0.012, T[2]]], 0.0055), M.kHose); // drops early, under the tail pipe's run over the axle
     place(hex(rh, 0.007, 0.012, 'y'), T[0], T[1] + 0.012, T[2]);
     const at = part('axleTubes', root, [0, 0.25, -0.25], [0.2, L.TR + 0.15, L.ZR - 0.1]);
     place(add(at, new THREE.BoxGeometry(0.03, 0.016, 0.022), M.steelDark), T[0], T[1], T[2]); // the tee
     const zA = L.ZR - 0.045; // behind the axle tubes' centreline
     const yA = L.TR + 0.02;
-    const wc = (s) => [s * (L.XR - 0.045), L.TR + 0.112, L.ZR - 0.012]; // the wheel cylinder's inlet, behind the backing plate
-    add(at, tube([[T[0] - 0.015, T[1], T[2]], [T[0] - 0.05, yA, zA], [-0.5, yA, zA], [-(L.XR - 0.1), yA + 0.01, zA], [-(L.XR - 0.06), L.TR + 0.08, L.ZR - 0.035], wc(-1)], 0.0025), M.steel); // No.4, left
+    const wc = (s) => [s * (L.XR - 0.077), L.TR + 0.112, L.ZR]; // the wheel cylinder's inlet, just behind the backing plate
+    add(at, tube([[T[0] - 0.015, T[1], T[2]], [T[0] - 0.05, yA, zA], [-0.34, yA, zA], [-0.365, yA, zA - 0.014], [-0.38, yA, zA - 0.016], [-0.46, yA, zA - 0.016], [-0.475, yA, zA - 0.014], [-0.5, yA, zA], [-(L.XR - 0.125), yA + 0.01, zA], [-(L.XR - 0.125), L.TR + 0.1, L.ZR - 0.03], [-(L.XR - 0.1), L.TR + 0.112, L.ZR - 0.015], wc(-1)], 0.0025), M.steel); // No.4, left: up inboard of the housing's end flange, over it to the cylinder
     add(
       at,
-      tube([[T[0] + 0.015, T[1], T[2]], [T[0] + 0.05, yA + 0.02, zA - 0.02], [-0.16, L.TR + 0.1, L.ZR - 0.13], [0, L.TR + 0.19, L.ZR - 0.15], [0.16, L.TR + 0.1, L.ZR - 0.13], [0.3, yA + 0.02, zA - 0.02], [0.5, yA, zA], [L.XR - 0.1, yA + 0.01, zA], [L.XR - 0.06, L.TR + 0.08, L.ZR - 0.035], wc(1)], 0.0025),
+      tube([[T[0] + 0.015, T[1], T[2]], [T[0] + 0.05, yA + 0.02, zA - 0.02], [-0.16, L.TR + 0.1, L.ZR - 0.13], [0, L.TR + 0.19, L.ZR - 0.15], [0.16, L.TR + 0.1, L.ZR - 0.13], [0.3, yA + 0.02, zA - 0.02], [0.38, yA, zA - 0.016], [0.46, yA, zA - 0.016], [0.475, yA, zA - 0.014], [0.5, yA, zA], [L.XR - 0.125, yA + 0.01, zA], [L.XR - 0.125, L.TR + 0.1, L.ZR - 0.03], [L.XR - 0.1, L.TR + 0.112, L.ZR - 0.015], wc(1)], 0.0025),
       M.steel,
     ); // No.5, right, over the banjo's dome
     for (const s of [-1, 1]) place(hex(at, 0.005, 0.008, 'x'), s * (L.XR - 0.05), L.TR + 0.112, L.ZR - 0.012); // the fittings at the cylinders

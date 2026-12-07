@@ -187,13 +187,13 @@ export function buildFuseBox({M, add, aoSkip, L}) {
     const mat = FUSE_MAT[amps] || M.ltFuse10;
     let d;
     if (dir === 'y') {
-      box(parent, 0.012, 0.012, 0.005, mat, x, y + 0.0075, z); // the body, its wide faces across the row
+      box(parent, 0.016, 0.016, 0.005, mat, x, y + 0.0095, z); // the body (ATO: 19 × 18.5 × 5), its wide faces across the row
       box(parent, 0.009, 0.004, 0.0015, M.steel, x, y + 0.001, z); // the blades in the socket
-      d = dot(parent, x, y + 0.017, z);
+      d = dot(parent, x, y + 0.02, z);
     } else {
-      box(parent, 0.012, 0.012, 0.005, mat, x + 0.0075, y, z);
+      box(parent, 0.016, 0.016, 0.005, mat, x + 0.0095, y, z);
       box(parent, 0.004, 0.009, 0.0015, M.steel, x + 0.001, y, z);
-      d = dot(parent, x + 0.017, y, z);
+      d = dot(parent, x + 0.02, y, z);
     }
     if (spec) fuses.push({name: spec[3], feed: spec[5], dot: d});
     else d.visible = false;

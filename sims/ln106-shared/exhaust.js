@@ -85,10 +85,11 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
     m.quaternion.setFromUnitVectors(Z, new V3(...dir).normalize());
     return m;
   };
-  const ringsAlong = (parent, pts, n, r, w, t, mat) => {
+  const ringsAlong = (parent, pts, n, r, w, t, mat, u0 = 0, u1 = 1) => {
+    // n - 1 rings spaced evenly over the path's u0..u1 (the whole path by default)
     const c = new THREE.CatmullRomCurve3(pts.map((p) => new V3(...p)), false, 'centripetal');
     for (let i = 1; i < n; i++) {
-      const u = i / n;
+      const u = u0 + ((u1 - u0) * i) / n;
       const p = c.getPointAt(u);
       const d = c.getTangentAt(u);
       ringAt(parent, [p.x, p.y, p.z], [d.x, d.y, d.z], r, w, t, mat);
@@ -97,15 +98,15 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
   const hexY = (parent, r, len) => add(parent, cylY(r, len, r, 6), M.steelDark);
 
   // ============================================================ the air: cool-air duct, cleaner, element, hose–pipe–hose
-  const AC = new V3(-0.6, 0.93, 1.2); // the cleaner's centre, left inner fender
+  const AC = new V3(-0.6, 0.93, 1.26); // the cleaner's centre, left inner fender, ahead of the booster and the master cylinders
   const AR = 0.135;
   const AH = 0.17;
   const LID = AC.y + AH / 2 + 0.014; // the cap's top face
-  const OUT = [-0.49, 1.035, 1.3]; // the outlet stub's mouth, off the cap toward the engine
+  const OUT = [AC.x + AR + 0.07, AC.y + 0.02, AC.z + 0.04]; // the outlet stub's mouth: on the lower case's side toward the engine (EPC 171019-A: the cap is a plain lid)
   const IN = [-0.6, 0.87, AC.z + AR + 0.01]; // the inlet on the case's front face, low
   {
     const ai = part('airInlet', root, [-0.3, -0.2, 0.3], [-0.63, 0.76, 1.7]);
-    tube(ai, [IN, [-0.62, 0.8, 1.42], [-0.63, 0.75, 1.55]], 0.024, M.kHose); // inlet hose No.3 off the case
+    tube(ai, [[IN[0], IN[1], IN[2] - 0.02], IN, [-0.62, 0.8, 1.47], [-0.63, 0.75, 1.55]], 0.024, M.kHose); // inlet hose No.3 over the case's stub
     tube(ai, [[-0.63, 0.75, 1.55], [-0.63, 0.74, 1.9]], 0.022, M.gbPlastic); // the inlet pipe along the fender
     tube(ai, [[-0.63, 0.74, 1.9], [-0.63, 0.715, 1.97], [-0.63, 0.66, 1.99]], 0.024, M.kHose); // the cool-air hose down to the duct
     place(add(ai, cylY(0.04, 0.03, 0.026, 20), M.gbPlastic), -0.63, 0.645, 1.99); // the duct's connector, turned down behind the headlight
@@ -120,26 +121,25 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
     place(add(ac, cylY(0.008, 0.012, 0.008, 12), M.steelDark), AC.x, LID + 0.011, AC.z); // the centre stud
     box(ac, 0.03, 0.006, 0.01, M.steelDark, AC.x, LID + 0.02, AC.z); // the wing nut
     for (const a of [0.3, 2.4, 4.5]) box(ac, 0.016, 0.03, 0.008, M.steelDark, AC.x + (AR + 0.004) * Math.sin(a), AC.y + AH / 2 - 0.01, AC.z + (AR + 0.004) * Math.cos(a)); // the spring clips
-    bar(ac, [AC.x + 0.05, LID - 0.012, AC.z + 0.05], OUT, 0.032, M.steelDark, 24); // the outlet stub off the cap, toward the engine
-    bar(ac, [AC.x, AC.y - 0.06, AC.z + AR - 0.03], IN, 0.026, HOUSE.airCleaner, 20); // the inlet stub on the case
+    bar(ac, [AC.x + AR - 0.02, AC.y + 0.01, AC.z + 0.02], OUT, 0.03, HOUSE.airCleaner, 24); // the outlet stub off the case's side, toward the engine (hose No.1 slides over it)
+    bar(ac, [AC.x, AC.y - 0.06, AC.z + AR - 0.03], IN, 0.021, HOUSE.airCleaner, 20); // the inlet stub on the case (hose No.3 slides over it)
     box(ac, 0.06, 0.04, 0.2, M.kFrame, AC.x - 0.1, AC.y - 0.06, AC.z); // the bracket to the inner fender
     bar(ac, [AC.x - 0.1, AC.y - 0.04, AC.z - 0.08], [AC.x - 0.1, AC.y - 0.04, AC.z + 0.08], 0.006, M.kFrame, 8);
     const ae = part('airElement', root, [-0.35, 0.55, 0], [AC.x, AC.y, AC.z]);
     place(add(ae, ringZ(0.07, AR - 0.012, AH - 0.03, 48), M.exPaper), AC.x, AC.y, AC.z).rotation.x = Math.PI / 2; // the pleated ring
     for (const dy of [-1, 1]) place(add(ae, ringZ(0.068, AR - 0.01, 0.003, 48), M.rubber), AC.x, AC.y + dy * (AH / 2 - 0.016), AC.z).rotation.x = Math.PI / 2; // the end seals
     const ah = part('airHose', root, [-0.2, 0.5, 0.1], [-0.4, 1.09, 1.4]);
-    const HA = [OUT, [-0.455, 1.05, 1.345]]; // hose No.1 off the cap
-    const HB = [[-0.455, 1.05, 1.345], [-0.4, 1.06, 1.415]]; // the air cleaner pipe
-    const HC = [[-0.4, 1.06, 1.415], [-0.345, 1.063, 1.46], elbow]; // hose No.2 onto the manifold's elbow
-    tube(ah, HA, 0.03, M.kHose, 16);
-    tube(ah, HB, 0.029, M.gbPlastic, 16);
-    tube(ah, HC, 0.03, M.kHose, 16);
-    ringsAlong(ah, HA, 5, 0.03, 0.006, 0.003, M.kHose); // the corrugations
-    ringsAlong(ah, HC, 6, 0.03, 0.006, 0.003, M.kHose);
-    ringAt(ah, [OUT[0] + 0.01, OUT[1] + 0.002, OUT[2]], [1, 0.15, 0.3], 0.031, 0.008); // the four clamps
-    ringAt(ah, [-0.448, 1.051, 1.352], [1, 0.1, 0.9], 0.031, 0.008);
-    ringAt(ah, [-0.405, 1.06, 1.41], [1, 0.02, 0.9], 0.031, 0.008);
-    ringAt(ah, [elbow[0] + 0.012, elbow[1] - 0.004, elbow[2]], [1, -0.2, 0], 0.031, 0.008);
+    const HA = [[OUT[0] - 0.025, OUT[1] - 0.003, OUT[2] - 0.006], OUT, [OUT[0] - 0.01, OUT[1] + 0.05, OUT[2] + 0.035], [-0.4, 1.05, 1.36], [-0.4, 1.054, 1.38]]; // hose No.1: over the case's stub, up and back toward the engine, over the pipe's end
+    const HB = [[-0.4, 1.05, 1.36], [-0.4, 1.06, 1.415]]; // the air cleaner pipe, the hoses over its ends
+    const HC = [[-0.4, 1.057, 1.397], [-0.4, 1.06, 1.415], [-0.345, 1.063, 1.46], elbow, [elbow[0] + 0.02, elbow[1], elbow[2] + 0.005]]; // hose No.2 over the pipe's end and the elbow's spigot
+    tube(ah, HA, 0.035, M.kHose, 16);
+    tube(ah, HB, 0.03, M.gbPlastic, 16);
+    tube(ah, HC, 0.035, M.kHose, 16); // wider: it slides over the elbow's spigot and its retaining bead
+    ringsAlong(ah, HA, 9, 0.035, 0.006, 0.003, M.kHose, 0.42, 0.8); // the bellows section in the hose's middle: the moulded elbow off the stub and the straight end stay smooth (an LN106 hose photograph: eBay 177385998771)
+    ringAt(ah, [OUT[0] - 0.012, OUT[1] - 0.001, OUT[2] - 0.003], [1, 0.1, 0.2], 0.036, 0.008); // the four clamps, each over a hose end on its stub, pipe or spigot
+    ringAt(ah, [-0.4, 1.051, 1.367], [0, 0.1, 1], 0.036, 0.008);
+    ringAt(ah, [-0.405, 1.06, 1.41], [1, 0.02, 0.9], 0.036, 0.008);
+    ringAt(ah, [elbow[0] + 0.012, elbow[1] - 0.004, elbow[2]], [1, -0.2, 0], 0.036, 0.008);
   }
 
   // ============================================================ the gas: front pipe, cross run with the flex, muffler, tail pipe, fasteners, hangers, shields
@@ -147,15 +147,15 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
   const F0 = flange;
   const XL = -0.18; // the line inside the left rail the assembly hangs on
   const MZ0 = -0.66; // the muffler, z MZ0..MZ1
-  const MZ1 = -1.08;
+  const MZ1 = -1.14; // the oval can is ≈480 long
   const MY = 0.4;
   const FJ = [XL, MY, -0.585]; // the two-bolt flange: front pipe to the tail pipe assembly, left of the propshaft
   const XT = -0.56; // the tail pipe's exit, inboard of the left rear corner
   const ZT = L.ZR - 0.66;
-  const FP = [F0, [0.25, 0.7, 1.22], [0.3, 0.56, 1.1], [0.32, 0.45, 0.9], [0.31, 0.41, 0.62], [0.3, 0.41, 0.3], [0.29, 0.42, 0.0], [0.27, 0.46, -0.1]]; // down the right of the housing, along the gearbox
-  const XO = [[0.27, 0.46, -0.1], [0.2, 0.52, -0.28], [0.15, 0.58, -0.4], [-0.05, 0.6, -0.46], [XL, 0.5, -0.52], FJ]; // behind the transfer, over the propshaft, to the flange
-  const FX = [[0.2, 0.52, -0.28], [0.15, 0.58, -0.4], [0.0, 0.6, -0.455]]; // the braided flex section in the cross run
-  const TP = [[XL, MY, MZ1 - 0.02], [XL - 0.05, MY + 0.02, MZ1 - 0.12], [-0.3, 0.52, L.ZR - 0.02], [-0.38, 0.5, L.ZR - 0.22], [-0.48, 0.42, L.ZR - 0.5], [XT, 0.4, ZT]];
+  const FP = [F0, [0.25, 0.7, 1.1], [0.3, 0.56, 1.0], [0.32, 0.45, 0.85], [0.31, 0.41, 0.62], [0.3, 0.41, 0.3], [0.29, 0.42, 0.0], [0.3, 0.45, -0.05]]; // down the right of the housing, along the gearbox
+  const XO = [[0.3, 0.45, -0.05], [0.3, 0.46, -0.19], [0.22, 0.53, -0.3], [0.15, 0.6, -0.4], [-0.05, 0.64, -0.46], [XL, 0.5, -0.52], FJ]; // outboard of the transfer's front output boss, behind it over the propshaft, to the flange
+  const FX = [[0.22, 0.53, -0.3], [0.15, 0.6, -0.4], [0.0, 0.64, -0.455]]; // the braided flex section in the cross run
+  const TP = [[XL, MY, MZ1 - 0.02], [XL - 0.05, MY + 0.02, MZ1 - 0.12], [-0.3, 0.52, L.ZR - 0.02], [-0.36, 0.47, L.ZR - 0.22], [-0.48, 0.42, L.ZR - 0.5], [XT, 0.4, ZT]];
   {
     const fp = part('frontPipe', root, [0.4, -0.25, 0], [0.3, 0.55, 1.0]);
     tube(fp, FP, R, M.exPipe);

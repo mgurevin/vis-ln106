@@ -164,9 +164,9 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
     const fl = part('pinFlange', pin, [0, 0, 0.5], [0.05, 0.05, zFace - 0.01]);
     place(add(fl, cylZ(0.0215, 0.05), M.steelDark), 0, 0, zFace - 0.027);
     place(add(fl, ringZ(0.022, 0.05, 0.012), M.steelDark), 0, 0, zFace - 0.006);
-    const nt = part('pinNut', pin, [0, 0, 0.58], [0.016, 0.03, zFace]);
-    place(add(nt, hexZ(0.016, 0.012), M.steel), 0, 0, zFace - 0.006);
-    place(add(nt, ringZ(0.0105, 0.0195, 0.003), M.steel), 0, 0, zFace - 0.0135);
+    const nt = part('pinNut', pin, [0, 0, 0.58], [0.016, 0.03, zFace + 0.006]);
+    place(add(nt, hexZ(0.016, 0.012), M.steel), 0, 0, zFace + 0.006); // outside the flange face, in the yoke's recess
+    place(add(nt, ringZ(0.0105, 0.0195, 0.003), M.steel), 0, 0, zFace + 0.0015);
     const df = part('deflector', pin, [0, 0, 0.44], [0.04, 0.04, zFace - 0.045]);
     place(add(df, latheZ([[0.0215, 0], [0.028, 0], [0.04, -0.006], [0.04, -0.008], [0.027, -0.0025], [0.0215, -0.0025], [0.0215, 0]]), M.steelDark), 0, 0, zFace - 0.044);
     const sl = part('pinSeal', pin, [0, 0, 0.38], [0.034, 0.034, 0.242]);
@@ -187,6 +187,7 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
     bevelHead(add, pg, M, nPin, 0.03, 0.042, zMesh - 0.022, zMesh + 0.024);
     place(add(pg, cylZ(0.018, zFace - 0.012 - (zMesh + 0.024)), M.steel), 0, 0, (zMesh + 0.024 + zFace - 0.012) / 2);
     place(add(pg, gearGeo(24, 0.0175, 0.04, 0.012, 0, 0.0004), M.steel), 0, 0, zFace - 0.03); // the flange splines
+    place(add(pg, cylZ(0.011, 0.024), M.steel), 0, 0, zFace); // the threaded end, through the flange into the nut
   }
 
   // ============================================================ ring gear, case and internals
@@ -299,14 +300,16 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
     const nlL = part('nutLocks', carrier, [-0.3, 0.3, 0], [-0.125, 0.06, 0.0]);
     const nlR = part('nutLocks', carrier, [0.3, 0.3, 0], [0.125, 0.06, 0.0]);
     for (const [g, x] of [[nlL, -0.1255], [nlR, 0.1255]]) {
-      place(add(g, new THREE.BoxGeometry(0.003, 0.03, 0.012), M.steelDark), x, 0.04, 0.0);
-      place(add(g, hexX(0.004, 0.007), M.steel), x - Math.sign(x) * 0.005, 0.05, 0.0);
+      place(add(g, new THREE.BoxGeometry(0.003, 0.012, 0.03), M.steelDark), x, 0.0, -0.04);
+      place(add(g, hexX(0.004, 0.007), M.steel), x - Math.sign(x) * 0.005, 0.0, -0.05);
     }
-    const bc = part('bearingCaps', carrier, [0, 0.36, 0], [0.0, 0.08, 0.0]);
+    // the caps come off toward the ring gear: their two bolts run along the pinion axis into the carrier (the
+    // Toyota 8" third member's saddles are split across the pinion, not top to bottom)
+    const bc = part('bearingCaps', carrier, [0, 0, -0.36], [0.0, 0.0, -0.08]);
     for (const x of [-0.1, 0.1]) {
-      place(add(bc, halfRingX(0.045, 0.062, 0.028), CAST), x, 0, 0);
-      place(add(bc, new THREE.BoxGeometry(0.028, 0.018, 0.1), CAST), x, 0.06, 0);
-      for (const dz of [-0.038, 0.038]) place(add(bc, cylY(0.006, 0.012, 0.006, 6), M.steelDark), x, 0.075, dz);
+      place(add(bc, halfRingX(0.045, 0.062, 0.028), CAST), x, 0, 0).rotation.x = -Math.PI / 2;
+      place(add(bc, new THREE.BoxGeometry(0.028, 0.1, 0.018), CAST), x, 0, -0.062);
+      for (const dy of [-0.038, 0.038]) place(add(bc, cylZ(0.006, 0.012, 0.006, 6), M.steelDark), x, dy, -0.075);
     }
     const cr = part('carrier', carrier, [0, 0.45, 0.3], [0.1, 0.1, 0.12]);
     // the mouth flange on the banjo, the dome round the ring gear, the lower halves of the bearing saddles, the nose
@@ -315,8 +318,8 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
     for (const x of [-0.1, 0.1]) {
       const low = add(cr, halfRingX(0.045, 0.062, 0.028), CAST);
       low.position.set(x, 0, 0);
-      low.rotation.x = Math.PI;
-      place(add(cr, new THREE.BoxGeometry(0.028, 0.04, 0.09), CAST), x, -0.055, 0.03); // the saddle's web down to the dome
+      low.rotation.x = Math.PI / 2; // the saddle half, on the dome's side
+      place(add(cr, new THREE.BoxGeometry(0.028, 0.09, 0.04), CAST), x, 0, 0.03); // the saddle's web into the dome
     }
     const nose = add(cr, latheZ([[0.034, 0], [0.05, 0], [0.066, -0.08], [0.066, -0.17], [0.034, -0.17], [0.034, 0]]), CAST);
     nose.position.set(0, -pinionDrop, 0.262);
@@ -339,7 +342,7 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
     const dirZ = front ? -1 : 1; // which way the carrier mouth faces
     const hs = part('housing', root, [0, 0, -0.5 * dirZ], [-0.2, 0.05, 0]);
     const banjo = add(hs, new THREE.SphereGeometry(0.16, 40, 24), CAST);
-    banjo.scale.set(1, 1, 0.6); // the pumpkin: round seen along the pinion (Ø 0.32), shallow front to back
+    banjo.scale.set(1, 1, 0.7); // the pumpkin: round seen along the pinion (Ø 0.32), shallow front to back, deep enough for the ring gear
     place(add(hs, ringZ(0.1, 0.166, 0.03), CAST), 0, 0, dirZ * 0.03); // the mouth, its face meeting the carrier flange
     const [xl, xr] = [tubes.left, tubes.right];
     place(add(hs, cylX(0.04, Math.abs(xl) - 0.1), CAST), (xl - 0.1) / 2, 0, 0);
@@ -348,9 +351,9 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
     const br = part('breather', root, [0, 0.3, 0], [0.17, 0.08, 0]);
     place(add(br, cylY(0.006, 0.018, 0.004), M.steelDark), front ? -0.17 : 0.17, 0.047, 0);
     place(add(br, cylY(0.0045, 0.012), M.gbBoot || M.rubber), front ? -0.17 : 0.17, 0.062, 0);
-    const fp = part('fillPlug', root, [0.0, 0.0, -0.35 * dirZ], [0.06, 0.0, -0.1 * dirZ]);
-    place(add(fp, hexZ(0.0135, 0.014), M.steelDark), 0.06, -0.01, -dirZ * 0.096); // on the bowl's back face
-    place(add(fp, ringZ(0.011, 0.016, 0.002), M.gbGasket), 0.06, -0.01, -dirZ * 0.0885);
+    const fp = part('fillPlug', root, [0.0, 0.0, -0.35 * dirZ], [0.09, 0.02, -0.1 * dirZ]);
+    place(add(fp, hexZ(0.0135, 0.014), M.steelDark), 0.09, 0.02, -dirZ * 0.097); // on the bowl's back face, beside the ring gear
+    place(add(fp, ringZ(0.011, 0.016, 0.002), M.gbGasket), 0.09, 0.02, -dirZ * 0.0915);
     const dp = part('drainPlug', root, [0, -0.4, 0], [0.0, -0.17, 0]);
     place(add(dp, cylY(0.0135, 0.014, 0.0135, 6), M.steelDark), 0, -0.167, 0);
     place(add(dp, cylY(0.016, 0.002), M.gbGasket), 0, -0.1595, 0);
@@ -361,10 +364,10 @@ export function buildAxle({front, M, HOUSE, SPEC, gearGeo, add, pinionDrop = 0.0
       const rO = 0.152;
       const th0 = Math.acos(lvl / rO);
       const bowl = add(oil, new THREE.SphereGeometry(rO, 40, 20, 0, TAU, th0, Math.PI - th0), M.oil, false);
-      bowl.scale.set(1, 1, 0.6);
+      bowl.scale.set(1, 1, 0.7);
       const top = add(oil, new THREE.CircleGeometry(Math.sqrt(rO * rO - lvl * lvl), 40), M.oil, false);
       top.rotation.x = -Math.PI / 2;
-      top.scale.set(1, 1, 0.6);
+      top.scale.set(1, 1, 0.7);
       top.position.y = lvl;
       for (const x of [xl, xr]) place(add(oil, new THREE.BoxGeometry(Math.abs(x) - 0.1, 0.024, 0.04), M.oil, false), x < 0 ? (x - 0.1) / 2 : (x + 0.1) / 2, -0.024, 0);
       oil.traverse((m) => {

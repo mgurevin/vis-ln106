@@ -190,7 +190,7 @@ export function buildLights({M, add, aoSkip, L}) {
   const RX = 0.785; // the rear lamps' centres
   const RY = 1.06;
   const ZB = -2.49; // the rear lamp housings' centre (the lens face at −2.521)
-  const LIC = [0, 1.27, -2.5];
+  const LIC = [0, 0.57, -2.615]; // the licence lamps on the rear bumper's top edge, over the plate on its face (the double cab photos)
   const HL_C = [-HX, HY + 0.02, ZF - 0.04]; // the lamps' connectors, behind each unit
   const HR_C = [HX, HY + 0.02, ZF - 0.04];
   const CL_C = [-CX, HY + 0.01, ZF - 0.03];
@@ -211,7 +211,7 @@ export function buildLights({M, add, aoSkip, L}) {
   // frame wire down the left kick panel and sill and along the left rail; the lamp and ground leads
   const JG = [J.toArray(), [-0.69, 1.1, 0.86], [-0.63, 1.115, 0.92], G.toArray()];
   const FRONT_L = [G.toArray(), [-0.62, 1.1, 1.0], [-0.69, 1.05, 1.3], [-0.715, 1.0, 1.6], [-0.715, 0.965, 1.88], [-0.66, 0.9, 2.0], HL_C];
-  const FRONT_X = [HL_C, [-0.45, 0.99, 2.03], [0, 1.01, 2.03], [0.45, 0.99, 2.03], HR_C];
+  const FRONT_X = [HL_C, [-0.45, 0.99, 2.02], [-0.2, 1.015, 2.02], [0, 1.015, 2.02], [0.2, 1.015, 2.02], [0.45, 0.99, 2.02], HR_C]; // along the radiator's upper tank, just behind it and over the fan shroud's top edge
   const RELAY_FEED = [[RB.x + 0.02, RB.y, RB.z - 0.07], [0.7, 0.98, 1.42], [0.715, 0.97, 1.65], [0.715, 0.965, 1.88], [0.66, 0.9, 2.0], HR_C];
   const COWL_X = [[RB.x, RB.y + 0.02, RB.z], [0.62, 1.02, 1.25], [0.5, 1.08, 1.0], [0.2, 1.115, 0.97], [-0.3, 1.13, 0.98], G.toArray()];
   const FL_FEED = [[0.56, 1.0, 1.58], [0.58, 1.0, 1.54], [RB.x, RB.y + 0.02, RB.z]]; // the fusible links at the battery to the block
@@ -224,14 +224,14 @@ export function buildLights({M, add, aoSkip, L}) {
   const KG_W = [J.toArray(), [-0.728, 1.0, 0.81], [-0.74, 0.88, 0.82], KG];
   const REAR = [J.toArray(), [-0.73, 1.0, 0.78], [-0.75, 0.72, 0.78], [-0.77, 0.6, 0.6], [-0.77, 0.585, 0.0], [-0.77, 0.585, -0.75], [-0.6, 0.6, -0.85], [-0.435, 0.675, -0.92], [-0.435, 0.675, -1.3], [-0.435, 0.675, -1.8], [-0.435, 0.675, -2.3], [-0.5, 0.74, -2.4], [-0.66, 0.88, -2.44], RL_C];
   const REAR_X = [[-0.435, 0.675, -2.3], [-0.3, 0.68, -2.4], [0.3, 0.68, -2.4], [0.435, 0.675, -2.3], [0.5, 0.74, -2.4], [0.66, 0.88, -2.44], RR_C];
-  const LIC_W = [[-0.3, 0.68, -2.4], [-0.2, 1.0, -2.46], LIC_C];
+  const LIC_W = [[-0.3, 0.68, -2.4], [-0.15, 0.66, -2.52], LIC_C];
   const GND_CL = [CL_C, [-0.73, 0.93, 2.0], FG_L];
   const GND_TL = [TL_C, [-0.64, 0.6, 2.1], [-0.7, 0.9, 2.0], FG_L];
   const GND_CR = [CR_C, [0.73, 0.93, 2.0], FG_R];
   const GND_TR = [TR_C, [0.64, 0.6, 2.1], [0.7, 0.9, 2.0], FG_R];
   const GND_RL = [RL_C, [-0.6, 0.8, -2.4], RG];
   const GND_RR = [RR_C, [0.6, 0.8, -2.42], [0, 0.69, -2.38], RG];
-  const GND_LIC = [LIC_C, [-0.15, 1.0, -2.45], [-0.4, 0.72, -2.38], RG];
+  const GND_LIC = [LIC_C, [-0.2, 0.64, -2.5], [-0.4, 0.72, -2.38], RG];
   // the stop lamp switch's lead (dash.js draws the switch wires to the junction; the trace runs it as the STOP circuit)
   const STOP_W = [J.toArray(), [-0.62, 1.1, 0.86], [-0.46, 1.13, 0.9], STOP0];
 
@@ -285,8 +285,8 @@ export function buildLights({M, add, aoSkip, L}) {
   const HZ_W = [[HZ[0], HZ[1] - 0.012, HZ[2] + 0.02], [-0.25, 1.19, 0.74], [-0.45, 1.2, 0.75], [-0.6, 1.15, 0.78], [-0.68, 1.1, 0.8], J.toArray()];
   {
     const hz = part('hazardSwitch', root, [0.0, 0.2, -0.15], HZ);
-    cz(hz, 0.009, 0.012, M.gbPlastic, HZ[0], HZ[1], HZ[2] + 0.014); // the bezel
-    const cap = cz(hz, 0.0075, 0.008, M.red, HZ[0], HZ[1], HZ[2] + 0.004); // the cap, with the triangle
+    box(hz, 0.03, 0.022, 0.006, M.gbPlastic, HZ[0], HZ[1], HZ[2] + 0.003); // the rectangular bezel in the panel
+    const cap = box(hz, 0.024, 0.017, 0.008, M.red, HZ[0], HZ[1], HZ[2] + 0.009); // the red push button, with the triangle
     aoSkip.push(cap);
     box(hz, 0.02, 0.016, 0.03, M.enBatt, HZ[0], HZ[1] - 0.002, HZ[2] - 0.018); // the switch body behind the panel
     tube(hz, HZ_W, 0.003);
@@ -297,7 +297,7 @@ export function buildLights({M, add, aoSkip, L}) {
   const FLR_W = [[FLR[0], FLR[1] - 0.012, FLR[2]], [-0.63, 1.0, 0.79], [-0.69, 1.05, 0.8], J.toArray()];
   {
     const fl = part('flasher', root, [-0.15, 0.15, 0.1], FLR);
-    cy(fl, 0.013, 0.028, M.ltRelay, ...FLR, 20);
+    box(fl, 0.025, 0.035, 0.025, M.ltRelay, ...FLR); // the square flasher box
     box(fl, 0.022, 0.008, 0.016, M.enBatt, FLR[0], FLR[1] - 0.018, FLR[2]); // the connector
     for (const dx of [-0.006, 0, 0.006]) place(add(fl, new THREE.CylinderGeometry(0.0012, 0.0012, 0.006, 6), M.brass), FLR[0] + dx, FLR[1] - 0.016, FLR[2]); // B · L · E
     tube(fl, FLR_W, 0.0035);
@@ -358,8 +358,11 @@ export function buildLights({M, add, aoSkip, L}) {
   headlamp('headlampR', 1);
   const clearanceLamp = (key, sx) => {
     const c = part(key, root, [sx * 0.18, 0.1, 0.3], [sx * CX, HY, ZF]);
-    box(c, 0.07, 0.1, 0.05, M.gbPlastic, sx * CX, HY, ZF + 0.01); // the housing in the front panel
-    const l = box(c, 0.06, 0.09, 0.006, LENS.clear, sx * CX, HY, ZF + 0.038, false);
+    box(c, 0.07, 0.14, 0.05, M.gbPlastic, sx * CX, HY, ZF + 0.01); // the housing in the front panel, tall beside the headlamp
+    const l = box(c, 0.06, 0.13, 0.006, LENS.clear, sx * CX, HY, ZF + 0.038, false);
+    box(c, 0.012, 0.14, 0.09, M.gbPlastic, sx * (CX + 0.034), HY, ZF - 0.035); // the wrap-round section on the fender corner
+    const l2 = box(c, 0.006, 0.13, 0.08, LENS.clear, sx * (CX + 0.043), HY, ZF - 0.035, false);
+    aoSkip.push(l2);
     aoSkip.push(l);
     cz(c, 0.004, 0.014, M.ltChrome, sx * CX, HY, ZF - 0.01); // the bulb's base
     box(c, 0.012, 0.01, 0.01, M.enBatt, sx * CX, HY + 0.01, ZF - 0.03);
@@ -411,13 +414,13 @@ export function buildLights({M, add, aoSkip, L}) {
   rearLamp('rearLampR', 1, LENS.turnR);
   {
     const lc = part('licenceLamp', root, [0, 0.2, -0.3], LIC);
-    for (const dx of [-0.09, 0.09]) {
-      box(lc, 0.06, 0.022, 0.03, M.gbPlastic, LIC[0] + dx, LIC[1], LIC[2]); // the two lamp bodies on the tailgate's top edge
-      const l = box(lc, 0.05, 0.006, 0.024, LENS.licence, LIC[0] + dx, LIC[1] - 0.013, LIC[2] - 0.004, false); // the lens, down at the plate
+    for (const dx of [-0.2, 0.2]) {
+      box(lc, 0.05, 0.02, 0.03, M.gbPlastic, LIC[0] + dx, LIC[1], LIC[2]); // the two lamp bodies on the bumper's top, overhanging its face
+      const l = box(lc, 0.04, 0.004, 0.024, LENS.licence, LIC[0] + dx, LIC[1] - 0.012, LIC[2], false); // the lens, down at the plate
       aoSkip.push(l);
-      tube(lc, [[LIC[0] + dx, LIC[1] + 0.012, LIC[2] + 0.014], LIC_C], 0.0025);
+      tube(lc, [[LIC[0] + dx, LIC[1] + 0.011, LIC[2] + 0.01], LIC_C], 0.0025);
     }
-    box(lc, 0.24, 0.055, 0.003, M.ltPlate, 0, 1.19, LIC[2] - 0.022); // the plate
+    box(lc, 0.52, 0.11, 0.003, M.ltPlate, 0, 0.5, -2.6015); // the plate on the bumper's face
   }
   {
     const rg = part('rearGround', root, [-0.2, 0.15, -0.2], RG);
@@ -441,7 +444,7 @@ export function buildLights({M, add, aoSkip, L}) {
   const HN = {y: 0.74, z: 2.0}; // the horns on the radiator support's front face behind the grille
   const HNL = [-0.3, HN.y, HN.z];
   const HNL_C = [-0.3, HN.y + 0.02, HN.z - 0.03];
-  const HORN_LW = [HL_C, [-0.45, 0.99, 2.03], [-0.36, 0.9, 2.0], HNL_C];
+  const HORN_LW = [HL_C, [-0.45, 0.985, 2.02], [-0.36, 0.9, 2.0], HNL_C];
   const HB_L = [-0.3, HN.y + 0.045, HN.z - 0.035]; // the bracket bolts into the support
   {
     const hw = part('hornWire', root, [0, 0.35, 0.1], [-0.3, 0.95, 2.0]);
@@ -471,7 +474,7 @@ export function buildLights({M, add, aoSkip, L}) {
   {
     const hg = part('hornGround', root, [0, 0.25, 0.15], [0, HN.y + 0.05, HN.z - 0.04]);
     box(hg, 0.016, 0.003, 0.012, M.brass, HB_L[0], HB_L[1] - 0.004, HB_L[2]); // the tab's foot under the bolt: the horn's ground
-    tube(hg, GND_HL, 0.002);
+    // no wire: the ground path is the bracket itself (GND_HL only carries the current trace)
   }
 
   for (const p of parts) {

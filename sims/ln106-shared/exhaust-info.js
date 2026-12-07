@@ -23,8 +23,8 @@ export const EX_INFO = {
     pn: v('17801-54060 (yatay kutuda 17801-54080 → 54120)', '17801-54060 (horizontal housing: 17801-54080 → 54120)'),
   },
   'x:airHose': {
-    tr: "Filtre kapağından emme manifoldunun ön ucundaki giriş dirseğine hava üç parçayla gider: körüklü hortum No.1, ara boru ve körüklü hortum No.2; körükler motorun takozları üzerindeki hareketini alır. Dört kelepçe. Karter havalandırma hortumu dirseğin hemen önünde hortuma girer.",
-    en: "From the cleaner's cap to the inlet elbow on the front end of the intake manifold the air runs in three pieces: corrugated hose No.1, the pipe and corrugated hose No.2; the corrugations take up the engine's movement on its mounts. Four clamps. The crankcase ventilation hose enters the hose just ahead of the elbow.",
+    tr: "Filtre kutusunun yan çıkışından emme manifoldunun ön ucundaki giriş dirseğine hava üç parçayla gider: hortum No.1 (bir ucu kalıp dirsek, ortası körüklü, öbür ucu düz; bir LN106 hortumunun satış fotoğrafına göre), ara boru ve kısa hortum No.2. Hortumlar çıkış ağzının, borunun uçlarının ve dirseğin üzerine geçer; dört kelepçe. Körük motorun takozları üzerindeki hareketini alır. Karter havalandırma hortumu dirseğin hemen önünde hortumun üstüne nipelle girer. Snorkel montaj kılavuzu bu hattı tek bir lastik kanal diye anar; EPC üç parça sayar (?).",
+    en: "From the cleaner case's side outlet to the inlet elbow on the front end of the intake manifold the air runs in three pieces: hose No.1 (a moulded elbow at one end, a bellows in the middle, a straight end; after a sale photograph of an LN106 hose), the pipe and the short hose No.2. The hoses slide over the outlet stub, the pipe's ends and the elbow; four clamps. The bellows takes up the engine's movement on its mounts. The crankcase ventilation hose enters the top of the hose just ahead of the elbow through a nipple. A snorkel fitting guide calls this run one rubber duct; the EPC counts three pieces (?).",
     pn: v('hortum No.1 17881-54350 · boru 17885-54180 · hortum No.2 17882-54340', 'hose No.1 17881-54350 · pipe 17885-54180 · hose No.2 17882-54340'),
   },
   'x:frontPipe': {

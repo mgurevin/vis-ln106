@@ -219,11 +219,74 @@ export function buildTruck() {
       c.position.set(0, y, z);
     }
     for (const sx of [-1, 1]) {
-      const dp = add(frame, new THREE.BoxGeometry(0.06, 0.2, 0.07), M.frame); // the No.1 member's drop plates off the rails' undersides, the radiator's cushions sit on the member
-      dp.position.set(sx * (L.railX - 0.06), 0.415, 2.0);
+      const dp = add(frame, new THREE.BoxGeometry(0.05, 0.2, 0.07), M.frame); // the No.1 member's drop plates off the rails' undersides, the radiator's cushions sit on the member
+      dp.position.set(sx * (L.railX - 0.065), 0.415, 2.0);
     }
     anchor(frame, 'frame', L.railX, L.railY + 0.08, -1.0);
   }
+
+  // ============================================================ suspension: leaf packs, hangers, shackles, shocks, bump stops
+  // the shorter leaves nest under the main leaf on the same curve (camber ∝ length²); the eyes at the main leaf's ends;
+  // two clips hold the pack together either side of the axle
+  const leafPack = (grp, x, yMain, z, len, camber, n) => {
+    for (let i = 0; i < n; i++) {
+      const l = [0.9, 0.65, 0.4][i];
+      const m = tag(add(grp, leafGeo(l, camber * (l / len) ** 2, 0.009, 0.06), M.iron), 'leaf');
+      m.position.set(x, yMain - 0.009 * (i + 1), z);
+    }
+    for (const sz of [-1, 1]) {
+      const e = tag(add(grp, new THREE.CylinderGeometry(0.021, 0.021, 0.062, 20), M.iron), 'leaf');
+      e.rotation.z = Math.PI / 2;
+      e.position.set(x, yMain + camber + 0.01, z + (sz * len) / 2);
+      const u = 0.35 / len;
+      const top = 0.032 * (1 - 1.6 * u * u);
+      const c = tag(add(grp, new THREE.BoxGeometry(0.074, top + 0.009 * n + 0.006, 0.012), M.steelDark), 'leaf');
+      c.position.set(x, yMain + camber * 4 * u * u + (top - 0.009 * n) / 2, z + sz * 0.35);
+    }
+  };
+  const yRailBottom = L.railY - 0.075;
+  // a fixed hanger: two plates off the rail's underside straddling the eye, the pin through them
+  const hanger = (x, yEye, z, dx, yBottom) => {
+    for (const s of [-1, 1]) add(frame, new THREE.BoxGeometry(0.008, yRailBottom - yBottom, 0.08), M.frame).position.set(x + s * dx, (yRailBottom + yBottom) / 2, z);
+    const pin = add(frame, new THREE.CylinderGeometry(0.009, 0.009, 2 * dx + 0.016, 12), M.frame);
+    pin.rotation.z = Math.PI / 2;
+    pin.position.set(x, yEye, z);
+  };
+  // a shackle: a bracket on the rail carries the upper pin, two links hang the eye from it
+  const shackle = (x, yEye, z, yPin, dxBracket, dxLink) => {
+    for (const s of [-1, 1]) {
+      const onSide = yPin > yRailBottom - 0.03; // the pin level with the rail: the bracket plates bolt to its sides
+      add(frame, new THREE.BoxGeometry(0.008, onSide ? 0.06 : yRailBottom - yPin + 0.03, 0.08), M.frame).position.set(x + s * dxBracket, onSide ? yPin : (yRailBottom + yPin - 0.03) / 2, z);
+      add(frame, new THREE.BoxGeometry(0.006, yPin - yEye + 0.06, 0.04), M.frame).position.set(x + s * dxLink, (yPin + yEye) / 2, z);
+    }
+    for (const yy of [yEye, yPin]) {
+      const pin = add(frame, new THREE.CylinderGeometry(0.009, 0.009, 2 * dxBracket + 0.02, 12), M.frame);
+      pin.rotation.z = Math.PI / 2;
+      pin.position.set(x, yy, z);
+    }
+  };
+  // a telescopic shock between two eyes: the cup and body from the lower eye, the rod up to the upper
+  const shock = (grp, lo, hi) => {
+    const a = new V3(...lo);
+    const b = new V3(...hi);
+    const d = new V3().subVectors(b, a);
+    const len = d.length();
+    const at = (t) => a.clone().addScaledVector(d, t / len);
+    const lb = Math.min(0.3, len * 0.55); // the body ends a little past half way, the rod runs on to just short of the upper eye
+    for (const m of [tubeBetween(at(0.03), at(0.06), 0.012, M.steelDark, 24, 0.022), tubeBetween(at(0.06), at(lb), 0.022, M.steelDark), tubeBetween(at(lb), at(len - 0.025), 0.008, M.steel)]) {
+      grp.add(m);
+      tag(m, 'leaf');
+    }
+    for (const p of [a, b]) {
+      const e = tag(add(grp, new THREE.CylinderGeometry(0.016, 0.016, 0.03, 16), M.rubber), 'leaf');
+      e.rotation.z = Math.PI / 2;
+      e.position.copy(p);
+    }
+  };
+  const bumpStop = (x, z, h = 0.036) => {
+    add(frame, new THREE.BoxGeometry(0.07, 0.012, 0.06), M.frame).position.set(x, yRailBottom - 0.006, z);
+    add(frame, new THREE.BoxGeometry(0.06, h, 0.05), M.rubber).position.set(x, yRailBottom - 0.012 - h / 2, z);
+  };
 
   // ============================================================ engine (engine.js: every part, pan to fan)
   const engine = (S.engine = new THREE.Group());
@@ -305,19 +368,33 @@ export function buildTruck() {
   const RAX = {ax: rax};
   {
     const z = L.ZR;
-    // leaf springs under the tubes (spring under axle), the pack clamped by a U-bolt plate
+    // leaf springs under the tubes (spring under axle): the main leaf with its eyes, three shorter leaves nested under
+    // it, the U-bolt plate below with the shock's lower mount on its outer end; the front eye in a fixed hanger, the
+    // rear on a shackle; the shocks behind the axle up to brackets on the rails' outer faces (the photos: both behind,
+    // the stagger unconfirmed); the bump stops under the rails over the tubes
     const leaf = leafGeo(1.25, 0.07, 0.032, 0.06);
     for (const s of [-1, 1]) {
+      const x = s * L.railX;
       const lf = tag(add(rearAxle, leaf, M.iron), 'leaf');
-      lf.position.set(s * L.railX, 0.275, z);
-      const pad = tag(add(rearAxle, new THREE.BoxGeometry(0.08, 0.02, 0.14), M.iron), 'leaf');
-      pad.position.set(s * L.railX, 0.265, z);
+      lf.position.set(x, 0.275, z);
+      leafPack(rearAxle, x, 0.275, z, 1.25, 0.07, 3);
+      const pad = tag(add(rearAxle, new THREE.BoxGeometry(0.16, 0.014, 0.14), M.iron), 'leaf');
+      pad.position.set(x + s * 0.03, 0.241, z);
       for (const dz of [-0.045, 0.045]) {
-        const ub = tag(add(rearAxle, new THREE.BoxGeometry(0.012, 0.16, 0.012), M.steelDark), 'leaf');
-        ub.position.set(s * L.railX + 0.035, 0.345, z + dz);
-        const ub2 = tag(add(rearAxle, new THREE.BoxGeometry(0.012, 0.16, 0.012), M.steelDark), 'leaf');
-        ub2.position.set(s * L.railX - 0.035, 0.345, z + dz);
+        for (const dx of [-0.035, 0.035]) {
+          const ub = tag(add(rearAxle, new THREE.BoxGeometry(0.012, 0.19, 0.012), M.steelDark), 'leaf');
+          ub.position.set(x + dx, 0.33, z + dz);
+          tag(add(rearAxle, new THREE.CylinderGeometry(0.009, 0.009, 0.008, 6), M.steelDark), 'leaf').position.set(x + dx, 0.23, z + dz);
+        }
       }
+      hanger(x, 0.355, z + 0.625, 0.038, 0.325);
+      shackle(x, 0.355, z - 0.625, 0.455, 0.044, 0.036);
+      shock(rearAxle, [s * 0.5, 0.26, z - 0.06], [s * 0.49, 0.6, z - 0.3]);
+      add(frame, new THREE.BoxGeometry(0.012, 0.05, 0.05), M.frame).position.set(s * (L.railX + 0.041), 0.6, z - 0.3); // the upper mount: a plate on the rail's side
+      const rsp = add(frame, new THREE.CylinderGeometry(0.008, 0.008, 0.056, 12), M.frame); // its pin through the shock's eye
+      rsp.rotation.z = Math.PI / 2;
+      rsp.position.set(s * (L.railX + 0.071), 0.6, z - 0.3);
+      bumpStop(x, z);
     }
     anchor(rearAxle, 'rearDiff', 0.17, L.TR + 0.1, z + 0.08);
     anchor(rearAxle, 'leaf', 0.5, 0.26, z + 0.4);
@@ -345,19 +422,34 @@ export function buildTruck() {
   {
     const {y, z} = L.fDiff;
     // the tie rod is the steering module's (s:tieRod), on the knuckle arms behind the axle
-    // leaf springs over the tubes (spring over axle), clamped by U-bolts
-    const leafF = leafGeo(1.2, 0.065, 0.032, 0.06);
+    // leaf springs over the tubes (spring over axle): the main leaf on a perch welded to the tube, two shorter leaves
+    // under it, the U-bolt plate on top carrying the shock's lower mount; the front eye in a fixed hanger, the rear on
+    // a shackle whose bracket straddles the rail; the shocks behind the axle up to brackets standing on the rails
+    const leafF = leafGeo(1.2, 0.025, 0.032, 0.06); // a flat-ish loaded spring: its eyes 25 mm above the centre
     for (const sx of [-1, 1]) {
+      const x = sx * L.railX;
       const lf = tag(add(frontAxle, leafF, M.iron), 'leaf');
-      lf.position.set(sx * L.railX, y + 0.06, z);
-      const pad = tag(add(frontAxle, new THREE.BoxGeometry(0.08, 0.02, 0.14), M.iron), 'leaf');
-      pad.position.set(sx * L.railX, y + 0.11, z);
+      lf.position.set(x, y + 0.08, z); // the pack 22 mm above the tube's top on the perch, so the tie rod (hung under the knuckle arms) passes under it
+      leafPack(frontAxle, x, y + 0.08, z, 1.2, 0.025, 2);
+      tag(add(frontAxle, new THREE.BoxGeometry(0.08, 0.024, 0.14), M.iron), 'leaf').position.set(x, y + 0.05, z); // the perch, welded on the tube's top
+      const pad = tag(add(frontAxle, new THREE.BoxGeometry(0.16, 0.02, 0.14), M.iron), 'leaf');
+      pad.position.set(x + sx * 0.03, y + 0.122, z);
       for (const dz of [-0.045, 0.045]) {
         for (const dx of [-0.035, 0.035]) {
-          const ub = tag(add(frontAxle, new THREE.BoxGeometry(0.012, 0.16, 0.012), M.steelDark), 'leaf');
-          ub.position.set(sx * L.railX + dx, y + 0.04, z + dz);
+          const ub = tag(add(frontAxle, new THREE.BoxGeometry(0.012, 0.19, 0.012), M.steelDark), 'leaf');
+          ub.position.set(x + dx, y + 0.05, z + dz);
+          tag(add(frontAxle, new THREE.CylinderGeometry(0.009, 0.009, 0.008, 6), M.steelDark), 'leaf').position.set(x + dx, y + 0.136, z + dz);
         }
       }
+      hanger(x, y + 0.115, z + 0.6, 0.036, 0.435);
+      shackle(x, y + 0.115, z - 0.6, 0.585, 0.052, 0.045);
+      shock(frontAxle, [sx * 0.5, y + 0.13, z - 0.09], [sx * 0.49, 0.7, z - 0.28]); // the lower eye behind the plate's end, under the knuckle arm's end; the upper eye 8 mm off the mount plate on its pin
+      tag(add(frontAxle, new THREE.BoxGeometry(0.03, 0.006, 0.03), M.iron), 'leaf').position.set(sx * 0.5, y + 0.11, z - 0.075); // the eye's seat off the plate's rear edge
+      add(frame, new THREE.BoxGeometry(0.012, 0.08, 0.05), M.frame).position.set(sx * (L.railX + 0.041), 0.68, z - 0.28); // the upper mount: a plate on the rail's side, under the steering shaft
+      const fsp = add(frame, new THREE.CylinderGeometry(0.008, 0.008, 0.056, 12), M.frame); // its pin through the shock's eye
+      fsp.rotation.z = Math.PI / 2;
+      fsp.position.set(sx * (L.railX + 0.071), 0.7, z - 0.28);
+      bumpStop(x, z + 0.12, 0.016); // a short block: the main leaf's top runs 20 mm under the rail here
     }
     anchor(frontAxle, 'frontDiff', L.fDiff.x + 0.14, y + 0.12, z - 0.04);
     anchor(frontAxle, 'cv', KX - 0.02, y - 0.09, z);
@@ -383,7 +475,7 @@ export function buildTruck() {
   // ============================================================ fuel and cooling (fluids.js: tank, lines, filter; radiator, hoses, reserve tank)
   const fluids = (S.fluids = new THREE.Group());
   root.add(fluids);
-  const flx = buildFluids({M, HOUSE, add, L, aoSkip, pump: {inlet: [-0.27, 0.83, 1.3], ret: [-0.27, 0.85, 1.33]}, headFront: [0.165, deck + 0.042, L.blockFront], pumpInlet: [0.2, 0.64, L.blockFront + 0.035], fanY: enx.fan.y});
+  const flx = buildFluids({M, HOUSE, add, L, aoSkip, pump: {inlet: [-0.27, 0.83, 1.3], ret: [-0.27, 0.85, 1.33]}, headFront: [0.165, deck + 0.042, L.blockFront], pumpInlet: [0.2, 0.652, L.blockFront + 0.035], fanY: enx.fan.y});
   fluids.add(flx.root);
   const FLX = {fl: flx};
   anchor(fluids, 'fluids', 0.26, 0.45, -0.88);

@@ -218,9 +218,9 @@ export function buildWiper({M, add, aoSkip, L}) {
   }
 
   // ============================================================ the fuse at the junction block, the motor wire, the earth
-  const MW = [J.toArray(), [-0.69, 1.095, 0.86], [-0.625, 1.115, 0.925], [-0.58, 1.124, 0.953], [-0.57, 1.132, 0.962], [-0.5, 1.122, 0.975], [-0.3, 1.112, 0.978], [-0.21, 1.077, 1.0], [-0.1, 1.107, 0.975], [0.2, 1.107, 0.97], [0.42, 1.1, 0.975], gw(0.47, -0.068, -0.024)]; // to the connector on the gear housing's front
+  const MW = [J.toArray(), [-0.69, 1.095, 0.86], [-0.625, 1.115, 0.925], [-0.58, 1.124, 0.953], [-0.57, 1.132, 0.962], [-0.5, 1.116, 0.967], [-0.44, 1.108, 0.967], [-0.3, 1.104, 0.976], [-0.21, 1.077, 1.0], [-0.1, 1.107, 0.975], [0.2, 1.107, 0.97], [0.42, 1.1, 0.975], gw(0.47, -0.068, -0.024)]; // to the connector on the gear housing's front
   const GB = [0.56, 1.04, 0.955]; // the earth bolt on the firewall
-  const GND = [gw(0.52, -0.138, -0.03), [0.55, 1.045, 0.99], [GB[0], GB[1], GB[2] + 0.004]];
+  const GND = [gw(0.5, -0.16, -0.03), [0.55, 1.03, 1.04], [0.555, 1.0, 1.0], [0.56, 1.02, 0.962], [GB[0], GB[1], GB[2] + 0.004]]; // from the gear housing's lower lug, under the can, up to the bolt
   {
     const mw = part('motorWire', root, [0, 0.4, 0.1], [0.05, 1.12, 0.975]);
     tube(mw, MW, 0.004);
@@ -237,11 +237,12 @@ export function buildWiper({M, add, aoSkip, L}) {
   let crankG;
   {
     const mo = part('motor', GF, [0.25, -0.2, 0.1], [MC.x + 0.06, MC.y, -0.02]);
-    box(mo, 0.06, 0.06, 0.028, M.enBatt, MC.x, MC.y, -0.044); // the gear housing
+    cz(mo, 0.042, 0.028, M.enBatt, MC.x, MC.y, -0.044, 28); // the round gear housing
+    for (const a of [1.0, 3.1, 5.2]) box(mo, 0.016, 0.012, 0.006, M.enBatt, MC.x + Math.cos(a) * 0.05, MC.y + Math.sin(a) * 0.05, -0.058); // its three mounting lugs
     cz(mo, 0.03, 0.006, M.enBatt, MC.x, MC.y, -0.031, 24); // its round cover
     cz(mo, 0.01, 0.01, M.steelDark, MC.x, MC.y, -0.027); // the output shaft's boss
-    cx(mo, 0.026, 0.09, M.gbPlastic, MC.x + 0.075, MC.y, -0.044, 24); // the motor can
-    cx(mo, 0.02, 0.012, M.enBatt, MC.x + 0.126, MC.y, -0.044, 20); // its end cap
+    cx(mo, 0.031, 0.075, M.gbPlastic, MC.x + 0.075, MC.y, -0.044, 24); // the motor can
+    cx(mo, 0.024, 0.012, M.enBatt, MC.x + 0.118, MC.y, -0.044, 20); // its end cap
     box(mo, 0.1, 0.085, 0.004, M.kFrame, MC.x + 0.01, MC.y, -0.061); // the bracket plate to the firewall
     for (const [bx, by] of [[-0.035, 0.035], [0.055, 0.035], [-0.035, -0.035], [0.055, -0.035]]) hex(mo, 0.004, 0.006, M.steelDark, MC.x + 0.01 + bx, MC.y + by, -0.056);
     box(mo, 0.018, 0.014, 0.012, M.gbPlastic, 0.47, MC.y + 0.03, -0.024); // the connector on the housing's front
@@ -265,7 +266,7 @@ export function buildWiper({M, add, aoSkip, L}) {
   const blades = {};
   const pivot = (key, P, side) => {
     const pv = part(key, GF, [0, -0.15, 0.15], [P.x, P.y, 0.03]);
-    cz(pv, 0.006, 0.084, M.steel, P.x, P.y, 0.008); // the shaft, through the cowl to the arm head
+    cz(pv, 0.006, 0.077, M.steel, P.x, P.y, 0.0115); // the shaft, from the nut under the lever through the cowl to the arm head
     cz(pv, 0.014, 0.034, M.iron, P.x, P.y, 0.003, 20); // the bushing body
     box(pv, 0.05, 0.026, 0.003, M.kFrame, P.x, P.y, 0.02); // its flange under the cowl skin
     ringAt(pv, [P.x, P.y, 0.033], [0, 0, 1], 0.009, 0.005, 0.004, M.rubber); // the grommet in the skin
@@ -273,7 +274,7 @@ export function buildWiper({M, add, aoSkip, L}) {
     lv.position.set(P.x, P.y, NL);
     pv.add(lv);
     box(lv, LEV, 0.012, 0.004, M.steelDark, LEV / 2, 0, 0); // the lever
-    cz(lv, 0.005, 0.028, M.steel, LEV, 0, 0, 12); // its pin, through both rod planes
+    cz(lv, 0.005, side === 'L' ? 0.016 : 0.028, M.steel, LEV, 0, side === 'L' ? 0.006 : 0, 12); // its pin: through both rod planes on the right, only up to rod No.2's on the left (the booster is just below)
     hex(lv, 0.007, 0.005, M.steelDark, 0, 0, -0.004); // the nut on the shaft's end
     levers[side] = lv;
     const am = part(`arm${side}`, GF, [0, 0.1, 0.3], [P.x + 0.18, P.y + 0.02, NA]);
@@ -300,16 +301,16 @@ export function buildWiper({M, add, aoSkip, L}) {
 
   // ============================================================ the washer: jar and pump, wire, hoses, nozzles
   const PUMP = [0.6, 0.855, 1.967]; // the jar at the right front corner ahead of the battery (engine.js), as the 1995 LN106 LHD and the RHD photos show
-  const WW = [J.toArray(), [-0.69, 1.09, 0.86], [-0.625, 1.11, 0.925], [-0.58, 1.12, 0.953], [-0.57, 1.128, 0.962], [-0.3, 1.104, 0.978], [-0.1, 1.099, 0.975], [0.2, 1.099, 0.97], [0.45, 1.084, 0.975], [0.6, 1.034, 1.05], [0.67, 0.994, 1.2], [0.69, 0.955, 1.45], [0.69, 0.945, 1.7], [0.67, 0.91, 1.88], [0.625, 0.885, 1.98]]; // with the cowl wire to the grommet, along the firewall with the main wire, forward along the right apron outboard of the battery
+  const WW = [J.toArray(), [-0.69, 1.09, 0.86], [-0.625, 1.11, 0.925], [-0.58, 1.12, 0.953], [-0.57, 1.128, 0.962], [-0.5, 1.112, 0.966], [-0.44, 1.104, 0.966], [-0.3, 1.1, 0.976], [-0.1, 1.099, 0.975], [0.2, 1.099, 0.97], [0.4, 1.113, 0.966], [0.48, 1.133, 0.963], [0.6, 1.133, 0.963], [0.63, 1.103, 0.983], [0.645, 1.023, 1.098], [0.67, 0.994, 1.2], [0.69, 0.955, 1.45], [0.69, 0.945, 1.7], [0.67, 0.91, 1.88], [0.625, 0.885, 1.98]]; // with the cowl wire to the grommet, along the firewall with the main wire, forward along the right apron outboard of the battery
   const HOSE = [[0.644, 0.85, 1.975], [0.67, 0.86, 1.97], [0.705, 0.9, 1.87], [0.725, 0.95, 1.6], [0.725, 0.985, 1.3], [0.71, 1.02, 1.08], [0.65, 1.09, 1.03], [0.5, 1.13, 1.02], [0, 1.13, 1.02]];
   const TJ = [0, 1.13, 1.02]; // the 3-way joint under the cowl
-  const NZ = [-0.3, 0.3].map((u) => ({u, w: gw(u, PV, 0.033)}));
+  const NZ = [-0.3, 0.3].map((u) => ({u, w: gw(u, PV - 0.03, 0.033)})); // ahead of the parked arms
   {
     const wt = part('washerTank', root, [0.3, 0.2, 0.3], [0.62, 0.98, 1.9]);
-    box(wt, 0.08, 0.13, 0.1, M.wpTank, 0.62, 0.905, 1.9, false); // the jar
-    box(wt, 0.07, 0.085, 0.09, M.wpFluid, 0.62, 0.885, 1.9, false); // the fluid in it
-    place(add(wt, new THREE.CylinderGeometry(0.016, 0.016, 0.012, 20), M.wpTank), 0.64, 0.976, 1.87); // the neck
-    place(add(wt, new THREE.CylinderGeometry(0.02, 0.02, 0.008, 20), M.gbPlastic), 0.64, 0.986, 1.87); // the cap
+    box(wt, 0.09, 0.19, 0.1, M.wpTank, 0.62, 0.935, 1.9, false); // the jar, tall and narrow
+    box(wt, 0.08, 0.14, 0.09, M.wpFluid, 0.62, 0.9, 1.9, false); // the fluid in it
+    place(add(wt, new THREE.CylinderGeometry(0.016, 0.016, 0.012, 20), M.wpTank), 0.64, 1.036, 1.87); // the neck
+    place(add(wt, new THREE.CylinderGeometry(0.02, 0.02, 0.008, 20), M.gbPlastic), 0.64, 1.046, 1.87); // the cap
     const pm = add(wt, new THREE.CylinderGeometry(0.013, 0.013, 0.034, 16), M.gbPlastic); // the motor-pump on the jar's front
     pm.rotation.x = Math.PI / 2;
     pm.position.set(...PUMP);
@@ -319,13 +320,13 @@ export function buildWiper({M, add, aoSkip, L}) {
     tube(ww, WW, 0.003);
     const wh = part('washerHose', root, [0.15, 0.3, 0.3], [0.72, 0.97, 1.4]);
     tube(wh, HOSE, 0.0035, M.wpHose);
-    tube(wh, [TJ, [0.3, 1.13, 1.02], [0.3, 1.15, 1.013], NZ[1].w], 0.0035, M.wpHose); // the branch under the cowl to the right nozzle
-    tube(wh, [TJ, [-0.3, 1.13, 1.02], [-0.3, 1.15, 1.013], NZ[0].w], 0.0035, M.wpHose); // and to the left one
+    tube(wh, [TJ, [0.3, 1.13, 1.02], NZ[1].w], 0.0035, M.wpHose); // the branch under the cowl to the right nozzle
+    tube(wh, [TJ, [-0.3, 1.13, 1.02], NZ[0].w], 0.0035, M.wpHose); // and to the left one
     box(wh, 0.012, 0.012, 0.012, M.gbPlastic, ...TJ); // the 3-way joint
     const nz = part('nozzles', GF, [0, 0.12, 0.25], [0.3, PV + 0.01, 0.05]);
     for (const {u} of NZ) {
-      box(nz, 0.016, 0.01, 0.008, M.gbPlastic, u, PV, 0.035);
-      box(nz, 0.006, 0.004, 0.004, M.steelDark, u, PV + 0.003, 0.04);
+      box(nz, 0.016, 0.01, 0.008, M.gbPlastic, u, PV - 0.03, 0.035);
+      box(nz, 0.006, 0.004, 0.004, M.steelDark, u, PV - 0.027, 0.04);
     }
   }
   for (const p of parts) {

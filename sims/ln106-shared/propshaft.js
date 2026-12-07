@@ -111,7 +111,7 @@ export function buildPropshafts({M, gearGeo, add, rear, front}) {
   // a flange yoke: the flange face at z0, the ears (on the x axis) reaching toward dir to the joint at z0 + dir·0.045
   const flangeYoke = (g, z0, dir) => {
     place(add(g, ringZ(0.0225, 0.047, 0.012), M.steelDark), 0, 0, z0 + dir * 0.006);
-    place(add(g, cylZ(0.03, 0.016), M.steelDark), 0, 0, z0 + dir * 0.02);
+    place(add(g, cylZ(0.03, 0.012), M.steelDark), 0, 0, z0 + dir * 0.022); // the hub, leaving the recess for the mating nut
     for (const s of [-1, 1]) place(add(g, new THREE.BoxGeometry(0.014, 0.03, 0.048), M.steelDark), s * EAR, 0, z0 + dir * 0.036);
   };
   // a welded shaft yoke round the joint at zc, its ears on the y axis, its base toward dir where the tube starts
@@ -188,22 +188,22 @@ export function buildPropshafts({M, gearGeo, add, rear, front}) {
     const fb0 = part('rFlangeBolts', e1.spin, [0, -0.2, 0], [0.036, -0.036, 0]);
     flangeBolts(fb0, 0, 1);
     ujKit('uj1', e1.spin, UJ, [0, 0.18, -0.06], s1.spin, 0);
-    const sh = part('iShaft', s1.spin, [0, 0, 0], [0.0365, 0.04, len1 / 2]);
+    const sh = part('iShaft', s1.spin, [0, 0, 0], [0.0325, 0.04, len1 / 2]);
     shaftYoke(sh, 0, 1);
-    tubeOf(sh, 0.056, len1 - 0.09, 0.0365);
+    tubeOf(sh, 0.056, len1 - 0.09, 0.0325);
     place(add(sh, cylZ(0.026, 0.074), M.steel), 0, 0, len1 - 0.053); // the shoulder up to the bearing seat
-    place(add(sh, cylZ(0.0195, 0.16), M.steel), 0, 0, len1 + 0.0); // the stub through the bearing
-    place(add(sh, gearGeo(24, 0.0185, 0.05, 0.015, 0, 0.0004), M.steel), 0, 0, len1 + 0.047); // the splines for the flange
+    place(add(sh, cylZ(0.0195, 0.144), M.steel), 0, 0, len1 - 0.008); // the stub through the bearing, ending at the flange nut
+    place(add(sh, gearGeo(24, 0.0185, 0.034, 0.015, 0, 0.0004), M.steel), 0, 0, len1 + 0.033); // the splines for the flange
     const fb = part('rFlangeBolts', s1.spin, [0, -0.2, 0], [0.036, -0.036, len1 + 0.05]);
     flangeBolts(fb, len1 + 0.05, 1);
     const bw = part('balanceWeights', s1.spin, [0, 0.14, 0], [0.0, 0.04, 0.26]);
-    weight(bw, 0.26, 0.4, 0.0365);
-    weight(bw, len1 - 0.2, 2.2, 0.0365);
+    weight(bw, 0.26, 0.4, 0.0325);
+    weight(bw, len1 - 0.2, 2.2, 0.0325);
     // the centre flange on the splines, its nut in the recess of the mating yoke
     const cf = part('cbFlange', s1.spin, [0, 0, 0.14], [0.047, 0.03, len1 + 0.04]);
     place(add(cf, cylZ(0.03, 0.034), M.steelDark), 0, 0, len1 + 0.033);
     place(add(cf, ringZ(0.0225, 0.047, 0.012), M.steelDark), 0, 0, len1 + 0.044);
-    place(add(cf, ringZ(0.019, 0.026, 0.003), M.steel), 0, 0, len1 + 0.0515);
+    place(add(cf, ringZ(0.017, 0.0215, 0.003), M.steel), 0, 0, len1 + 0.0515);
     place(add(cf, hex(0.015, 0.012), M.steel), 0, 0, len1 + 0.059);
     const fy2 = part('rFlangeYoke2', s1.spin, [0, 0, 0.22], [0.047, 0.03, len1 + 0.06]);
     flangeYoke(fy2, len1 + 0.05, 1);
@@ -257,10 +257,10 @@ export function buildPropshafts({M, gearGeo, add, rear, front}) {
     place(add(sd, ringZ(0.0275, 0.034, 0.004), M.gbSeal), 0, 0, 0.163);
     const nip = add(sd, new THREE.CylinderGeometry(0.0025, 0.0025, 0.012, 8), M.brass);
     nip.position.set(0, 0.038, 0.09);
-    const sh = part('rShaft', s2.spin, [0, 0, 0.26], [0.0365, 0.04, len2 / 2 + 0.05]);
-    place(add(sh, gearGeo(24, 0.027, 0.09, 0.02, 0, 0.0004), M.steel), 0, 0, 0.135); // the splines, sliding in the sleeve
-    place(add(sh, cylZ(0.03, 0.02), M.steel), 0, 0, 0.185);
-    tubeOf(sh, 0.195, len2 - 0.055, 0.0365);
+    const sh = part('rShaft', s2.spin, [0, 0, 0.26], [0.0325, 0.04, len2 / 2 + 0.05]);
+    place(add(sh, gearGeo(24, 0.019, 0.09, 0.014, 0, 0.0004), M.steel), 0, 0, 0.135); // the splines, sliding in the sleeve
+    place(add(sh, cylZ(0.0325, 0.02, 0.021), M.steel), 0, 0, 0.185);
+    tubeOf(sh, 0.195, len2 - 0.055, 0.0325);
     shaftYoke(sh, len2, -1);
     ujKit('uj3', e3.spin, -UJ, [0, 0.18, 0.32], s2.spin, len2);
     const fy3 = part('rFlangeYoke3', e3.spin, [0, 0, 0.44], [0.047, 0.03, -0.006]);
@@ -268,7 +268,7 @@ export function buildPropshafts({M, gearGeo, add, rear, front}) {
     const fb = part('rFlangeBolts', e3.spin, [0, -0.2, 0.1], [0.036, -0.036, 0]);
     flangeBolts(fb, 0, -1);
     const bw = part('balanceWeights', s2.spin, [0, 0.14, 0.05], [0.0, 0.04, len2 - 0.095]);
-    weight(bw, len2 - 0.095, 2.6, 0.0365);
+    weight(bw, len2 - 0.095, 2.6, 0.0325);
   }
 
   // ============================================================ front: one shaft, the slip joint at the transfer end
@@ -296,9 +296,9 @@ export function buildPropshafts({M, gearGeo, add, rear, front}) {
     const nip = add(sd, new THREE.CylinderGeometry(0.0025, 0.0025, 0.012, 8), M.brass);
     nip.position.set(0, 0.034, 0.105);
     const sh = part('fShaft', sf.spin, [0, 0, 0.28], [0.032, 0.04, lenF / 2 + 0.1]);
-    place(add(sh, gearGeo(22, 0.0235, 0.12, 0.016, 0, 0.0004), M.steel), 0, 0, 0.155);
-    place(add(sh, cylZ(0.027, 0.02), M.steel), 0, 0, 0.225);
-    tubeOf(sh, 0.235, lenF - 0.055, 0.032);
+    place(add(sh, gearGeo(22, 0.016, 0.12, 0.011, 0, 0.0004), M.steel), 0, 0, 0.155);
+    place(add(sh, cylZ(0.026, 0.02, 0.018), M.steel), 0, 0, 0.225);
+    tubeOf(sh, 0.235, lenF - 0.055, 0.026);
     shaftYoke(sh, lenF, -1);
     ujKit('fuj2', eb.spin, -UJ, [0, 0.18, 0.34], sf.spin, lenF);
     const fy2 = part('fFlangeYoke2', eb.spin, [0, 0, 0.46], [0.047, 0.03, -0.006]);
@@ -308,7 +308,7 @@ export function buildPropshafts({M, gearGeo, add, rear, front}) {
     const bolts2 = part('fFlangeBolts', eb.spin, [0, -0.2, 0], [0.036, -0.036, 0]);
     flangeBolts(bolts2, 0, -1);
     const bw = part('balanceWeights', sf.spin, [0, 0.14, 0], [0.0, 0.035, 0.555]);
-    weight(bw, 0.555, 1.1, 0.032);
+    weight(bw, 0.555, 1.1, 0.026);
     // the dust cover over the slip joint, hung from a stay on the frame (the right rail is above and outboard)
     const gd = part('fGuard', sf.g, [0, 0.3, 0], [-0.02, 0.07, 0.115]);
     const shell = add(gd, new THREE.CylinderGeometry(0.056, 0.056, 0.2, 24, 1, true, Math.PI * 0.75, Math.PI * 1.1), M.steelDark);
@@ -317,7 +317,8 @@ export function buildPropshafts({M, gearGeo, add, rear, front}) {
     M.psGuard ||= shell.material;
     shell.rotation.x = Math.PI / 2;
     shell.position.set(0, 0, 0.125);
-    place(add(gd, new THREE.BoxGeometry(0.15, 0.004, 0.03), M.steelDark), 0.105, 0.06, 0.055); // the stay out over the shaft toward the right rail's inner face
+    place(add(gd, new THREE.BoxGeometry(0.15, 0.004, 0.03), M.steelDark), 0.105, 0.08, 0.055); // the stay out over the shaft toward the right rail's inner face, above the fuel tube
+    place(add(gd, new THREE.BoxGeometry(0.004, 0.034, 0.03), M.steelDark), 0.032, 0.063, 0.055); // the riser off the shell's top
     place(add(gd, new THREE.BoxGeometry(0.004, 0.07, 0.08), M.steelDark), 0.182, 0.045, 0.055); // its pad, a rubber's width off the rail
   }
 

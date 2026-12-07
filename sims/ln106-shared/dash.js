@@ -49,7 +49,7 @@ export const DASH_PARTS = [
   ['buzzer', 'Hız ikaz zili (100 km/sa üstü) ve devir dedektörü (kilometre telinde)', 'Speed-warning buzzer (over 100 km/h) & revolution detector (in the cable)'],
   ['fuelSenderWire', 'Yakıt şamandırası kablosu: şasi tesisatı, sağ kuşak boyunca göstergeye', 'Fuel sender wire: frame wire along the right rail to the gauge'],
   ['backupWire', 'Geri vites müşiri kablosu: şanzımandan tünelin solundan torpido duvarına, ana tesisata', "Back-up switch wire: from the gearbox up the tunnel's left to the firewall and the main wire"],
-  ['fwdWire', '4WD müşiri kablosu: transferin arka kapağından tünel boyunca geri vites kablosuna katılır', "4WD switch wire: from the transfer's rear cover along the tunnel, joining the back-up wire"],
+  ['fwdWire', '4WD müşiri kablosu: transfer uzatma gövdesinin üstündeki müşirden tünel boyunca geri vites kablosuna katılır', "4WD switch wire: from the switch on the transfer extension housing's top along the tunnel, joining the back-up wire"],
   ['stopWire', 'Fren lambası müşiri kablosu: pedal braketinden bağlantı bloğuna', 'Stop lamp switch wire: from the pedal bracket to the junction block'],
   ['parkSwitch', 'El freni ikaz müşiri (kol braketinde) ve kablosu', 'Parking brake switch (on the handle bracket) & wire'],
   ['vacuumSwitch', 'Vakum ikaz müşiri (takviye hattında) ve kablosu', 'Vacuum warning switch (booster line) & wire'],
@@ -165,7 +165,7 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
   const ST_OUT = [[SR.x - 0.005, SR.y - 0.012, SR.z], [0.5, 0.94, 1.38], [0.483, 0.914, 1.1], [0.4, 0.914, 1.004], [0.0, 0.914, 1.0], [-0.2, 0.914, 1.004], [-0.283, 0.79, 1.004], [-0.335, 0.665, 0.945], [-0.29, 0.6, 0.93], [-0.235, 0.545, 0.905], T50];
   // the harness along the firewall's top edge (engine.js) from the fuse box to the left, then on to the grommet
   const HARNESS = [[0.645, 0.98, 1.44], [0.66, 0.98, 1.38], [0.66, 0.99, 1.2], [0.6, 1.03, 1.05], [0.45, 1.08, 0.975], [0.2, 1.095, 0.97], [-0.1, 1.095, 0.975], [-0.21, 1.065, 1.0]];
-  const COWL = [[-0.21, 1.065, 1.0], [-0.3, 1.1, 0.978], [-0.5, 1.11, 0.975], [-0.57, 1.12, 0.962], [G.x, G.y, G.z]];
+  const COWL = [[-0.21, 1.065, 1.0], [-0.3, 1.1, 0.972], [-0.44, 1.1, 0.965], [-0.5, 1.108, 0.965], [-0.57, 1.12, 0.962], [G.x, G.y, G.z]]; // over the booster's rim, under the wiper's left pivot nut
   const INSIDE = [[GI.x, GI.y, GI.z], [-0.62, 1.11, 0.9], [-0.68, 1.1, 0.85], [J.x, J.y, J.z]]; // down the cowl side to the block's connectors
   const toCluster = [[J.x, J.y, J.z], [-0.66, 1.12, 0.76], [-0.55, 1.17, 0.7], [-0.46, 1.18, 0.67]]; // the junction to the meter's connectors
   const rev = (a) => a.slice().reverse();
@@ -179,11 +179,11 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
     bar(kc, w3(KC.clone().addScaledVector(A, 0.03)), w3(KF), 0.0115, M.gbPlastic, 20); // the black face with the keyway
     const sl = part('steeringLock', root, [0.3, -0.1, 0], [KC.x - 0.01, KC.y - 0.01, KC.z]);
     const body = box(sl, 0.046, 0.042, 0.076, M.steelDark, 0, 0, 0);
-    body.position.copy(along(0.125)).add(new V3(0.036, 0, 0));
+    body.position.copy(along(0.125)).add(new V3(0.036, -0.014, 0)); // below the combination switch's base
     body.rotation.x = theta;
     for (const s of [-0.026, 0.026]) {
-      const p = along(0.125 + s).add(new V3(0.018, 0.016, 0));
-      bar(sl, [p.x, p.y, p.z], [p.x - 0.03, p.y, p.z], 0.0035, M.steel, 8); // the shear bolts into the column's clamp
+      const p = along(0.125 + s).add(new V3(0.03, 0.006, 0)); // on the body's upper outer corner, under the combination switch's base
+      bar(sl, [p.x, p.y, p.z], [p.x - 0.018, p.y, p.z], 0.0035, M.steel, 8); // the shear bolts through the body into the column tube's wall
       place(add(sl, cylY(0.006, 0.004, 0.006, 6), M.steelDark), p.x + 0.002, p.y, p.z).rotation.z = Math.PI / 2; // their snapped-off heads
     }
     const bz = part('keyBezel', root, [0.3, 0.2, -0.25], [KF.x, KF.y + 0.02, KF.z]);
@@ -215,13 +215,13 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
     tube(fl, [[0.49, 1.015, 1.565], [0.5, 0.998, 1.54], [0.56, 0.99, 1.535], [0.6, 0.995, 1.532]], 0.0045, M.enWire, 6); // on to the relay block's front face
     const ch = part('cowlHarness', root, [0, 0.4, 0], [-0.4, 1.17, 0.975]);
     tube(ch, COWL, 0.006, M.enWire, 8); // the main wire's run from the engine harness's left end to the grommet
-    clip(ch, [-0.4, 1.108, 0.976], [1, 0.05, -0.1], 0.007);
+    clip(ch, [-0.4, 1.1, 0.966], [1, 0.05, -0.1], 0.007);
     ringAt(ch, [G.x, G.y, G.z], [0, 0, 1], 0.012, 0.012, 0.01, M.rubber); // the grommet in the wall
     bar(ch, [G.x, G.y, G.z + 0.004], [GI.x, GI.y, GI.z], 0.0075, M.enWire, 10); // through the wall
     const ip = part('ipHarness', root, [0, 0.35, -0.3], [-0.66, 1.1, 0.82]);
     tube(ip, INSIDE, 0.006, M.enWire, 8); // down to the connectors on the junction block (fusebox.js draws the block)
     tube(ip, toCluster, 0.005, M.enWire, 8);
-    tube(ip, [[J.x, J.y, J.z], [-0.7, 1.11, 0.79], [GT.x + 0.01, GT.y + 0.012, GT.z - 0.02]], 0.0035, M.enWire, 6); // to the glow timer
+    tube(ip, [[J.x, J.y, J.z], [-0.7, 1.11, 0.79], [GT.x + 0.005, GT.y - 0.021, GT.z - 0.02]], 0.0035, M.enWire, 6); // to the glow timer's connector on its underside
   }
 
   // ============================================================ the starter circuit: relay, control wire, the terminals on the magnet switch
@@ -294,15 +294,15 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
     gaugeBack.speedo = [0, 0, 0.04];
     // the tachometer: 0-5 ×1000 from lower left, the red zone from 4,400
     const tc = part('tacho', clG, [0.1, 0.3, -0.25], [0.115, 0.03, -0.03]);
-    marks(tc, 0.115, 0, 0.034, 6, 215, 250);
-    marks(tc, 0.115, 0, 0.034, 11, 215, 250, 0.0016, 0.004);
+    marks(tc, 0.115, 0, 0.044, 6, 215, 250);
+    marks(tc, 0.115, 0, 0.044, 11, 215, 250, 0.0016, 0.004);
     {
       const a1 = (215 - 250 * (SPEC_RED / TACHO_MAX)) * D2R;
       const a0 = (215 - 250) * D2R;
-      const red = add(tc, new THREE.RingGeometry(0.03, 0.037, 14, 1, a0, a1 - a0), M.dsNeedle, false);
+      const red = add(tc, new THREE.RingGeometry(0.039, 0.047, 14, 1, a0, a1 - a0), M.dsNeedle, false);
       red.position.set(0.115, 0, dialZ - 0.0008);
     }
-    needles.tacho = needle(tc, 0.115, 0, 0.032);
+    needles.tacho = needle(tc, 0.115, 0, 0.041);
     gaugeBack.tacho = [0.115, 0, 0.04];
     // the receiver gauges: E–F and C–H over 120° across the top
     const fg = part('fuelGauge', clG, [-0.1, 0.3, -0.25], [-0.115, 0.06, -0.03]);
@@ -316,7 +316,7 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
     // the lamps: two columns between the pods, their own unlit materials that update() lights
     const wl = part('warnLamps', clG, [0, 0.35, -0.25], [-0.075, 0.05, -0.03]);
     LAMPS.forEach(([k, col], i) => {
-      const x = i < 4 ? -0.078 : 0.067;
+      const x = i < 4 ? -0.078 : 0.062;
       const y = 0.03 - (i % 4) * 0.02;
       const mat = new THREE.MeshBasicMaterial({color: LAMP_OFF, toneMapped: false});
       const m = box(wl, 0.011, 0.008, 0.0015, mat, x, y, dialZ - 0.0021, false);
@@ -371,18 +371,18 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
 
   // ============================================================ the senders' and switches' wires
   const XR = L.railX - 0.05; // along the right rail's inner face, under its top flange
-  const FS = [0.14, 0.565, -0.96]; // the fuel sender's flange on the tank (fluids.js, mirrored to the right)
-  const FUEL_WIRE = [FS, [0.2, 0.6, -0.93], [0.33, 0.63, -0.9], [XR, 0.655, -0.8], [XR, 0.655, -0.2], [XR, 0.655, 0.4], [XR, 0.655, 0.8], [0.4, 0.74, 0.94], [0.46, 0.9, 0.975], [0.45, 1.08, 0.975]];
+  const FS = [0.17, 0.565, -0.96]; // the fuel sender's flange on the tank (fluids.js, mirrored to the right)
+  const FUEL_WIRE = [FS, [0.2, 0.6, -0.93], [0.33, 0.63, -0.9], [XR, 0.655, -0.8], [XR, 0.655, -0.2], [XR, 0.655, 0.4], [XR, 0.655, 0.8], [0.4, 0.74, 0.94], [0.46, 0.9, 0.975], [0.44, 1.0, 0.985], [0.44, 1.06, 0.985], [0.45, 1.08, 0.975]]; // up the wall inboard of the wiper motor's bracket, over the heater control cable
   const BU0 = [-0.132, 0.65, 0.195]; // the back-up light switch's connector (gearbox.js)
-  const BACKUP_WIRE = [BU0, [-0.17, 0.75, 0.35], [-0.2, 0.83, 0.6], [-0.23, 0.9, 0.85], [-0.27, 0.96, 0.99], [-0.35, 1.06, 0.99], [-0.5, 1.11, 0.978]];
-  const FW0 = [-0.065, 0.668, -0.253]; // the 4WD indicator switch's connector (transfer.js)
-  const FWD_WIRE = [FW0, [-0.09, 0.71, -0.2], [-0.1, 0.72, 0.0], [-0.12, 0.72, 0.15], [-0.17, 0.75, 0.35]];
+  const BACKUP_WIRE = [BU0, [-0.17, 0.75, 0.35], [-0.2, 0.83, 0.6], [-0.23, 0.9, 0.85], [-0.27, 0.96, 0.99], [-0.26, 1.08, 0.985], [-0.3, 1.096, 0.975], [-0.44, 1.094, 0.968], [-0.5, 1.1, 0.968]]; // up the wall inboard of the booster, then along the cowl wire
+  const FW0 = [-0.065, 0.735, -0.07]; // the 4WD indicator switch's connector, on the extension housing's top (transfer.js)
+  const FWD_WIRE = [FW0, [-0.085, 0.75, -0.05], [-0.1, 0.72, 0.0], [-0.12, 0.72, 0.15], [-0.17, 0.75, 0.35]];
   const STOP0 = [-0.37, 1.148, 0.932]; // the stop lamp switch's wires' tab (pedals.js)
-  const STOP_WIRE = [STOP0, [-0.46, 1.13, 0.9], [-0.62, 1.1, 0.86], [J.x, J.y, J.z]];
+  const STOP_WIRE = [STOP0, [-0.46, 1.14, 0.9], [-0.55, 1.135, 0.875], [-0.62, 1.11, 0.86], [J.x, J.y, J.z]]; // over the clutch pedal's boss
   const PK = new V3(-0.178, 0.955, 0.7); // the parking brake switch beside the handle's guide tube (handbrake.js)
   const PARK_WIRE = [[PK.x - 0.006, PK.y + 0.006, PK.z], [-0.2, 0.99, 0.72], [-0.3, 1.1, 0.72], [-0.45, 1.19, 0.72], [-0.6, 1.14, 0.76], [J.x, J.y, J.z]];
-  const VS = new V3(-0.365, 1.145, 1.14); // the vacuum warning switch on the booster's hose (pedals.js), ahead of the wiper's left pivot
-  const VAC_WIRE = [[VS.x, VS.y + 0.018, VS.z], [-0.38, 1.16, 1.05], [-0.45, 1.13, 0.99], [-0.5, 1.11, 0.978]];
+  const VS = new V3(-0.385, 1.115, 1.14); // the vacuum warning switch on the booster's hose (pedals.js), ahead of the wiper's left pivot
+  const VAC_WIRE = [[VS.x, VS.y + 0.018, VS.z], [-0.4, 1.145, 1.07], [-0.44, 1.14, 1.04], [-0.49, 1.115, 1.0], [-0.5, 1.108, 0.965]]; // round the front of the wiper's left pivot
   {
     const fw = part('fuelSenderWire', root, [0.3, 0.3, 0], [XR, 0.7, 0.2]);
     tube(fw, FUEL_WIRE, 0.003, M.enWire, 6);

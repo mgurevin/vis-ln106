@@ -142,8 +142,8 @@ export function buildClutch({M, HOUSE, gearGeo, add, zFace, zRear, rFront = 0.21
       place(add(dp, cylZ(0.003, 0.015), M.steel), Math.cos(a) * 0.04, Math.sin(a) * 0.04, zDisc); // stop pins through the plates
     }
     const dh = part('discHub', disc, [0, 0, -0.17], [0.03, -0.03, zDisc]);
-    place(add(dh, gearGeo(21, 0.03, 0.036, 0.0165, 0, 0.0005), M.steel), 0, 0, zDisc + 0.0005); // the splined hub, 21 splines
-    place(add(dh, ringZ(0.028, 0.058, 0.003), M.steel), 0, 0, zDisc); // the hub flange between the side plates
+    place(add(dh, ringZ(0.0163, 0.026, 0.036), M.steel), 0, 0, zDisc); // the hub, splined inside, on the input shaft's 21 splines
+    place(add(dh, ringZ(0.025, 0.058, 0.003), M.steel), 0, 0, zDisc); // the hub flange between the side plates
     const ts = part('torsionSprings', disc, [0, 0, -0.14], [0.05, 0.05, zDisc]);
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * TAU + TAU / 12;
@@ -167,14 +167,14 @@ export function buildClutch({M, HOUSE, gearGeo, add, zFace, zRear, rFront = 0.21
     }
     const df = part('diaphragm', cover, [0, 0, -0.28], [0.06, 0.06, zPP - 0.016]);
     const zCone = zPP - 0.006 - 0.0035; // the cone's outer edge rests on the plate's lugs
-    place(add(df, latheZ([[0.065, -0.006], [0.117, 0], [0.117, -0.0025], [0.065, -0.0085], [0.065, -0.006]]), M.clSpring), 0, 0, zCone);
+    place(add(df, latheZ([[0.07, -0.006], [0.1, 0], [0.1, -0.0025], [0.07, -0.0085], [0.07, -0.006]]), M.clSpring), 0, 0, zCone);
     for (let k = 0; k < 18; k++) {
       const a = (k / 18) * TAU;
       const fg = new THREE.Group();
       fg.rotation.z = a;
       df.add(fg);
       const pv = new THREE.Group();
-      pv.position.set(0.065, 0, zCone - 0.006);
+      pv.position.set(0.07, 0, zCone - 0.006);
       fg.add(pv);
       place(add(pv, new THREE.BoxGeometry(0.035, 0.011, 0.0025), M.clSpring), -0.0175, 0, 0);
       fingers.push(pv);
@@ -183,7 +183,7 @@ export function buildClutch({M, HOUSE, gearGeo, add, zFace, zRear, rFront = 0.21
     place(add(sh, latheZ([[0.124, 0], [0.134, 0], [0.134, -0.0445], [0.07, -0.0445], [0.07, -0.042], [0.131, -0.042], [0.131, -0.004], [0.124, -0.004], [0.124, 0]]), M.iron), 0, 0, zFric);
     for (let k = 0; k < 9; k++) {
       const a = (k / 9) * TAU + 0.2;
-      place(add(sh, cylZ(0.003, 0.006), M.steel), Math.cos(a) * 0.105, Math.sin(a) * 0.105, zFric - 0.042); // the fulcrum rivets
+      place(add(sh, cylZ(0.003, 0.006), M.steel), Math.cos(a) * 0.093, Math.sin(a) * 0.093, zFric - 0.042); // the fulcrum rivets
     }
     const cb = part('coverBolts', cover, [0, 0, -0.4], [0.129, -0.06, zFric - 0.006]);
     for (let k = 0; k < 6; k++) {
@@ -239,13 +239,14 @@ export function buildClutch({M, HOUSE, gearGeo, add, zFace, zRear, rFront = 0.21
     const hs = part('housing', root, [0, 0.5, 0], [0.19, 0.12, zF - 0.1]);
     const wall = 0.008;
     place(
-      add(hs, latheZ([[0.235, 0], [rFront, 0], [rRear, -(zF - zRear) + 0.015], [0.16, -(zF - zRear) + 0.015], [0.16, -(zF - zRear)], [0.092, -(zF - zRear)], [0.092, -(zF - zRear) + 0.015], [rRear - wall, -(zF - zRear) + 0.015], [rFront - wall, -0.012], [0.235, -0.012], [0.235, 0]], 56), HOUSE.bell),
+      // a bell, not a cone: it closes in fast behind the flywheel, then runs nearly straight to the gearbox's face
+      add(hs, latheZ([[0.235, 0], [rFront + 0.005, 0], [rFront - 0.035, -0.08], [rRear + 0.015, -0.19], [rRear + 0.005, -(zF - zRear) + 0.015], [0.16, -(zF - zRear) + 0.015], [0.16, -(zF - zRear)], [0.092, -(zF - zRear)], [0.092, -(zF - zRear) + 0.015], [rRear + 0.005 - wall, -(zF - zRear) + 0.015], [rRear + 0.015 - wall, -0.19], [rFront - 0.035 - wall, -0.08], [rFront + 0.005 - wall, -0.012], [0.235, -0.012], [0.235, 0]], 56), HOUSE.bell),
       0,
       0,
       zF,
     );
     // the boss cast on the left wall that the release cylinder bolts to: from inside the wall out to the flange
-    place(add(hs, new THREE.BoxGeometry(0.03, 0.064, 0.05), HOUSE.bell), -0.205, yCyl, zCyl + 0.01);
+    place(add(hs, new THREE.BoxGeometry(0.04, 0.064, 0.05), HOUSE.bell), -0.195, yCyl, zCyl - 0.03);
     // the boss low on the left wall the starter's drive housing sits in: its clutch gear and pinion pass through the
     // bore to the ring gear (engine.js STARTER.P is the clutch shaft's axis in the truck's frame; the root sits on the crank axis)
     place(add(hs, ringZ(0.035, 0.048, 0.05, 32), HOUSE.bell), STARTER.P.x, STARTER.P.y - STARTER.CY, 0.963);
@@ -270,32 +271,32 @@ export function buildClutch({M, HOUSE, gearGeo, add, zFace, zRear, rFront = 0.21
   const rodG = new THREE.Group();
   {
     const rc = part('releaseCylinder', root, [-0.3, -0.1, 0], [xSide - 0.02, yCyl - 0.02, zCyl]);
-    place(add(rc, cylZ(0.019, 0.066), M.alu), xSide, yCyl, zCyl);
-    place(add(rc, new THREE.BoxGeometry(0.016, 0.07, 0.026), M.alu), xSide + 0.015, yCyl, zCyl + 0.01); // the mounting flange
-    place(add(rc, cylY(0.006, 0.014), M.alu), xSide, yCyl + 0.024, zCyl - 0.02); // the inlet union
+    place(add(rc, cylZ(0.02, 0.08), M.alu), xSide, yCyl, zCyl + 0.007); // the body, its open end toward the fork
+    place(add(rc, new THREE.BoxGeometry(0.016, 0.07, 0.026), M.alu), xSide + 0.018, yCyl, zCyl - 0.03); // the mounting flange at the open end
+    place(add(rc, cylY(0.006, 0.014), M.alu), xSide, yCyl + 0.024, zCyl + 0.02); // the inlet union at the closed end
     rodG.position.set(xSide, yCyl, zCyl - 0.033);
     root.add(rodG);
     const pr = part('rcPushrod', rodG, [-0.3, -0.1, -0.12], [xSide, yCyl - 0.02, zCyl - 0.045]);
     place(add(pr, cylZ(0.004, 0.042), M.steel), 0, 0, 0); // from the piston to the fork pad's back
     place(add(pr, latheZ([[0.006, 0], [0.014, 0], [0.019, 0.012], [0.019, 0.016], [0.006, 0.016], [0.006, 0]]), M.gbBoot), 0, 0, -0.016);
     const bl = part('rcBleeder', root, [-0.3, 0.12, 0], [xSide, yCyl + 0.04, zCyl + 0.02]);
-    place(add(bl, cylY(0.0035, 0.016, 0.0035, 6), M.steel), xSide, yCyl + 0.027, zCyl + 0.02);
-    place(add(bl, cylY(0.005, 0.008), M.gbBoot), xSide, yCyl + 0.038, zCyl + 0.02);
+    place(add(bl, cylY(0.0035, 0.016, 0.0035, 6), M.steel), xSide, yCyl + 0.027, zCyl + 0.036);
+    place(add(bl, cylY(0.005, 0.008), M.gbBoot), xSide, yCyl + 0.038, zCyl + 0.036);
     const rb = part('rcBolts', root, [-0.35, 0, 0.1], [xSide + 0.02, yCyl + 0.03, zCyl + 0.01]);
     for (const dy of [-0.026, 0.026]) {
-      place(add(rb, cylX(0.0055, 0.008, 6), M.steelDark), xSide + 0.003, yCyl + dy, zCyl + 0.01); // the heads, outside the flange
-      place(add(rb, cylX(0.004, 0.03), M.steel), xSide + 0.022, yCyl + dy, zCyl + 0.01); // the shanks into the boss
+      place(add(rb, cylX(0.0055, 0.008, 6), M.steelDark), xSide + 0.006, yCyl + dy, zCyl - 0.03); // the heads, outside the flange
+      place(add(rb, cylX(0.004, 0.03), M.steel), xSide + 0.025, yCyl + dy, zCyl - 0.03); // the shanks into the boss
     }
     // the line: tube No.2 from the cylinder's union up the housing wall to the hose; the hose across to a bracket on the
     // frame rail's top; tube No.1 up the firewall to the master cylinder's outlet
     const J = [xSide - 0.035, 0.1, zCyl + 0.02]; // where tube No.2 meets the hose
-    const B = [-0.43, 0.07, zF - 0.03]; // the hose bracket on the left rail's top (rail x −0.455…−0.385, top at 0.065)
+    const B = [-0.43, 0.073, zF - 0.03]; // the hose bracket on the left rail's top (rail x −0.455…−0.385, top at 0.065)
     const hz = part('hose', root, [-0.3, 0.15, 0], [(J[0] + B[0]) / 2, 0.14, J[2]]);
     add(hz, tube([J, [xSide - 0.05, 0.14, zCyl + 0.03], [-0.36, 0.12, zCyl + 0.025], B], 0.0055), M.gbBoot);
     for (const [p, dir] of [[J, 1], [B, -1]]) place(add(hz, cylZ(0.008, 0.012, 0.008, 6), M.steelDark), p[0] + dir * 0.006, p[1], p[2]).rotation.y = Math.PI / 2; // the end fittings
     place(add(hz, new THREE.BoxGeometry(0.03, 0.004, 0.03), M.steelDark), B[0], B[1] - 0.004, B[2]); // the bracket on the rail's top
     const tb = part('tube', root, [-0.3, 0.25, 0], [-0.37, 0.25, zF - 0.02]);
-    add(tb, tube([[xSide, yCyl + 0.031, zCyl - 0.02], [xSide - 0.01, 0.06, zCyl - 0.01], [xSide - 0.03, 0.09, zCyl + 0.01], J], 0.0025), M.steel); // No.2, on the housing
+    add(tb, tube([[xSide, yCyl + 0.031, zCyl + 0.02], [xSide - 0.01, 0.06, zCyl + 0.02], [xSide - 0.03, 0.09, zCyl + 0.02], J], 0.0025), M.steel); // No.2, on the housing
     const zW = zF - 0.07; // the firewall
     add(tb, tube([B, [B[0] - 0.02, 0.1, B[2] - 0.01], [-0.47, 0.17, zW + 0.03], [xPed0 + 0.02, 0.3, zW + 0.025], [xPed0, yMc0 - 0.06, zW + 0.025], [xPed0, yMc0 - 0.026, zW + 0.025]], 0.0025), M.steel); // No.1, up the firewall to the master's outlet
     for (const [x, y, z] of [[xSide - 0.018, 0.075, zCyl], [-0.47, 0.17, zW + 0.03], [xPed0 + 0.02, 0.3, zW + 0.025]]) place(add(tb, new THREE.BoxGeometry(0.012, 0.012, 0.004), M.steelDark), x, y, z); // the clamps

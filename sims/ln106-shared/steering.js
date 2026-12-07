@@ -169,11 +169,11 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
   const KPL = new V3(-KPX, L.TR, L.ZF);
   const KPR = new V3(KPX, L.TR, L.ZF);
   // the tie-rod ends hang under the arms' bosses (studs up), so the rod runs behind the axle at the tube's height, under the springs and the pan
-  const KL = new V3(-(KPX - KNUCKLE.a), L.TR + KNUCKLE.h - 0.04, L.ZF - KNUCKLE.b); // the left knuckle arm's ball
-  const KR = new V3(KPX - KNUCKLE.a, L.TR + KNUCKLE.h - 0.04, L.ZF - KNUCKLE.b);
-  const DL = new V3(-(KPX - KNUCKLE.ad), L.TR + KNUCKLE.hd + KNUCKLE.drag, L.ZF - KNUCKLE.bd); // the drag link's socket, on the boss of the left arm's inboard branch
+  const KL = new V3(-(KPX - KNUCKLE.a), L.TR + KNUCKLE.h - 0.037, L.ZF - KNUCKLE.b); // the left knuckle arm's ball
+  const KR = new V3(KPX - KNUCKLE.a, L.TR + KNUCKLE.h - 0.037, L.ZF - KNUCKLE.b);
+  const DL = new V3(-(KPX - KNUCKLE.ad), L.TR + KNUCKLE.hd + KNUCKLE.drag - 0.003, L.ZF - KNUCKLE.bd); // the drag link's socket, on the boss of the left arm's inboard branch
   const SY = C.y - 0.035; // the sector shaft's axis: across the housing, low, under the worm
-  const S = new V3(C.x - 0.035, SY, C.z); // the pitman arm's hub on the sector shaft's outboard end, inboard of the tyre
+  const S = new V3(C.x - 0.075, SY, C.z); // the pitman arm's hub on the sector shaft's outboard end, inboard of the tyre
   const P = new V3(DL.x, 0.5, C.z + 0.04); // the pitman arm's ball: the arm hangs down and cranks inboard so the drag link runs straight back over the spring
   const LD = P.distanceTo(DL); // the drag link's length, ball to ball
   const LT = KL.distanceTo(KR); // the tie rod's
@@ -188,14 +188,14 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     const wheel = new THREE.Group(); // spins about the column
     wheelG.add(wheel);
     MOV.wheel = wheel;
-    const rim = add(wheel, new THREE.TorusGeometry(0.19, 0.016, 14, 56), M.gbPlastic);
+    const rim = add(wheel, new THREE.TorusGeometry(0.19, 0.015, 14, 56), M.gbPlastic);
     rim.position.z = 0.0;
     const hub = add(wheel, cylZ(0.03, 0.03, 0.03, 24), M.steelDark);
     hub.position.z = -0.005;
-    // two spokes, slightly below the horizontal
+    // two spokes, dropping to the rim at about 25° below the horizontal (the LN106 wheel: a wide pad, the spokes low)
     for (const sx of [-1, 1]) {
-      const a = (10 * Math.PI) / 180;
-      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.028, 0.012), M.gbPlastic);
+      const a = (25 * Math.PI) / 180;
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.03, 0.012), M.gbPlastic);
       spoke.castShadow = true;
       spoke.position.set(sx * 0.1 * Math.cos(a), -0.1 * Math.sin(a), 0.004);
       spoke.rotation.z = -sx * a;
@@ -209,9 +209,15 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     const padG = new THREE.Group();
     padG0.add(padG);
     MOV.pad = padG;
-    const pad = add(padG, new THREE.SphereGeometry(0.055, 28, 18), M.gbPlastic);
-    pad.scale.set(1.4, 0.8, 0.45);
-    pad.position.z = 0.02;
+    // the horn pad: a rounded trapezoid over the hub, wider at the top between the spokes
+    const ps = new THREE.Shape();
+    ps.moveTo(-0.06, 0.048);
+    ps.lineTo(0.06, 0.048);
+    ps.lineTo(0.05, -0.045);
+    ps.lineTo(-0.05, -0.045);
+    ps.closePath();
+    const pad = add(padG, new THREE.ExtrudeGeometry(ps, {depth: 0.018, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 4}), M.gbPlastic);
+    pad.position.z = 0.019; // its back on the hub and the spokes
     place(add(padG, cylZ(0.009, 0.012, 0.009, 6), M.steel), 0, 0, 0.012); // the wheel nut, under the pad
     const msP = part('mainShaft', root, [0, 0.25, -0.15], [...along(0.3).toArray()]);
     const msv = pivotAt(msP, W); // turns about the column's axis
@@ -281,12 +287,12 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     MOV.sector = ssv.g;
     bar(ssv.inner, [C.x + 0.04, SY, C.z], [S.x - 0.004, SY, C.z], 0.016, M.steel, 20); // across the housing, out to the arm
     place(add(ssv.inner, cylZ(0.03, 0.03, 0.03, 20), M.steel), C.x, SY + 0.012, C.z).rotation.y = Math.PI / 2; // the sector's teeth, up into the nut's rack
-    place(add(ssP, ringZ(0.0, 0.045, 0.008, 32), M.aluDark), C.x + 0.058, SY, C.z).rotation.y = Math.PI / 2; // the side cover on the inner face
-    place(add(ssP, cylY(0.006, 0.012, 0.006, 6), M.steelDark), C.x + 0.061, SY, C.z).rotation.z = Math.PI / 2; // the adjusting screw
+    place(add(ssP, ringZ(0.0, 0.045, 0.005, 32), M.aluDark), C.x + 0.0565, SY, C.z).rotation.y = Math.PI / 2; // the side cover on the inner face, in the gap to the frame bracket
+    place(add(ssP, cylY(0.006, 0.006, 0.006, 6), M.steelDark), C.x + 0.0595, SY, C.z).rotation.z = Math.PI / 2; // the adjusting screw
     const gk = part('gearBracket', root, [0, 0.35, 0.1], [C.x + 0.07, C.y + 0.02, C.z]);
-    place(add(gk, new THREE.BoxGeometry(0.012, 0.14, 0.19), M.kFrame), -L.railX - 0.041, C.y, C.z);
-    place(add(gk, new THREE.BoxGeometry(0.04, 0.03, 0.15), M.kFrame), -L.railX - 0.065, C.y + 0.045, C.z); // the ear to the housing
-    for (const dz of [-0.065, 0.065]) for (const dy of [-0.045, 0.045]) place(add(gk, cylY(0.006, 0.006, 0.006, 6), M.steelDark), -L.railX - 0.05, C.y + dy, C.z + dz).rotation.z = Math.PI / 2;
+    place(add(gk, new THREE.BoxGeometry(0.006, 0.14, 0.19), M.kFrame), -L.railX - 0.038, C.y, C.z); // the plate on the rail's outer face
+    place(add(gk, new THREE.BoxGeometry(0.009, 0.03, 0.15), M.kFrame), -L.railX - 0.0455, C.y + 0.045, C.z); // the spacer to the housing's upper lug
+    for (const dz of [-0.065, 0.065]) for (const dy of [-0.045, 0.045]) place(add(gk, cylY(0.006, 0.006, 0.006, 6), M.steelDark), -L.railX - 0.0465, C.y + dy, C.z + dz).rotation.z = Math.PI / 2; // the bolts' heads between the plate and the housing
     const paP = part('pitmanArm', root, [-0.4, -0.35, 0], [P.x - 0.05, P.y + 0.08, P.z]);
     const pav = pivotAt(paP, S); // swings about the sector shaft's axis
     MOV.pitman = pav.g;
@@ -310,7 +316,7 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     bar(dl, P.clone().addScaledVector(v, 0.03).toArray(), DL.clone().addScaledVector(v, -0.03).toArray(), 0.013, M.steelDark, 16);
     socket(dl, P.toArray(), 0.024, [P.x, P.y + 0.06, P.z]); // the pitman end, stud up into the arm
     socket(dl, DL.toArray(), 0.024, [DL.x, DL.y - 0.07, DL.z]); // the knuckle end, stud down into the arm
-    for (const [c, s] of [[P, 1], [DL, -1]]) place(add(dl, ringZ(0.012, 0.026, 0.012, 20), M.rubber), c.x, c.y + s * 0.025, c.z).rotation.x = Math.PI / 2; // dust seals
+    for (const [c, s, o] of [[P, 1, 0.022], [DL, -1, 0.0235]]) place(add(dl, ringZ(0.012, 0.026, 0.004, 20), M.rubber), c.x, c.y + s * o, c.z).rotation.x = Math.PI / 2; // the dust seals' lips, pinched between the housings and the arms
     for (const [c, s] of [[P, -1], [DL, 1]]) place(add(dl, cylZ(0.016, 0.01, 0.016, 6), M.steelDark), c.x, c.y, c.z + s * 0.028); // the screw plugs (ball seat and spring behind)
     const trv = pivotAt(root, KL); // the tie rod rides on the left knuckle arm's ball and reaches the right's
     MOV.tie = trv.g;
@@ -318,23 +324,24 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     bar(tr, [KL.x + 0.11, KL.y, KL.z], [KR.x - 0.11, KR.y, KR.z], 0.013, M.steelDark, 16);
     const te = part('tieRodEnds', trv.inner, [0, -0.3, -0.5], [KR.x - 0.08, KR.y - 0.03, KR.z]);
     for (const [K, s] of [[KL, 1], [KR, -1]]) {
-      socket(te, K.toArray(), 0.024, [K.x, K.y + 0.06, K.z]); // the stud up through the arm's eye
-      bar(te, [K.x + s * 0.03, K.y, K.z], [K.x + s * 0.13, K.y, K.z], 0.009, M.steel, 12); // the threaded shank into the rod
+      socket(te, K.toArray(), 0.019, [K.x, K.y + 0.088, K.z]); // the Ø38 housing under the arm's boss, the stud up through the boss' taper eye and its nut
+      place(add(te, ringZ(0.011, 0.022, 0.006, 20), M.gbBoot || M.rubber), K.x, K.y + 0.0175, K.z).rotation.x = Math.PI / 2; // the dust boot's lip round the stud's base
+      bar(te, [K.x + s * 0.012, K.y, K.z], [K.x + s * 0.13, K.y, K.z], 0.009, M.steel, 12); // the threaded shank into the rod
       place(add(te, ringZ(0.013, 0.02, 0.02, 20), M.steelDark), K.x + s * 0.12, K.y, K.z).rotation.y = Math.PI / 2; // the clamp
       place(add(te, cylZ(0.004, 0.03, 0.004, 6), M.steelDark), K.x + s * 0.12, K.y + 0.02, K.z); // its bolt
-      hexY(te, 0.01, 0.01).position.set(K.x, K.y - 0.068, K.z); // the castle nut under the arm
+      hexY(te, 0.01, 0.01).position.set(K.x, K.y + 0.0785, K.z); // the castle nut on top of the arm's eye boss (the stud points up)
     }
     const dm = part('damper', root, [0, -0.3, -0.6], [-0.25, KL.y - 0.05, KL.z - 0.04]);
-    const A = [-0.08, 0.36, L.ZF - 0.23];
-    const B = [-0.3, 0.41, L.ZF - 0.225];
-    const E = [-0.4, 0.413, L.ZF - 0.222];
+    const A = [-0.04, 0.32, L.ZF - 0.25]; // the damper lies behind and a little under the tie rod, its bracket plate on the axle tube's lower front face
+    const B = [-0.26, 0.345, L.ZF - 0.245];
+    const E = [-0.36, 0.346, L.ZF - 0.242]; // its rod end clamps the tie rod's tube inboard of the left end's adjusting sleeve
     bar(dm, A, B, 0.02, M.iron, 20); // the body, on the axle housing
     MOV.rod = bar(dm, B, E, 0.007, M.steel, 12); // the rod: strokes as the tie rod moves
     MOV.rodB = new V3(...B);
     MOV.rodE = new V3(...E);
     MOV.rodLen = MOV.rodB.distanceTo(MOV.rodE);
-    bar(dm, A, [A[0], A[1], L.ZF - 0.05], 0.008, M.kFrame, 10); // the bracket to the axle housing
-    place(add(dm, new THREE.BoxGeometry(0.03, 0.03, 0.01), M.kFrame), A[0], A[1], L.ZF - 0.05);
+    bar(dm, A, [A[0], A[1], L.ZF - 0.035], 0.008, M.kFrame, 10); // the bracket to the axle housing
+    place(add(dm, new THREE.BoxGeometry(0.03, 0.03, 0.01), M.kFrame), A[0], A[1], L.ZF - 0.035);
     const dmT = part('damper', trv.inner, [0, -0.3, -0.6], [-0.25, KL.y - 0.05, KL.z - 0.04]); // the rod end's bracket, on the tie rod
     bar(dmT, E, [E[0], KL.y, KL.z], 0.008, M.kFrame, 10); // the bracket up to the tie rod
     place(add(dmT, ringZ(0.013, 0.02, 0.016, 20), M.kFrame), E[0], KL.y, KL.z).rotation.y = Math.PI / 2;
@@ -406,9 +413,9 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     place(add(pr, cylZ(0.0075, 0.014, 0.0075, 6), M.brass), ...PV).rotation.y = Math.PI / 2;
     // the return line: a tube from the valve's lower port, parallel and a little lower, then hoses up to the reservoir inlet
     const rt = part('returnLine', root, [0, -0.45, 0.4], [0.0, 0.37, 1.96]);
-    const T2 = [RV, [-0.65, 0.7, 1.68], [-0.65, 0.58, 1.79], [-0.6, 0.44, 1.92], [-0.45, 0.37, 1.96], [-0.2, 0.37, 1.96], [0.2, 0.37, 1.96], [PC.x + 0.1, 0.37, 1.94], [PC.x + 0.1, 0.5, 1.8]];
+    const T2 = [RV, [-0.65, 0.7, 1.68], [-0.65, 0.58, 1.79], [-0.6, 0.44, 1.92], [-0.45, 0.37, 1.96], [-0.2, 0.37, 1.96], [0.2, 0.37, 1.96], [0.33, 0.36, 1.95], [0.365, 0.35, 1.9], [0.37, 0.35, 1.75], [0.37, 0.35, 1.55], [0.37, 0.4, 1.49], [0.37, 0.5, 1.48], [0.375, 0.62, 1.48], [0.4, 0.69, 1.46]]; // under the pressure line's forward run, back along the right rail's inner face, up behind the pressure line's drop just ahead of the axle, over the rail's top
     tube(rt, T2, 0.005, M.steel);
-    const H2 = [T2[T2.length - 1], [0.47, 0.485, 1.78], [0.49, 0.6, 1.7], [0.5, 0.72, 1.63], [0.52, 0.78, 1.45], [RC.x - 0.02, RC.y - 0.1, RC.z + 0.06], [RC.x + 0.02, RC.y - 0.015, RC.z + 0.06]]; // under, then up outboard of the frame rail to the reservoir
+    const H2 = [T2[T2.length - 1], [0.47, 0.7, 1.4], [0.52, 0.78, 1.38], [RC.x - 0.02, RC.y - 0.1, RC.z + 0.06], [RC.x + 0.02, RC.y - 0.015, RC.z + 0.06]]; // over the rail, up the apron to the reservoir
     tube(rt, H2, 0.009, M.kHose);
     place(add(rt, cylZ(0.0075, 0.014, 0.0075, 6), M.brass), ...RV).rotation.y = Math.PI / 2;
     clamp(rt, T2[T2.length - 1], [0, 1, 0], 0.009);
