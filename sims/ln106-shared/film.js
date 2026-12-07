@@ -17,15 +17,18 @@ import {PEDAL_PARTS} from './pedals.js';
 import {STEERING_PARTS} from './steering.js';
 import {HANDBRAKE_PARTS} from './handbrake.js';
 import {FLUID_PARTS} from './fluids.js';
-import {ENGINE_PARTS} from './engine.js';
+import {ALT_PARTS, ENGINE_PARTS, STARTER_PARTS} from './engine.js';
 import {EXHAUST_PARTS} from './exhaust.js';
 import {DASH_PARTS} from './dash.js';
 import {EXTRA_NAMES, frontOf, INFO} from './parts-info.js';
 import {ps, tx} from './i18n.js';
 
-// the part-by-part modules: key prefix, rows, the film's explode event and the pose field it drives
+// the part-by-part modules: key prefix, rows, the film's explode event and the pose field it drives; sub: a unit
+// inside another module (its own list and set-apart, the parent's prefix)
 export const MODS = {
   engine: {pre: 'e:', list: ENGINE_PARTS, ev: 'eexplode', pose: 'enExplode'},
+  alternator: {pre: 'e:', list: ALT_PARTS, ev: 'aexplode', pose: 'alExplode', sub: 'engine'},
+  starter: {pre: 'e:', list: STARTER_PARTS, ev: 'mexplode', pose: 'srExplode', sub: 'engine'},
   clutch: {pre: 'c:', list: CLUTCH_PARTS, ev: 'cexplode', pose: 'clExplode'},
   pedals: {pre: 'k:', list: PEDAL_PARTS, ev: 'kexplode', pose: 'pdExplode'},
   gearbox: {pre: 'g:', list: GEARBOX_PARTS, ev: 'gexplode', pose: 'gbExplode'},
@@ -39,7 +42,11 @@ export const MODS = {
   exhaust: {pre: 'x:', list: EXHAUST_PARTS, ev: 'xexplode', pose: 'exExplode'},
   dash: {pre: 'd:', list: DASH_PARTS, ev: 'dexplode', pose: 'dsExplode'},
 };
-export const MOD_BY_PRE = Object.fromEntries(Object.entries(MODS).map(([view, m]) => [m.pre, {...m, view}]));
+export const MOD_BY_PRE = Object.fromEntries(
+  Object.entries(MODS)
+    .filter(([, m]) => !m.sub)
+    .map(([view, m]) => [m.pre, {...m, view}]),
+);
 /** is anything set apart in this pose: the truck, a wheel end or one of the modules */
 export const isExploded = (pose) => pose.explode > 0.5 || pose.wheelExplode > 0.5 || Object.values(MODS).some((m) => pose[m.pose] > 0.5);
 export const DURATION = START.dur + 59.4; // the start (6.4 s) and the drive cycle (30 s), then the truck stands while the front axle and the wheel ends come apart
@@ -152,7 +159,7 @@ const DRIVE_SCRIPT = [
 ];
 export const SCRIPT = [...START_SCRIPT, ...DRIVE_SCRIPT.map((e) => ({...e, t: Math.round((e.t + START.dur) * 100) / 100}))];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
@@ -217,6 +224,8 @@ export const VIEW_SOLO = {
   side: null,
   under: null,
   engine: ['engine', 'clutch'],
+  alternator: ['engine', 'clutch'],
+  starter: ['engine', 'clutch'],
   clutch: ['engine', 'clutch', 'pedals'],
   pedals: ['pedals', 'clutch', 'engine'],
   gearbox: ['gearbox'],
@@ -267,6 +276,8 @@ const VIEW_FN_MODEL = {
   side: (u) => ({tx: 0, ty: 0.5, tz: -0.1, az: 90 - 1.5 * u, el: 7 + 0.4 * u, d: 7.6, sx: 0, sy: 10}),
   under: (u) => ({tx: 0, ty: 0.45, tz: -0.1, az: 60 - 3 * u, el: -21, d: 6.2, sx: 0, sy: 0}),
   engine: (u) => ({tx: 0.0, ty: 0.78, tz: 1.3, az: 62 + 2.5 * u, el: 18, d: 2.7, sx: 0, sy: 10}), // from the left front: the intake side with the injection pump, pipes and nozzles, the timing covers and fan
+  alternator: (u) => ({tx: 0.27, ty: 0.53, tz: 1.68, az: 24 + 10 * Math.sin(u / 5), el: -6, d: 0.7, sx: 0, sy: 0}), // from the right front, below the fan: the pulley, the frames and the vacuum pump behind
+  starter: (u) => ({tx: -0.18, ty: 0.49, tz: 0.92, az: -112 + 8 * Math.sin(u / 5), el: -10, d: 0.85, sx: 0, sy: 0}), // from the left, a little behind and below: the yoke and the magnet switch side by side, the pinion at the housing's boss
   clutch: (u) => ({tx: -0.16, ty: 0.68, tz: 0.88, az: -112 + 2.5 * u, el: 14, d: 2.4, sx: 0, sy: 10}), // from the left and behind: the housing flank, release cylinder, line and pedal
   pedals: (u) => ({tx: -0.38, ty: 0.88, tz: 0.92, az: -138 + 2 * u, el: 14, d: 1.7, sx: 0, sy: 10}), // from the driver's door: the pedals on their bracket, the booster and masters through the wall
   gearbox: (u) => ({tx: 0.0, ty: 0.76, tz: 0.4, az: 80 + 2 * u, el: 16, d: 2.55, sx: 0, sy: 12}), // the lever and knob in frame
@@ -300,7 +311,7 @@ export const VIEW_FN = Object.fromEntries(
 );
 export const soloFor = (view, sel = 'FL') => (view === 'wheel' ? [`w:${sel}`] : VIEW_SOLO[view] ?? null);
 /** close views look inside: the ghost body and the frame step back so the rails do not cross the mechanism */
-export const CLOSE = new Set(['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'dash', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel']);
+export const CLOSE = new Set(['engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'dash', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'wheel']);
 const VIEWS = SCRIPT.filter((e) => e.view).map((e) => [e.t, e.view]);
 export const blend = (a, b, k, backOff = true) => {
   const o = {};
@@ -368,6 +379,8 @@ export const LABELS = {
   side: ['engine', 'clutch', 'gearbox', 'transfer', 'rearProp', 'p:cbBearing', 'rearDiff', 'frontProp', 'frontDiff', 'leaf'],
   under: ['rearProp', 'p:cbBearing', 'frontProp', 'rearDiff', 'frontDiff', 'transfer', 'r:housing', 'f:housing', 'p:sleeveYoke', 'p:uj3'],
   engine: ['e:block', 'e:crankshaft', 'e:pistons', 'e:camshaft', 'e:injPump', 'e:nozzles', 'e:intakeManifold', 'e:timingCover1', 'e:fan', 'e:oilPan', 'e:dipstick', 'c:flywheel'],
+  alternator: ['e:altPulley', 'e:altFan', 'e:altFrontFrame', 'e:altRotor', 'e:altStator', 'e:altRearFrame', 'e:altRectifier', 'e:altBrushes', 'e:altBrushCover', 'e:vacuumPump', 'e:altBracket', 'e:vBelt', 'e:altWire'],
+  starter: ['e:stPinion', 'e:stClutch', 'e:stIdleGear', 'e:stDriveHousing', 'e:stArmature', 'e:stYoke', 'e:stBrushes', 'e:stEndCover', 'e:stMagnetSwitch', 'c:ringGear', 'e:battCables', 'd:stWire'],
   clutch: ['c:flywheel', 'c:facings', 'c:pressurePlate', 'c:releaseBearing', 'c:fork', 'g:input', 'c:releaseCylinder', 'c:hose', 'c:masterCylinder', 'c:pedal'],
   pedals: ['c:pedal', 'k:brakePedal', 'k:accelPedal', 'k:pedalBracket', 'k:booster', 'k:brakeMaster', 'c:masterCylinder', 'k:accelLink', 'k:accelCable', 'k:vacuumHose', 'k:frontTubes', 'k:rearTube'],
   gearbox: ['g:input', 'g:counter', 'g:main', 'g:sleeve34', 'g:fork34', 'g:lever', 'g:knob', 'g:case', 'g:fillPlug', 'g:drainPlug', 'g:breather', 'g:oil', 'g:adapter', 'transfer'],

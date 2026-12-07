@@ -544,7 +544,7 @@ export function buildTruck() {
     const FL = {flow: st.flow ?? 0, time: st.time ?? 0, k: 0.45 + (0.55 * rpm) / 3000};
 
     // ---- engine: crank, rods and pistons, cam and valves, pulleys and fan from the crank angle; its own set-apart
-    ENX.en.update({angles: A, explode: st.enExplode ?? 0, ...FL});
+    ENX.en.update({angles: A, explode: st.enExplode ?? 0, sub: {alternator: st.alExplode ?? 0, starter: st.srExplode ?? 0}, driver: st.driver, ...FL});
 
     // ---- clutch: flywheel and cover with the crank, the disc with the input shaft; the release train from the pedal
     CLX.cl.update({angles: A, clutch: st.clutch, explode: st.clExplode ?? 0});

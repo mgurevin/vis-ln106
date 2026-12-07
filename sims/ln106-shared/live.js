@@ -173,7 +173,8 @@ export function runLive() {
   };
   const groupOf = (v) => (v === 'wheel' ? [`w:${wheel}`] : soloFor(v, wheel) || ALL_SUBS);
   const selectGroup = () => {
-    selected = st.truck.keysOf(groupOf(view));
+    const m = MODS[view];
+    selected = m && m.sub ? m.list.map(([k]) => m.pre + k) : st.truck.keysOf(groupOf(view));
     lit = selected[0] || null;
     if (detail && detail.open) detail.refresh(selected);
   };

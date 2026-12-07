@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import {cylY, cylZ, ringZ, smoother} from './gearbox.js';
 import {flowSet} from './flow.js';
+import {STARTER} from './engine.js';
 
 const V3 = THREE.Vector3;
 const Y = new V3(0, 1, 0);
@@ -154,11 +155,11 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
   const FB = [0.6, 0.975, 1.615]; // the fuse and relay box (engine.js)
   const GR = [0.545, 0.975, 1.615]; // the glow relay on its inboard side
   const BP = [0.535, 1.018, 1.73]; // the battery's positive post
-  const T30 = [-0.235, 0.552, 0.9]; // terminal 30 on the magnet switch (engine.js: the positive cable ends here)
-  const T50 = [-0.247, 0.538, 0.958]; // terminal 50, the spade on the switch's outboard shoulder
+  const T30 = STARTER.T30; // terminal 30, the stud on the magnet switch's rear cap (engine.js: the positive cable ends here)
+  const T50 = STARTER.T50; // terminal 50, the spade on the switch's outboard side
   const SR = new V3(0.58, 0.985, 1.552); // the starter relay behind the box
   // the ST control wire: the relay, beside the positive cable (engine.js) 14 mm above it, down to terminal 50
-  const ST_OUT = [[SR.x - 0.005, SR.y - 0.012, SR.z], [0.56, 0.945, 1.5], [0.52, 0.93, 1.44], [0.483, 0.914, 1.1], [0.4, 0.914, 1.004], [0.0, 0.914, 1.0], [-0.2, 0.914, 1.004], [-0.283, 0.79, 1.004], [-0.335, 0.665, 0.945], [-0.3, 0.58, 0.965], [-0.262, 0.545, 0.962], T50];
+  const ST_OUT = [[SR.x - 0.005, SR.y - 0.012, SR.z], [0.56, 0.945, 1.5], [0.52, 0.93, 1.44], [0.483, 0.914, 1.1], [0.4, 0.914, 1.004], [0.0, 0.914, 1.0], [-0.2, 0.914, 1.004], [-0.283, 0.79, 1.004], [-0.335, 0.665, 0.945], [-0.29, 0.6, 0.93], [-0.235, 0.545, 0.905], T50];
   // the harness along the firewall's top edge (engine.js) from the fuse box to the left, then on to the grommet
   const HARNESS = [[0.645, 0.98, 1.58], [0.66, 0.98, 1.5], [0.66, 0.99, 1.2], [0.6, 1.03, 1.05], [0.45, 1.08, 0.975], [0.2, 1.095, 0.97], [-0.1, 1.095, 0.975], [-0.21, 1.065, 1.0]];
   const COWL = [[-0.21, 1.065, 1.0], [-0.3, 1.1, 0.978], [-0.5, 1.11, 0.975], [-0.57, 1.12, 0.962], [G.x, G.y, G.z]];
@@ -423,7 +424,7 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
   // the AM feed: battery → fusible link → fuse box → main wire → cowl → junction → the switch (key on, engine off)
   trace([BP, [0.505, 1.028, 1.722], [0.49, 1.015, 1.705], [0.5, 0.998, 1.675], fuseIn, [0.62, 0.985, 1.62], fuseOut, ...HARNESS.slice(1), ...COWL.slice(1), ...INSIDE.slice(1), ...toSwitch.slice(1)], {n: 90, r: 0.0045, speed: 0.28}, (s) => (s.live && !s.run && !s.crank ? 1 : 0));
   // cranking: the battery cable to terminal 30 (engine.js's route), and ST from the switch back out to the relay and down to terminal 50
-  const CP = [BP, [0.535, 1.03, 1.735], [0.5, 0.99, 1.64], [0.48, 0.93, 1.42], [0.47, 0.9, 1.1], [0.4, 0.9, 0.99], [0.0, 0.9, 0.985], [-0.2, 0.9, 0.99], [-0.27, 0.78, 0.99], [-0.32, 0.66, 0.93], [-0.3, 0.545, 0.855], [-0.262, 0.525, 0.862], T30];
+  const CP = [BP, [0.535, 1.03, 1.735], [0.5, 0.99, 1.64], [0.48, 0.93, 1.42], [0.47, 0.9, 1.1], [0.4, 0.9, 0.99], [0.0, 0.9, 0.985], [-0.2, 0.9, 0.99], [-0.27, 0.78, 0.99], [-0.32, 0.66, 0.92], [-0.29, 0.6, 0.87], [-0.23, 0.55, 0.83], [-0.185, 0.528, 0.818], T30];
   trace(CP, {n: 70, r: 0.0085, speed: 0.5}, (s) => (s.crank ? 1 : 0));
   trace([...rev(toSwitch), ...rev(INSIDE).slice(1), ...rev(COWL).slice(1), ...rev(HARNESS).slice(1), [0.62, 0.985, 1.575], [SR.x + 0.02, SR.y, SR.z + 0.02], ...ST_OUT], {n: 110, r: 0.0045, speed: 0.4}, (s) => (s.crank ? 1 : 0));
   // the glow relay's feed to the bus bar along the glow lead (engine.js's route) while the lamp is lit

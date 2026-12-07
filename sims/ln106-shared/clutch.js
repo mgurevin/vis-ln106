@@ -12,6 +12,7 @@
 // the crank, the disc with the input shaft, and moves the release train with the pedal.
 import * as THREE from 'three';
 import {cylX, cylY, cylZ, helixY, ringZ, smoother} from './gearbox.js';
+import {STARTER} from './engine.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -245,6 +246,9 @@ export function buildClutch({M, HOUSE, gearGeo, add, zFace, zRear, rFront = 0.21
     );
     // the boss cast on the left wall that the release cylinder bolts to: from inside the wall out to the flange
     place(add(hs, new THREE.BoxGeometry(0.03, 0.064, 0.05), HOUSE.bell), -0.205, yCyl, zCyl + 0.01);
+    // the boss low on the left wall the starter's drive housing sits in: its clutch gear and pinion pass through the
+    // bore to the ring gear (engine.js STARTER.P is the clutch shaft's axis in the truck's frame; the root sits on the crank axis)
+    place(add(hs, ringZ(0.035, 0.048, 0.05, 32), HOUSE.bell), STARTER.P.x, STARTER.P.y - STARTER.CY, 0.963);
     const hb = part('housingBolts', root, [0, 0.6, 0.12], [0.2, 0.2, zF - 0.02]);
     for (let k = 0; k < 10; k++) {
       const a = (k / 10) * TAU + 0.15;

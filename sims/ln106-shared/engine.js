@@ -2,7 +2,10 @@
 // the oil pan up through the block, crank, rods and pistons to the cross-flow head with its swirl chambers, the SOHC
 // valve train on bucket lifters and shims, the timing belt with its two idlers and covers, the VE injection pump and
 // its nozzles on the left, the manifolds (intake left, exhaust right), the water pump with the fan on its fluid
-// coupling, the V-belt to the alternator with the vacuum pump on its back, the starter (left) and the mounts; then the heater hoses and pipe, the
+// coupling, the V-belt to the alternator (part by part: pulley, fan, frames, claw-pole rotor, stator, rectifier,
+// brushes) with the vacuum pump on its back, the Denso reduction starter (left, part by part: pinion, clutch, idle
+// gear, drive housing, armature, yoke, brushes, end cover, magnet switch; it throws its pinion into the ring gear and
+// turns while the key is in START) and the mounts; then the heater hoses and pipe, the
 // battery and its cables, the alternator lead and regulator, the glow and sender leads with the harness, and the
 // fuse box. Frame: the
 // truck's (+x right, +y up, +z forward, ground y = 0); every part is a group tagged `e:<key>` with a base position
@@ -11,12 +14,46 @@
 // (which side each unit sits on, the belt routes) follows the 2L/3L repair manual and owners' photographs; where it
 // is a guess the info card says so.
 import * as THREE from 'three';
-import {cylX, cylY, cylZ, helixY, ringZ, smoother} from './gearbox.js';
+import {cylX, cylY, cylZ, helixY, latheZ, ringZ, smoother} from './gearbox.js';
 import {flowSet} from './flow.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
 const Y = new V3(0, 1, 0);
+
+/** the flywheel's ring gear (clutch.js c:ringGear): the starter's pinion shares its module */
+export const RING_GEAR = {r: 0.165, teeth: 118};
+/**
+ * The starter's layout, shared with clutch.js (the housing boss its nose sits in) and dash.js (its terminals), in the
+ * truck's frame. The Denso reduction type has two axes side by side: the clutch (pinion) shaft meshes with the ring gear
+ * low on the crank axis's left, about 8 o'clock seen from the front, and the armature runs 60 mm further out along the
+ * same line; the idle gear sits between them, off the line. P, M, I: the clutch shaft, armature and idle gear axes
+ * {x, y}; the tooth counts and radii of the train; STROKE the pinion's throw; T30 / T50 the magnet switch's terminals.
+ */
+export const STARTER = (() => {
+  const CY = 0.6; // the crank axis (truck.js L.crankY)
+  const PIN_T = 11; // the EPC gives no count; 11 is what replacement-starter listings say (unverified)
+  const PIN_R = (RING_GEAR.r / RING_GEAR.teeth) * PIN_T;
+  const u = new V3(0.22, 0.13, 0).normalize(); // from the starter up to the crank axis
+  const n = new V3(-u.y, u.x, 0); // across the line, up and outboard
+  const at = (d, s = 0) => ({x: -u.x * d + n.x * s, y: CY - u.y * d + n.y * s});
+  const GM = 0.0018; // the reduction train's module: armature gear 10, idle gear 16, clutch gear 30 teeth (3.0:1)
+  const TA = 10;
+  const TI = 16;
+  const TC = 30;
+  const RA = (TA / 2) * GM;
+  const RI = (TI / 2) * GM;
+  const RC = (TC / 2) * GM;
+  const dMP = 0.06;
+  const dMI = RA + RI;
+  const dIP = RI + RC;
+  const c = (dMI * dMI + dMP * dMP - dIP * dIP) / (2 * dMI * dMP); // the idle gear's angle off the line, by the law of cosines
+  const dP = RING_GEAR.r + PIN_R;
+  const P = at(dP);
+  const M = at(dP + dMP);
+  const I = at(dP + dMP - dMI * c, dMI * Math.sqrt(1 - c * c));
+  return {CY, P, M, I, u: [u.x, u.y], ang: Math.atan2(u.y, u.x), PIN_T, PIN_R, TA, TI, TC, RA, RI, RC, ZG: 0.9555, STROKE: 0.018, T30: [P.x, P.y + 0.011, 0.826], T50: [P.x - 0.022, P.y + 0.003, 0.89]};
+})();
 
 // key, Turkish name, English name; from the pan up and out to the fan
 export const ENGINE_PARTS = [
@@ -74,9 +111,26 @@ export const ENGINE_PARTS = [
   ['fluidCoupling', 'Viskoz fan kavraması', 'Fluid (viscous) fan coupling'],
   ['fan', 'Fan (7 kanat)', 'Fan (7 blades)'],
   ['vBelt', 'V kayışı: krank, su pompası, alternatör', 'V-belt: crank, water pump, alternator'],
-  ['alternator', 'Alternatör: kasnak, fan, rotor, stator, regülatör, fırçalar', 'Alternator: pulley, fan, rotor, stator, regulator, brushes'],
-  ['vacuumPump', 'Vakum pompası (alternatörün arkasında), kanatları, yağ hortumları', 'Vacuum pump (on the alternator), blades, oil hoses'],
-  ['starter', 'Marş motoru (sol, debriyaj muhafazasında): pinyon, mıknatıs şalteri, armatür', 'Starter (left, on the clutch housing): pinion, magnet switch, armature'],
+  ['altPulley', 'Alternatör kasnağı ve somunu', 'Alternator pulley & nut'],
+  ['altFan', 'Alternatör soğutma fanı', 'Alternator cooling fan'],
+  ['altFrontFrame', 'Alternatör ön gövdesi (tahrik ucu) ve ön rulmanı', 'Alternator drive end frame & front bearing'],
+  ['altRotor', 'Rotor: pençe kutuplar, alan sargısı, kolektör halkaları, mil', 'Rotor: claw poles, field coil, slip rings, shaft'],
+  ['altStator', 'Stator: sac paket ve üç fazlı sargılar', 'Stator: laminated core & three-phase windings'],
+  ['altRearFrame', 'Alternatör arka gövdesi (redresör ucu), arka rulmanı, geçme cıvataları', 'Alternator rectifier end frame, rear bearing, through bolts'],
+  ['altRectifier', 'Redresör (diyot plakası) ve B ucu', 'Rectifier (diode plate) & B terminal'],
+  ['altBrushes', 'Alternatör fırça yuvası, fırçalar ×2 ve yayları', 'Alternator brush holder, brushes ×2 & springs'],
+  ['altBrushCover', 'Alternatör fırça kapağı (arka kapak)', 'Alternator brush cover (rear cover)'],
+  ['altBracket', 'Alternatör braketi, mafsal cıvatası ve ayar çubuğu', 'Alternator bracket, pivot bolt & adjusting bar'],
+  ['vacuumPump', 'Vakum pompası (alternatörün arkasında): rotor ve kanatları, çek valf, yağ hortumları', 'Vacuum pump (on the alternator): rotor & blades, check valve, oil hoses'],
+  ['stPinion', 'Marş pinyonu (11 diş) ve durdurucu bileziği', 'Starter pinion (11 teeth) & stop collar'],
+  ['stClutch', 'Tek yön (makaralı) kavrama, kavrama dişlisi (30 diş) ve çıkış mili', 'Overrunning (roller) clutch, clutch gear (30 teeth) & output shaft'],
+  ['stIdleGear', 'Ara dişli (16 diş), mili, makaraları ×5 ve tutucusu', 'Idle gear (16 teeth), shaft, rollers ×5 & retainer'],
+  ['stDriveHousing', 'Marş tahrik yuvası (redüksiyon dişli kutusu), flanşı ve cıvataları', 'Starter drive housing (reduction gear case), flange & bolts'],
+  ['stArmature', 'Armatür: mil, sac paket ve sargılar, kolektör, tahrik dişlisi (10 diş)', 'Armature: shaft, core & windings, commutator, drive gear (10 teeth)'],
+  ['stYoke', 'Marş gövdesi (yoke): kutup ayakkabıları ×4 ve alan sargıları', 'Starter yoke: pole shoes ×4 & field coils'],
+  ['stBrushes', 'Marş fırça yuvası, fırçalar ×4 ve yayları', 'Starter brush holder, brushes ×4 & springs'],
+  ['stEndCover', 'Marş arka kapağı (kolektör ucu), arka rulmanı, geçme cıvataları', 'Starter end cover (commutator end), rear bearing, through bolts'],
+  ['stMagnetSwitch', 'Mıknatıs şalteri (solenoid): bobinler, plancer, kontak diski, 30 · C · 50 uçları, motor kablosu', 'Magnet switch (solenoid): coils, plunger, contact plate, terminals 30 · C · 50, motor lead'],
   ['oilCooler', 'Yağ soğutucusu (su soğutmalı), contaları ve hortumları', 'Oil cooler (water-cooled), gaskets & hoses'],
   ['oilFilter', 'Yağ filtresi, rakoru ve braketi', 'Oil filter, union & bracket'],
   ['heaterHoses', 'Kalorifer hortumları: kapak arkasından torpido duvarına gidiş ve dönüş, su vanası, lastik geçişler', 'Heater hoses: head rear to the firewall, supply & return, water valve, grommets'],
@@ -88,6 +142,11 @@ export const ENGINE_PARTS = [
   ['sensorWires', 'Motor tesisatı ve müşirler: su sıcaklığı, yağ basıncı, yakıt kesme solenoidi', 'Engine harness & senders: water temperature, oil pressure, fuel cut solenoid'],
   ['fuseBox', 'Sigorta-röle kutusu (sağ çamurluk, akünün arkasında) ve kızdırma rölesi', 'Fuse & relay box (right fender, behind the battery) & glow relay'],
 ];
+const rows = (keys) => keys.map((k) => ENGINE_PARTS.find((r) => r[0] === k));
+/** the ALTERNATÖR view's list: the alternator pulley to brushes, the vacuum pump on its back, its bracket, belt and lead */
+export const ALT_PARTS = rows(['altPulley', 'altFan', 'altFrontFrame', 'altRotor', 'altStator', 'altRearFrame', 'altRectifier', 'altBrushes', 'altBrushCover', 'vacuumPump', 'altBracket', 'vBelt', 'altWire']);
+/** the MARŞ view's list: the starter pinion to end cover, its magnet switch and the battery cable that feeds it */
+export const STARTER_PARTS = rows(['stPinion', 'stClutch', 'stIdleGear', 'stDriveHousing', 'stArmature', 'stYoke', 'stBrushes', 'stEndCover', 'stMagnetSwitch', 'battCables']);
 
 /**
  * M, HOUSE: the truck's materials (new ones are added); add: the truck's mesh helper; gearGeo: the truck's toothed
@@ -105,18 +164,27 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
   M.enPiston ||= new THREE.MeshStandardMaterial({color: '#d2d4d6', roughness: 0.42, metalness: 0.75, envMapIntensity: 0.6});
   M.enGasket ||= new THREE.MeshStandardMaterial({color: '#5a5f66', roughness: 0.8, metalness: 0.3});
   M.enShield ||= new THREE.MeshStandardMaterial({color: '#9a9ea3', roughness: 0.6, metalness: 0.6});
+  M.enCopper ||= new THREE.MeshStandardMaterial({color: '#c27a3e', roughness: 0.38, metalness: 0.85, envMapIntensity: 0.6}); // windings, slip rings, commutator
+  M.enCarbon ||= new THREE.MeshStandardMaterial({color: '#1f2023', roughness: 0.75, metalness: 0.1}); // the brushes
   // the head and covers fade to glass with the housings (truck.js drives every HOUSE material)
   HOUSE.head ||= new THREE.MeshStandardMaterial({color: '#b5b9bf', roughness: 0.5, metalness: 0.7, envMapIntensity: 0.55});
   HOUSE.cover ||= new THREE.MeshStandardMaterial({color: '#2a2c30', roughness: 0.75, metalness: 0.25});
-  for (const m of [HOUSE.head, HOUSE.cover]) m.userData.solid ||= {color: m.color.clone(), opacity: 1};
+  // the alternator's and starter's housings go to glass too: the rotor turns inside the stator, the pinion and the gear train show
+  HOUSE.alt ||= new THREE.MeshStandardMaterial({color: '#c3c6cb', roughness: 0.5, metalness: 0.7, envMapIntensity: 0.55}); // the alternator's cast frames and the vacuum pump body
+  HOUSE.altCover ||= new THREE.MeshStandardMaterial({color: '#23252a', roughness: 0.5, metalness: 0.05}); // its plastic brush cover
+  HOUSE.stDrive ||= new THREE.MeshStandardMaterial({color: '#b8bbc0', roughness: 0.5, metalness: 0.7, envMapIntensity: 0.55}); // the starter's drive housing
+  HOUSE.stYoke ||= new THREE.MeshStandardMaterial({color: '#3f4248', roughness: 0.55, metalness: 0.4}); // its yoke and end cover
+  HOUSE.stSwitch ||= new THREE.MeshStandardMaterial({color: '#5b6066', roughness: 0.4, metalness: 0.8, envMapIntensity: 0.5}); // the magnet switch's steel case
+  for (const m of [HOUSE.head, HOUSE.cover, HOUSE.alt, HOUSE.altCover, HOUSE.stDrive, HOUSE.stYoke, HOUSE.stSwitch]) m.userData.solid ||= {color: m.color.clone(), opacity: 1};
 
   const root = new THREE.Group();
   const parts = [];
   const byKey = {};
-  const part = (key, parent, ex, at = [0, 0, 0]) => {
+  // sub: the unit a part belongs to ('alternator' / 'starter') and sx its own set-apart vector in that unit's view
+  const part = (key, parent, ex, at = [0, 0, 0], sub = null, sx = null) => {
     const g = new THREE.Group();
     parent.add(g);
-    const p = {key, g, ex: new V3(...ex), at: new V3(...at), base: new V3(), tr: names[key].tr, en: names[key].en};
+    const p = {key, g, ex: new V3(...ex), at: new V3(...at), base: new V3(), tr: names[key].tr, en: names[key].en, sub, sx: sx ? new V3(...sx) : null};
     parts.push(p);
     byKey[key] ||= p;
     return g;
@@ -144,6 +212,11 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
   const hexX = (parent, r, len) => add(parent, cylX(r, len, 6), M.steelDark);
   const noPick = (g) => g.traverse((m) => m.isMesh && (m.userData.noPick = true));
   const flows = flowSet(root, M, aoSkip);
+  const eflows = flowSet(root, M, aoSkip); // the electric traces, each lit by its own condition: which wire is live
+  const live = []; // {f, on(s) → 0..1, sub}
+  const trace = (pts, opts, on, sub) => live.push({f: eflows.add('elec', pts, opts), on, sub});
+  let stAnim = null; // the starter's moving groups and its pinion's state, set where it is built
+  let lastT = null;
   /** a group at (x, y, z) that update() turns about z at `rate` times the crank */
   const spins = [];
   const spin = (parent, x, y, z, rate) => {
@@ -639,38 +712,204 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     for (let k = 0; k < 4; k++) place(hexZ(fanG, 0.0045, 0.006), 0.034 * Math.sin((k / 4) * TAU), 0.034 * Math.cos((k / 4) * TAU), 0.012); // the fan's nuts
     const vb = part('vBelt', root, [0, 0, 0.65], [0.15, 0.6, ZV]);
     tube(vb, beltPath([{x: ALT.x, y: ALT.y, r: 0.044}, {x: WP.x, y: WP.y, r: 0.064}, {x: 0, y: CY, r: 0.084}], ZV), 0.0045, M.stBelt, 6, true);
-    // the alternator, right and low, its pulley in the V-belt's plane; the vacuum pump on its rear end
-    const al = part('alternator', root, [0.5, -0.15, 0.3], [ALT.x + 0.07, ALT.y, 1.67]);
-    place(add(al, cylZ(0.06, 0.1, 0.06, 32), M.alu), ALT.x, ALT.y, 1.67); // the drive end frame and stator, z 1.62..1.72
-    place(add(al, cylZ(0.055, 0.03, 0.058, 32), M.aluDark), ALT.x, ALT.y, 1.605); // the rectifier end frame
-    place(add(al, cylZ(0.045, 0.012, 0.03, 24), M.gbPlastic), ALT.x, ALT.y, 1.584); // the brush cover
-    place(add(al, cylZ(0.052, 0.02, 0.045, 32), M.alu), ALT.x, ALT.y, 1.73); // the drive end's nose
-    const alG = spin(al, ALT.x, ALT.y, ZV, 0.084 / 0.044);
-    add(alG, cylZ(0.04, 0.02, 0.04, 32), M.steel); // the pulley
-    place(add(alG, cylZ(0.032, 0.024, 0.032, 32), M.steelDark), 0, 0, 0); // its groove
-    place(add(alG, cylZ(0.05, 0.004, 0.05, 8), M.steel), 0, 0, -0.016); // the cooling fan, read as an octagon
-    place(hexZ(alG, 0.008, 0.008), 0, 0, 0.014); // the nut
-    place(add(al, cylY(0.006, 0.012), M.brass), ALT.x + 0.03, ALT.y + 0.05, 1.6); // the B terminal
-    box(al, 0.07, 0.03, 0.03, M.iron, 0.19, 0.6, ZF - 0.005); // the mounting bracket to the block's front corner
-    bar(al, [0.22, 0.575, 1.66], [0.19, 0.615, ZF - 0.005], 0.007, M.steelDark, 8); // the pivot bolt's lug
-    bar(al, [ALT.x + 0.02, ALT.y + 0.055, 1.645], [0.14, 0.72, ZF + 0.008], 0.005, M.steelDark, 8); // the adjusting bar back to a boss on the block's front, behind the inlet housing
-    const vp = part('vacuumPump', root, [0.5, -0.15, -0.15], [ALT.x, ALT.y, 1.56]);
-    place(add(vp, cylZ(0.034, 0.055, 0.034, 32), M.alu), ALT.x, ALT.y, 1.5625); // the vane pump body on the rotor's rear end, z 1.535..1.59
-    place(add(vp, cylZ(0.038, 0.004, 0.038, 32), M.aluDark), ALT.x, ALT.y, 1.537); // the end cover
-    place(add(vp, ringZ(0.034, 0.04, 0.002, 32), M.enGasket), ALT.x, ALT.y, 1.591); // the packing to the alternator
-    place(add(vp, cylY(0.009, 0.03, 0.009, 16), M.alu), ALT.x, ALT.y + 0.045, 1.56); // the vacuum port up
-    place(add(vp, cylY(0.0065, 0.012, 0.0065, 12), M.gbPlastic), ALT.x, ALT.y + 0.062, 1.56); // the check valve in it
-    vacPort = [ALT.x, ALT.y + 0.068, 1.56];
-    tube(vp, [[ALT.x - 0.03, ALT.y + 0.02, 1.56], [0.2, 0.6, 1.56], [0.155, 0.64, 1.5]], 0.0045, M.kHose, 6); // the oil inlet hose from the block
-    tube(vp, [[ALT.x - 0.03, ALT.y - 0.02, 1.55], [0.2, 0.47, 1.52], [0.14, 0.45, 1.46]], 0.0045, M.kHose, 6); // the oil outlet hose to the pan
-    // the starter, left and low at the bell housing under the intake manifold, its pinion at the ring gear (owners' photographs: the red terminal boot shows on the left)
-    const st = part('starter', root, [-0.5, -0.2, -0.3], [-0.22, 0.47, 0.93]);
-    place(add(st, cylZ(0.04, 0.14, 0.04, 32), M.iron), -0.22, 0.47, 0.92); // the yoke, z 0.85..0.99
-    place(add(st, cylZ(0.042, 0.012, 0.042, 32), M.gbPlastic), -0.22, 0.47, 0.844); // the end frame cover
-    place(add(st, cylZ(0.03, 0.06, 0.02, 24), M.alu), -0.22, 0.47, 1.02); // the drive housing into the bell, z 0.99..1.05
-    place(add(st, cylZ(0.022, 0.1, 0.022, 24), M.steelDark), -0.22, 0.525, 0.93); // the magnet switch above, under the clutch release cylinder
-    place(add(st, cylY(0.005, 0.014, 0.005, 10), M.brass), -0.235, 0.548, 0.9); // the battery terminal on the switch's outboard shoulder, under the clutch fork's boot
-    box(st, 0.06, 0.006, 0.06, M.alu, -0.22, 0.47, 0.99).rotation.x = 0; // the flange on the housing
+    // ---- the alternator, right and low, part by part (Nippondenso, 40 A general market / 55 A Japan per the EPC, the regulator external): the pulley, fan and
+    // claw-pole rotor turn on the rotor shaft at the belt ratio; the drive end frame and the rectifier end frame are its
+    // housings (glass shows the rotor inside the stator); the rectifier plate sits inside the rear frame, the brush
+    // holder behind its wall on the slip rings under the plastic brush cover; the vacuum pump hangs on the shaft's rear
+    // end. In the ALTERNATÖR view's set-apart the parts spread along the axis (sx), in the engine's they also leave it (ex).
+    const AEX = [0.5, -0.15, 0.3];
+    const aPart = (key, dz, at, sx = [0, 0, dz]) => part(key, root, [AEX[0] + 0.6 * sx[0], AEX[1] + 0.6 * sx[1], AEX[2] + 0.6 * sx[2]], at, 'alternator', sx);
+    const ALT_RATE = 0.084 / 0.044; // crank pulley over alternator pulley
+    const ap = aPart('altPulley', 0.3, [ALT.x, ALT.y + 0.05, ZV]);
+    const apG = spin(ap, ALT.x, ALT.y, ZV, ALT_RATE);
+    add(apG, cylZ(0.04, 0.02, 0.04, 32), M.steel); // the pulley
+    add(apG, cylZ(0.032, 0.024, 0.032, 32), M.steelDark); // its groove
+    place(add(apG, cylZ(0.011, 0.012, 0.011, 16), M.steel), 0, 0, -0.016); // the spacer collar down to the fan
+    place(hexZ(apG, 0.008, 0.008), 0, 0, 0.014); // the nut
+    const af = aPart('altFan', 0.22, [ALT.x, ALT.y - 0.05, 1.742]);
+    const afG = spin(af, ALT.x, ALT.y, 1.742, ALT_RATE);
+    add(afG, cylZ(0.028, 0.0025, 0.028, 24), M.steel); // the fan's plate
+    for (let k = 0; k < 10; k++) {
+      const b = add(afG, new THREE.BoxGeometry(0.022, 0.011, 0.0012), M.steel);
+      const a = (k / 10) * TAU;
+      b.position.set(Math.cos(a) * 0.038, Math.sin(a) * 0.038, 0);
+      b.rotation.z = a;
+      b.rotation.x = 0.55; // the blades, bent out of the plate
+    }
+    const aff = aPart('altFrontFrame', 0.15, [ALT.x + 0.06, ALT.y + 0.01, 1.71]);
+    place(add(aff, latheZ([[0.014, 0.07], [0.04, 0.07], [0.052, 0.052], [0.06, 0.044], [0.06, 0], [0.056, 0], [0.056, 0.04], [0.046, 0.048], [0.014, 0.048], [0.014, 0.07]], 40), HOUSE.alt), ALT.x, ALT.y, 1.67); // the drive end frame: a cup from z 1.67 up to its nose at 1.74
+    place(add(aff, ringZ(0.008, 0.014, 0.012, 20), M.steel), ALT.x, ALT.y, 1.728); // the front bearing in the nose
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * TAU + 0.5;
+      place(hexZ(aff, 0.0035, 0.004), ALT.x + Math.cos(a) * 0.052, ALT.y + Math.sin(a) * 0.052, 1.744); // the through bolts' nuts on the frame's face
+    }
+    const ar = aPart('altRotor', 0.06, [ALT.x, ALT.y, 1.655]);
+    const arG = spin(ar, ALT.x, ALT.y, 1.655, ALT_RATE);
+    place(add(arG, cylZ(0.008, 0.21, 0.008, 16), M.steel), 0, 0, 0.025); // the shaft, vacuum pump coupling to pulley nut (z 1.575..1.785)
+    for (const s of [-1, 1]) place(add(arG, cylZ(0.033, 0.01, 0.033, 24), M.steelDark), 0, 0, s * 0.015); // the two pole plates
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * TAU;
+      const c = add(arG, new THREE.BoxGeometry(0.008, 0.011, 0.028), M.steelDark);
+      c.position.set(Math.cos(a) * 0.029, Math.sin(a) * 0.029, k % 2 ? 0.003 : -0.003); // the claws alternate: six from each plate reach over the coil toward the other
+      c.rotation.z = a;
+    }
+    add(arG, cylZ(0.024, 0.018, 0.024, 24), M.enCopper); // the field coil between the plates
+    for (const dz of [-0.076, -0.069]) place(add(arG, ringZ(0.0085, 0.012, 0.004, 20), M.enCopper), 0, 0, dz); // the slip rings behind the rear frame's wall (z 1.579, 1.586)
+    const as = aPart('altStator', 0, [ALT.x + 0.055, ALT.y + 0.02, 1.655]);
+    place(add(as, ringZ(0.035, 0.055, 0.034, 40), M.iron), ALT.x, ALT.y, 1.655); // the laminated core, clamped between the frames
+    for (const dz of [-0.0205, 0.0205]) place(add(as, ringZ(0.034, 0.052, 0.007, 40), M.enCopper), ALT.x, ALT.y, 1.655 + dz); // the winding ends
+    for (let k = 0; k < 18; k++) {
+      const a = (k / 18) * TAU;
+      const w = add(as, new THREE.BoxGeometry(0.003, 0.004, 0.034), M.enCopper);
+      w.position.set(ALT.x + Math.cos(a) * 0.0365, ALT.y + Math.sin(a) * 0.0365, 1.655);
+      w.rotation.z = a; // the conductors in the slots, round the rotor
+    }
+    const arf = aPart('altRearFrame', -0.12, [ALT.x - 0.05, ALT.y - 0.02, 1.612]);
+    place(add(arf, latheZ([[0.015, 0], [0.058, 0], [0.058, 0.045], [0.055, 0.045], [0.055, 0.005], [0.015, 0.005], [0.015, 0]], 40), HOUSE.alt), ALT.x, ALT.y, 1.59); // the rectifier end frame: a cup from its wall at z 1.59 to 1.635
+    place(add(arf, ringZ(0.008, 0.013, 0.008, 20), M.steel), ALT.x, ALT.y, 1.597); // the rear bearing
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * TAU + 0.5;
+      bar(arf, [ALT.x + Math.cos(a) * 0.052, ALT.y + Math.sin(a) * 0.052, 1.588], [ALT.x + Math.cos(a) * 0.052, ALT.y + Math.sin(a) * 0.052, 1.742], 0.0025, M.steelDark, 8); // the through bolts that clamp the frames on the stator
+      place(hexZ(arf, 0.0035, 0.004), ALT.x + Math.cos(a) * 0.052, ALT.y + Math.sin(a) * 0.052, 1.587);
+    }
+    const arc = aPart('altRectifier', -0.17, [ALT.x + 0.03, ALT.y + 0.06, 1.6]);
+    place(add(arc, ringZ(0.017, 0.047, 0.004, 40), M.aluDark), ALT.x, ALT.y, 1.601); // the heat sink plate inside the rear frame
+    for (let k = 0; k < 6; k++) {
+      const a = Math.PI + 0.35 + (k / 5) * (Math.PI - 0.7);
+      place(add(arc, cylZ(0.0035, 0.006, 0.0035, 10), M.gbPlastic), ALT.x + Math.cos(a) * 0.036, ALT.y + Math.sin(a) * 0.036, 1.606); // the six diodes on its lower half
+    }
+    place(add(arc, cylY(0.004, 0.022, 0.004, 10), M.brass), ALT.x + 0.03, ALT.y + 0.055, 1.6); // the B terminal stud up through the frame
+    place(hexY(arc, 0.0055, 0.004), ALT.x + 0.03, ALT.y + 0.062, 1.6); // its nut, the lead's eye under it
+    const ab = aPart('altBrushes', -0.2, [ALT.x, ALT.y + 0.03, 1.582]);
+    box(ab, 0.016, 0.014, 0.014, M.gbPlastic, ALT.x, ALT.y + 0.021, 1.5825); // the holder on the rear wall
+    for (const dz of [-0.0035, 0.0035]) {
+      box(ab, 0.005, 0.009, 0.004, M.enCarbon, ALT.x, ALT.y + 0.0155, 1.5825 + dz); // the brushes on the slip rings
+      place(add(ab, cylY(0.0018, 0.006, 0.0018, 8), M.steel), ALT.x, ALT.y + 0.0235, 1.5825 + dz); // their springs
+    }
+    const abc = aPart('altBrushCover', -0.25, [ALT.x, ALT.y - 0.045, 1.578]);
+    place(add(abc, latheZ([[0.012, 0], [0.036, 0], [0.046, 0.006], [0.046, 0.024], [0.012, 0.024], [0.012, 0]], 32), HOUSE.altCover), ALT.x, ALT.y, 1.566); // the plastic cover over the brushes, z 1.566..1.59
+    const abk = aPart('altBracket', 0, [0.2, 0.62, ZF], [0, -0.14, 0]);
+    box(abk, 0.07, 0.03, 0.03, M.iron, 0.19, 0.6, ZF - 0.005); // the bracket on the block's front corner
+    bar(abk, [0.22, 0.575, 1.66], [0.19, 0.615, ZF - 0.005], 0.007, M.steelDark, 8); // the pivot bolt through the frames' lower ears
+    place(hexZ(abk, 0.006, 0.006), 0.224, 0.57, 1.655); // its head
+    bar(abk, [ALT.x + 0.02, ALT.y + 0.055, 1.645], [0.14, 0.72, ZF + 0.008], 0.005, M.steelDark, 8); // the adjusting bar back to a boss on the block's front, behind the inlet housing
+    place(hexZ(abk, 0.005, 0.005), ALT.x + 0.02, ALT.y + 0.055, 1.64); // its bolt in the front frame's upper ear: slack, swing, tighten
+    // the vacuum pump on the rotor shaft's rear end: a vane pump, its rotor and four blades turning in the eccentric bore
+    const vp = part('vacuumPump', root, [0.5, -0.15, -0.35], [ALT.x, ALT.y, 1.53], 'alternator', [0, 0, -0.34]);
+    place(add(vp, cylZ(0.034, 0.055, 0.034, 32), HOUSE.alt), ALT.x, ALT.y, 1.5325); // the pump body, z 1.505..1.56
+    place(add(vp, cylZ(0.038, 0.004, 0.038, 32), M.aluDark), ALT.x, ALT.y, 1.507); // the end cover
+    place(add(vp, ringZ(0.034, 0.04, 0.002, 32), M.enGasket), ALT.x, ALT.y, 1.561); // the packing to the alternator
+    const vpG = spin(vp, ALT.x, ALT.y, 1.5325, ALT_RATE);
+    add(vpG, cylZ(0.013, 0.05, 0.013, 20), M.steelDark); // the rotor on the shaft's coupling
+    for (const r of [0, Math.PI / 2]) add(vpG, new THREE.BoxGeometry(0.052, 0.003, 0.046), M.steel).rotation.z = r; // the four blades, two crossed strips in their slots
+    place(add(vp, cylY(0.009, 0.03, 0.009, 16), M.alu), ALT.x, ALT.y + 0.045, 1.53); // the vacuum port up
+    place(add(vp, cylY(0.0065, 0.012, 0.0065, 12), M.gbPlastic), ALT.x, ALT.y + 0.062, 1.53); // the check valve in it
+    vacPort = [ALT.x, ALT.y + 0.068, 1.53];
+    tube(vp, [[ALT.x - 0.03, ALT.y + 0.02, 1.53], [0.2, 0.6, 1.53], [0.155, 0.64, 1.5]], 0.0045, M.kHose, 6); // the oil inlet hose from the block
+    tube(vp, [[ALT.x - 0.03, ALT.y - 0.02, 1.52], [0.2, 0.47, 1.5], [0.14, 0.45, 1.46]], 0.0045, M.kHose, 6); // the oil outlet hose to the pan
+
+    // ---- the starter, left and low at the bell housing under the intake manifold, part by part (Denso 2.0 kW
+    // reduction type, two axes side by side, STARTER above): the pinion on the clutch shaft meshes with the ring gear
+    // through the housing's boss (clutch.js); behind it the overrunning clutch with its long clutch gear, driven by the
+    // idle gear from the armature's gear inside the drive housing; the yoke with four pole shoes and field coils round
+    // the armature, the brushes on the commutator under the end cover; the magnet switch in line with the clutch shaft,
+    // its plunger pushing clutch and pinion forward before its contact closes 30 → C. update() throws the pinion and
+    // turns the train while cranking. Owners' photographs put the red terminal boot on the left; the layout is the model's.
+    const S = STARTER;
+    const ZG = S.ZG; // the gear train's plane
+    const SEX = [-0.5, -0.2, -0.3];
+    const sPart = (key, dz, at, sx = [0, 0, dz]) => part(key, root, [SEX[0] + 0.6 * sx[0], SEX[1] + 0.6 * sx[1], SEX[2] + 0.6 * sx[2]], at, 'starter', sx);
+    const axisG = (parent, c) => {
+      const g = new THREE.Group();
+      g.position.set(c.x, c.y, 0);
+      parent.add(g);
+      return g;
+    };
+    const mid = {x: (S.M.x + S.P.x) / 2, y: (S.M.y + S.P.y) / 2};
+    const sdh = sPart('stDriveHousing', 0.12, [mid.x - 0.06, mid.y - 0.03, ZG]);
+    place(add(sdh, cylZ(0.038, 0.035, 0.038, 32), HOUSE.stDrive), S.M.x, S.M.y, ZG); // the case round the armature gear, z 0.938..0.973
+    place(add(sdh, cylZ(0.031, 0.035, 0.031, 32), HOUSE.stDrive), S.P.x, S.P.y, ZG); // and round the clutch gear, inside the housing's boss
+    box(sdh, 0.06, 0.056, 0.035, HOUSE.stDrive, mid.x, mid.y, ZG).rotation.z = S.ang; // the web between them over the idle gear
+    box(sdh, 0.136, 0.082, 0.008, M.alu, mid.x, mid.y, ZG - 0.0215).rotation.z = S.ang; // the mounting flange: the yoke behind it, the housing boss ahead
+    for (const s of [-1, 1]) {
+      const bx = mid.x + s * (S.u[0] * 0.062 - S.u[1] * 0.03);
+      const by = mid.y + s * (S.u[1] * 0.062 + S.u[0] * 0.03);
+      bar(sdh, [bx, by, ZG - 0.03], [bx, by, ZG + 0.018], 0.004, M.steelDark, 8); // the two mounting bolts into the boss
+      place(hexZ(sdh, 0.0065, 0.006), bx, by, ZG - 0.031);
+    }
+    const spn = sPart('stPinion', 0.3, [S.P.x, S.P.y + 0.025, 1.0]);
+    const pinG = axisG(spn, S.P);
+    place(add(pinG, gearGeo(S.PIN_T, S.PIN_R, 0.012, 0.0065), M.gear), 0, 0, 0.993); // the pinion, at rest inside the boss; its throw puts it in the ring gear
+    place(add(pinG, ringZ(0.0065, 0.011, 0.003, 16), M.steelDark), 0, 0, 1.0005); // the stop collar on the shaft's end
+    const scl = sPart('stClutch', 0.22, [S.P.x + 0.03, S.P.y, ZG + 0.02]);
+    const clG = axisG(scl, S.P);
+    place(add(clG, gearGeo(S.TC, S.RC, 0.03, 0.012), M.gear), 0, 0, ZG); // the clutch gear: the clutch's outer race, long enough to stay in the idle gear as it slides
+    place(add(clG, latheZ([[0.009, 0], [0.022, 0], [0.022, 0.006], [0.019, 0.012], [0.016, 0.016], [0.009, 0.016], [0.009, 0]], 32), M.steelDark), 0, 0, ZG + 0.015); // the roller clutch's cover ahead of the gear
+    place(add(clG, cylZ(0.007, 0.064, 0.007, 16), M.steel), 0, 0, 0.977); // the splined output shaft to the pinion (z 0.945..1.009)
+    const sig = sPart('stIdleGear', 0.16, [S.I.x - 0.02, S.I.y + 0.02, ZG]);
+    const idG = axisG(sig, S.I);
+    place(add(idG, gearGeo(S.TI, S.RI, 0.012, 0.006), M.gear), 0, 0, ZG);
+    for (let k = 0; k < 5; k++) place(add(idG, cylZ(0.0012, 0.012, 0.0012, 6), M.steel), Math.cos((k / 5) * TAU) * 0.005, Math.sin((k / 5) * TAU) * 0.005, ZG); // the five rollers it runs on
+    place(add(sig, cylZ(0.004, 0.034, 0.004, 12), M.steel), S.I.x, S.I.y, ZG); // its shaft between the housing's walls
+    const sar = sPart('stArmature', 0.0, [S.M.x, S.M.y, 0.888]);
+    const armG = axisG(sar, S.M);
+    place(add(armG, cylZ(0.006, 0.13, 0.006, 16), M.steel), 0, 0, 0.898); // the shaft, rear bearing to drive gear
+    place(add(armG, cylZ(0.017, 0.06, 0.017, 32), M.steelDark), 0, 0, 0.888); // the laminated core
+    for (const z of [0.8545, 0.9215]) place(add(armG, ringZ(0.0085, 0.0165, 0.007, 24), M.enCopper), 0, 0, z); // the winding ends
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * TAU;
+      const w = add(armG, new THREE.BoxGeometry(0.0025, 0.004, 0.06), M.enCopper);
+      w.position.set(Math.cos(a) * 0.0165, Math.sin(a) * 0.0165, 0.888);
+      w.rotation.z = a; // the conductors in the slots
+    }
+    place(add(armG, cylZ(0.011, 0.012, 0.011, 24), M.enCopper), 0, 0, 0.846); // the commutator
+    place(add(armG, gearGeo(S.TA, S.RA, 0.012, 0.0055), M.gear), 0, 0, ZG); // the drive gear cut on the shaft's end
+    const syk = sPart('stYoke', -0.1, [S.M.x - 0.04, S.M.y - 0.01, 0.884]);
+    place(add(syk, ringZ(0.034, 0.038, 0.092, 40), HOUSE.stYoke), S.M.x, S.M.y, 0.884); // the yoke shell, z 0.838..0.93
+    for (let k = 0; k < 4; k++) {
+      const a = Math.PI / 4 + (k / 4) * TAU;
+      box(syk, 0.01, 0.016, 0.07, M.iron, S.M.x + Math.cos(a) * 0.0245, S.M.y + Math.sin(a) * 0.0245, 0.884).rotation.z = a; // the pole shoe screwed to the shell
+      for (const t of [-0.011, 0.011]) box(syk, 0.011, 0.004, 0.076, M.enCopper, S.M.x + Math.cos(a) * 0.027 - Math.sin(a) * t, S.M.y + Math.sin(a) * 0.027 + Math.cos(a) * t, 0.884).rotation.z = a; // the field coil's sides
+      for (const dz of [-0.039, 0.039]) box(syk, 0.011, 0.026, 0.004, M.enCopper, S.M.x + Math.cos(a) * 0.027, S.M.y + Math.sin(a) * 0.027, 0.884 + dz).rotation.z = a; // and its ends
+    }
+    const FT = [S.M.x + Math.cos(0.5) * 0.036, S.M.y + Math.sin(0.5) * 0.036, 0.873]; // the field lead's terminal through the shell, upper right
+    box(syk, 0.007, 0.007, 0.008, M.brass, ...FT).rotation.z = 0.5;
+    const sbr = sPart('stBrushes', -0.18, [S.M.x, S.M.y - 0.03, 0.843]);
+    place(add(sbr, ringZ(0.013, 0.031, 0.003, 32), M.steelDark), S.M.x, S.M.y, 0.84); // the holder plate
+    for (let k = 0; k < 4; k++) {
+      const a = Math.PI / 4 + (k / 4) * TAU;
+      box(sbr, 0.006, 0.005, 0.012, M.enCarbon, S.M.x + Math.cos(a) * 0.0145, S.M.y + Math.sin(a) * 0.0145, 0.846).rotation.z = a; // the brushes on the commutator
+      box(sbr, 0.006, 0.002, 0.002, M.steel, S.M.x + Math.cos(a) * 0.0205, S.M.y + Math.sin(a) * 0.0205, 0.846).rotation.z = a; // their springs' arms
+    }
+    const sec = sPart('stEndCover', -0.26, [S.M.x, S.M.y, 0.832]);
+    place(add(sec, cylZ(0.038, 0.012, 0.038, 32), HOUSE.stYoke), S.M.x, S.M.y, 0.832); // the end cover, z 0.826..0.838
+    place(add(sec, cylZ(0.014, 0.006, 0.011, 20), HOUSE.stYoke), S.M.x, S.M.y, 0.823); // the bearing boss
+    place(add(sec, ringZ(0.006, 0.011, 0.006, 16), M.steel), S.M.x, S.M.y, 0.829); // the rear bearing
+    for (const a of [0, Math.PI]) {
+      const [x, y] = [S.M.x + Math.cos(a) * 0.031, S.M.y + Math.sin(a) * 0.031];
+      bar(sec, [x, y, 0.826], [x, y, 0.932], 0.0025, M.steelDark, 8); // the two through bolts into the drive housing
+      place(hexZ(sec, 0.0035, 0.004), x, y, 0.824);
+    }
+    const sms = sPart('stMagnetSwitch', 0, [S.P.x, S.P.y + 0.03, 0.89], [0, 0.1, 0]);
+    place(add(sms, cylZ(0.019, 0.08, 0.019, 32), HOUSE.stSwitch), S.P.x, S.P.y, 0.89); // the steel case on the drive housing's rear face, z 0.85..0.93
+    place(add(sms, cylZ(0.02, 0.012, 0.02, 32), M.gbPlastic), S.P.x, S.P.y, 0.844); // the moulded rear cap carrying the terminals
+    place(add(sms, ringZ(0.0105, 0.016, 0.052, 24), M.enCopper), S.P.x, S.P.y, 0.893); // the pull-in and hold-in coils
+    const plG = axisG(sms, S.P);
+    place(add(plG, cylZ(0.009, 0.044, 0.009, 20), M.steel), 0, 0, 0.913); // the plunger in the coils
+    place(add(plG, cylZ(0.004, 0.02, 0.004, 10), M.steel), 0, 0, 0.945); // its push rod to the clutch shaft
+    place(add(plG, cylZ(0.003, 0.03, 0.003, 10), M.steel), 0, 0, 0.879); // the stem behind it
+    place(add(plG, ringZ(0.003, 0.0125, 0.0025, 20), M.enCopper), 0, 0, 0.866); // the contact plate: thrown forward it bridges 30 and C
+    place(add(sms, cylZ(0.004, 0.014, 0.004, 10), M.brass), S.P.x, S.P.y + 0.011, 0.833); // terminal 30, the battery cable's stud (z 0.826..0.84)
+    place(hexZ(sms, 0.0055, 0.004), S.P.x, S.P.y + 0.011, 0.83);
+    place(add(sms, cylZ(0.0035, 0.012, 0.0035, 10), M.brass), S.P.x, S.P.y - 0.011, 0.834); // terminal C to the field coils
+    const CL = [[S.P.x, S.P.y - 0.013, 0.83], [S.P.x - 0.012, S.P.y - 0.03, 0.838], [FT[0] - 0.004, FT[1] + 0.01, 0.86], FT];
+    tube(sms, CL, 0.003, M.enWire, 6); // the motor lead, C down to the yoke's terminal
+    stAnim = {pinG, clG, idG, armG, plG, mesh: 0, ang: 0, off: 0, was: false};
+    // the live wires: cranking current from terminal 30 through the closed contact, the motor lead and the field coils
+    // into the armature; charging current from the stator through the rectifier to the B terminal and up the lead
+    // (e:altWire's route) to the external regulator and on to the fuse box
+    trace([[S.T30[0], S.T30[1], S.T30[2] - 0.012], [S.P.x, S.P.y + 0.011, 0.845], [S.P.x, S.P.y, 0.866], [S.P.x, S.P.y - 0.011, 0.845], ...CL, [S.M.x + 0.02, S.M.y + 0.012, 0.884], [S.M.x, S.M.y + 0.004, 0.9], [S.M.x, S.M.y, 0.85]], {n: 22, r: 0.0055, speed: 0.5}, (s) => (s.crank ? 1 : 0), 'starter');
+    trace([[ALT.x, ALT.y + 0.045, 1.66], [ALT.x + 0.02, ALT.y + 0.04, 1.62], [ALT.x + 0.03, ALT.y + 0.045, 1.6], [ALT.x + 0.03, ALT.y + 0.06, 1.6], [0.3, 0.578, 1.6], [0.33, 0.64, 1.58], [0.42, 0.74, 1.54], [0.5, 0.8, 1.5], [0.6, 0.86, 1.44], [0.625, 0.9, 1.4], [0.64, 0.945, 1.42], [0.66, 0.94, 1.5], [0.655, 0.96, 1.57], [0.63, 0.975, 1.572]], {n: 50, r: 0.004, speed: 0.3}, (s) => (s.run ? 1 : 0), 'alternator');
     // the oil cooler and filter on the right, forward of the exhaust collector (the 3L's cooler is not confirmed in the EPC: kept, low confidence)
     const oc = part('oilCooler', root, [0.4, 0, 0], [0.18, 0.7, 1.42]);
     box(oc, 0.05, 0.09, 0.15, M.alu, 0.175, CY + 0.1, 1.42); // the cooler core on the block's right face
@@ -737,10 +976,11 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     }
     box(bt, 0.03, 0.022, 0.03, M.enRed, BC[0] - 0.045, BC[1] + 0.122, BC[2] - 0.1); // the positive terminal's cover
     const bc = part('battCables', root, [0.2, 0.5, -0.1], [0.3, 0.95, 1.1]);
-    const CP = [[0.535, 1.03, 1.735], [0.5, 0.99, 1.64], [0.48, 0.93, 1.42], [0.47, 0.9, 1.1], [0.4, 0.9, 0.99], [0.0, 0.9, 0.985], [-0.2, 0.9, 0.99], [-0.27, 0.78, 0.99], [-0.32, 0.66, 0.93], [-0.3, 0.545, 0.855], [-0.262, 0.525, 0.862], [-0.237, 0.552, 0.9]];
-    tube(bc, CP, 0.0065, M.enWire, 8); // the positive cable: along the fender, across behind the engine in front of the firewall, down outboard of the clutch release cylinder and up to the starter's magnet switch from below
+    const T30 = STARTER.T30;
+    const CP = [[0.535, 1.03, 1.735], [0.5, 0.99, 1.64], [0.48, 0.93, 1.42], [0.47, 0.9, 1.1], [0.4, 0.9, 0.99], [0.0, 0.9, 0.985], [-0.2, 0.9, 0.99], [-0.27, 0.78, 0.99], [-0.32, 0.66, 0.92], [-0.29, 0.6, 0.87], [-0.23, 0.55, 0.83], [-0.185, 0.528, 0.818], T30]; // dash.js traces the same route
+    tube(bc, CP, 0.0065, M.enWire, 8); // the positive cable: along the fender, across behind the engine in front of the firewall, down outboard of the clutch release cylinder and over the starter's end cover to the magnet switch's terminal 30
     box(bc, 0.03, 0.02, 0.03, M.steelDark, 0.535, 1.025, 1.73); // the positive clamp
-    place(add(bc, cylY(0.011, 0.016, 0.011, 12), M.enRed), -0.237, 0.57, 0.9); // the boot at the starter terminal
+    place(add(bc, cylZ(0.009, 0.014, 0.009, 12), M.enRed), T30[0], T30[1], T30[2] - 0.004); // the red boot over the terminal
     tube(bc, [[0.625, 1.03, 1.735], [0.6, 0.95, 1.8], [0.45, 0.78, 1.8], [0.43, 0.72, 1.64], [0.37, 0.67, 1.5], [0.2, 0.56, 1.47]], 0.0065, M.enWire, 8); // the negative cable over the frame rail, behind the power steering hose and the vacuum hose, to the block's right face under the oil cooler
     box(bc, 0.03, 0.02, 0.03, M.steelDark, 0.625, 1.025, 1.73); // the negative clamp
     place(hexX(bc, 0.006, 0.006), 0.155, 0.56, 1.47); // its bolt on the block
@@ -798,16 +1038,45 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     if (d < -TAU) d += 2 * TAU;
     return d;
   };
-  /** st: {angles: {crank}, explode 0..1, flow 0..1, time s, k the traces' pace} */
+  /**
+   * st: {angles: {crank}, explode 0..1 (the engine's set-apart), sub: {alternator, starter} 0..1 (a unit's own),
+   * driver: {ign, crank, engineOn} (the starter's throw and the live wires), flow 0..1, time s, k the traces' pace}
+   */
   const update = (st) => {
     const k = smoother(st.explode ?? 0);
+    const ks = {alternator: smoother((st.sub && st.sub.alternator) || 0), starter: smoother((st.sub && st.sub.starter) || 0)};
     for (const p of parts) {
-      tmp.copy(p.ex);
-      p.g.position.copy(p.base).addScaledVector(tmp, k);
+      p.g.position.copy(p.base).addScaledVector(p.ex, k);
+      if (p.sx) p.g.position.addScaledVector(p.sx, ks[p.sub] || 0);
     }
-    flows.update(st.time ?? 0, (st.flow ?? 0) * (1 - k), st.k ?? 1);
+    const t = st.time ?? 0;
+    flows.update(t, (st.flow ?? 0) * (1 - k), st.k ?? 1);
     const th = (st.angles && st.angles.crank) || 0;
     for (const s of spins) s.g.rotation.z = -th * s.rate;
+    // the starter: in START the magnet switch throws clutch and pinion 18 mm forward into the ring gear and the train
+    // turns, the pinion keeping the ring gear's teeth (118/9, the opposite sense); off START it springs back and stands
+    const d = st.driver || {};
+    const crank = !!d.crank || d.ign === 'START';
+    const dt = lastT == null ? 0.05 : Math.min(0.1, Math.max(0, t - lastT));
+    lastT = t;
+    const A = stAnim;
+    A.mesh += ((crank ? 1 : 0) - A.mesh) * (1 - Math.exp(-dt / 0.06));
+    const R = RING_GEAR.teeth / STARTER.PIN_T;
+    if (crank) {
+      if (!A.was) A.off = A.ang - th * R; // take up the ring gear from where the pinion stood
+      A.ang = th * R + A.off;
+    }
+    A.was = crank;
+    const z = STARTER.STROKE * A.mesh;
+    A.pinG.position.z = z;
+    A.clG.position.z = z;
+    A.plG.position.z = z;
+    A.pinG.rotation.z = A.ang;
+    A.clG.rotation.z = A.ang;
+    A.idG.rotation.z = -A.ang * (STARTER.RC / STARTER.RI);
+    A.armG.rotation.z = A.ang * (STARTER.RC / STARTER.RA);
+    const live_s = {crank, run: d.engineOn ?? true};
+    for (const l of live) l.f.update(t, (st.flow ?? 0) * (1 - Math.max(k, ks[l.sub] || 0)) * l.on(live_s), st.k ?? 1);
     // pistons and rods from the slider-crank: the crank group turns by -th, so a pin set at phase ph stands at (r sin a, r cos a), a = th + ph
     for (const p of pistons) {
       const a = th + p.ph;
