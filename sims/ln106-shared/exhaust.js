@@ -37,7 +37,7 @@ export const EXHAUST_PARTS = [
  * (railX, railY, ZR); flange: the exhaust manifold's outlet flange (x, y, z) and the manifold log for the gas trace;
  * elbow: the intake manifold's elbow mouth the air hose fits on. Returns {root, parts, byKey, update, cleaner}.
  */
-export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 1.25], manifold = {front: [0.215, 0.9, 1.5], rear: [0.215, 0.9, 1.14], down: [0.225, 0.84, 1.25]}, elbow = [-0.3, 1.06, 1.49], elbowIn = [-0.235, 0.98, 1.5]}) {
+export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 1.207], manifold = {front: [0.215, 0.9, 1.5], rear: [0.215, 0.9, 1.207], down: [0.225, 0.84, 1.207]}, elbow = [-0.3, 1.06, 1.15], elbowIn = [-0.235, 0.98, 1.16]}) {
   const names = Object.fromEntries(EXHAUST_PARTS.map(([k, tr, en]) => [k, {tr, en}]));
   M.kHose ||= new THREE.MeshStandardMaterial({color: '#2a2b2e', roughness: 0.9, metalness: 0});
   M.kFrame ||= new THREE.MeshStandardMaterial({color: '#6e7883', roughness: 0.8, metalness: 0.1});
@@ -136,16 +136,16 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
     place(add(ae, ringZ(0.07, AR - 0.012, AH - 0.03, 48), M.exPaper), AC.x, AC.y, AC.z).rotation.x = Math.PI / 2; // the pleated ring
     for (const dy of [-1, 1]) place(add(ae, ringZ(0.068, AR - 0.01, 0.003, 48), M.rubber), AC.x, AC.y + dy * (AH / 2 - 0.016), AC.z).rotation.x = Math.PI / 2; // the end seals
     const ah = part('airHose', root, [-0.2, 0.5, 0.1], [-0.4, 1.09, 1.4]);
-    const HA = [[OUT[0] - 0.025, OUT[1] - 0.003, OUT[2] - 0.006], OUT, [OUT[0] - 0.01, OUT[1] + 0.05, OUT[2] + 0.035], [-0.4, 1.05, 1.36], [-0.4, 1.054, 1.38]]; // hose No.1: over the case's stub, up and back toward the engine, over the pipe's end
-    const HB = [[-0.4, 1.05, 1.36], [-0.4, 1.06, 1.415]]; // the air cleaner pipe, the hoses over its ends
-    const HC = [[-0.4, 1.057, 1.397], [-0.4, 1.06, 1.415], [-0.345, 1.063, 1.46], elbow, [elbow[0] + 0.02, elbow[1], elbow[2] + 0.005]]; // hose No.2 over the pipe's end and the elbow's spigot
+    const HA = [[OUT[0] - 0.025, OUT[1] - 0.003, OUT[2] + 0.006], OUT, [-0.37, 1.0, 1.29], [-0.335, 1.04, 1.27], [-0.33, 1.05, 1.26]]; // hose No.1: over the case's stub, up and in ahead of the brake master cylinder, then BACK toward the manifold's rear end, over the pipe's end
+    const HB = [[-0.33, 1.05, 1.26], [-0.315, 1.06, 1.21]]; // the air cleaner pipe, the hoses over its ends
+    const HC = [[-0.32, 1.057, 1.225], [-0.315, 1.06, 1.21], [-0.305, 1.062, 1.18], elbow, [elbow[0] + 0.02, elbow[1], elbow[2] - 0.005]]; // hose No.2 over the pipe's end and the elbow's spigot at the manifold's rear end (LN1xx bay photographs: the corrugated hose comes forward from the cleaner to the elbow in the rear half)
     tube(ah, HA, 0.035, M.kHose, 16);
     tube(ah, HB, 0.03, M.gbPlastic, 16);
     tube(ah, HC, 0.035, M.kHose, 16); // wider: it slides over the elbow's spigot and its retaining bead
     ringsAlong(ah, HA, 9, 0.035, 0.006, 0.003, M.kHose, 0.42, 0.8); // the bellows section in the hose's middle: the moulded elbow off the stub and the straight end stay smooth (an LN106 hose photograph: eBay 177385998771)
-    ringAt(ah, [OUT[0] - 0.012, OUT[1] - 0.001, OUT[2] - 0.003], [1, 0.1, 0.2], 0.036, 0.008); // the four clamps, each over a hose end on its stub, pipe or spigot
-    ringAt(ah, [-0.4, 1.051, 1.367], [0, 0.1, 1], 0.036, 0.008);
-    ringAt(ah, [-0.405, 1.06, 1.41], [1, 0.02, 0.9], 0.036, 0.008);
+    ringAt(ah, [OUT[0] - 0.012, OUT[1] - 0.001, OUT[2] + 0.003], [1, 0.1, -0.2], 0.036, 0.008); // the four clamps, each over a hose end on its stub, pipe or spigot
+    ringAt(ah, [-0.329, 1.051, 1.253], [0.3, 0.2, -1], 0.036, 0.008);
+    ringAt(ah, [-0.317, 1.06, 1.217], [0.3, 0.05, -1], 0.036, 0.008);
     ringAt(ah, [elbow[0] + 0.012, elbow[1] - 0.004, elbow[2]], [1, -0.2, 0], 0.036, 0.008);
   }
 
@@ -236,7 +236,7 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
 
   // ============================================================ the flow traces: air in, gas out
   const flows = flowSet(root, M, aoSkip);
-  flows.add('air', [[-0.798, 0.7, 1.965], [-0.8, 0.745, 1.96], [-0.804, 0.8, 1.945], [-0.804, 0.84, 1.86], [-0.804, 0.89, 1.41], [-0.79, 0.9, 1.335], IN, [AC.x - 0.1, 0.9, 1.32], [AC.x, AC.y - 0.03, AC.z + 0.06], [AC.x - 0.1, AC.y - 0.02, AC.z], [AC.x, AC.y + 0.03, AC.z], [AC.x + 0.04, AC.y + 0.075, AC.z + 0.04], OUT, [-0.455, 1.05, 1.345], [-0.4, 1.06, 1.415], elbow, elbowIn, [elbowIn[0], elbowIn[1] - 0.045, elbowIn[2] - 0.05], [elbowIn[0], elbowIn[1] - 0.045, 1.14]], {n: 32, r: 0.007, speed: 0.22});
+  flows.add('air', [[-0.798, 0.7, 1.965], [-0.8, 0.745, 1.96], [-0.804, 0.8, 1.945], [-0.804, 0.84, 1.86], [-0.804, 0.89, 1.41], [-0.79, 0.9, 1.335], IN, [AC.x - 0.1, 0.9, 1.32], [AC.x, AC.y - 0.03, AC.z + 0.06], [AC.x - 0.1, AC.y - 0.02, AC.z], [AC.x, AC.y + 0.03, AC.z], [AC.x + 0.04, AC.y + 0.075, AC.z + 0.04], OUT, [-0.37, 1.0, 1.29], [-0.315, 1.06, 1.21], elbow, elbowIn, [elbowIn[0], elbowIn[1] - 0.045, elbowIn[2] + 0.05], [elbowIn[0], elbowIn[1] - 0.045, 1.5]], {n: 32, r: 0.007, speed: 0.22});
   flows.add('gas', [manifold.front, manifold.rear, manifold.down, ...FP.slice(1), ...XO.slice(1), [XL, MY, (MZ0 + MZ1) / 2], ...TP, [XT - 0.06, MY - 0.02, ZT - 0.12], [XT - 0.12, MY - 0.04, ZT - 0.24]], {n: 110, r: 0.008, speed: 0.11, gas: true});
 
   const tmp = new V3();

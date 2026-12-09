@@ -312,7 +312,7 @@ export function buildTruck() {
   const pedals = (S.pedals = new THREE.Group());
   root.add(pedals);
   // the vacuum hose crosses over the cam cover to the vacuum pump on the alternator's back, right and low
-  const pdx = buildPedals({M, HOUSE, add, L, pump: {x: -0.2, y: L.crankY + 0.2, z: 1.42}, vacRoute: [[-0.3, 1.16, 1.2], [-0.12, 1.15, 1.42], [0.12, 1.08, 1.5], [0.24, 0.97, 1.52], [0.3, 0.72, 1.5], [0.29, 0.62, 1.53], enx.vacPort], xClutch: -0.53, yPivot: L.crankY + 0.5, zPivot: L.blockRear - 0.145, zWall: L.blockRear - 0.07});
+  const pdx = buildPedals({M, HOUSE, add, L, pump: {x: -0.2, y: L.crankY + 0.2, z: 1.42}, vacRoute: [[-0.3, 1.16, 1.2], [-0.12, 1.15, 1.42], [0.12, 1.08, 1.5], [0.24, 0.97, 1.52], [0.31, 0.86, 1.5], [0.34, 0.78, 1.52], enx.vacPort], xClutch: -0.53, yPivot: L.crankY + 0.5, zPivot: L.blockRear - 0.145, zWall: L.blockRear - 0.07});
   pedals.add(pdx.root);
   const PDX = {pd: pdx};
   anchor(pedals, 'pedals', -0.4, L.crankY + 0.5, L.blockRear - 0.1);
@@ -475,7 +475,7 @@ export function buildTruck() {
   // ============================================================ fuel and cooling (fluids.js: tank, lines, filter; radiator, hoses, reserve tank)
   const fluids = (S.fluids = new THREE.Group());
   root.add(fluids);
-  const flx = buildFluids({M, HOUSE, add, L, aoSkip, pump: {inlet: [-0.27, 0.83, 1.3], ret: [-0.27, 0.85, 1.33]}, headFront: [0.165, deck + 0.042, L.blockFront], pumpInlet: [0.2, 0.652, L.blockFront + 0.035], fanY: enx.fan.y});
+  const flx = buildFluids({M, HOUSE, add, L, aoSkip, pump: {inlet: [-0.27, 0.83, 1.3], ret: [-0.27, 0.85, 1.33]}, headFront: [-0.185, deck + 0.082, L.blockFront - 0.01], pumpInlet: [-0.245, 0.62, L.blockFront + 0.026], fanY: enx.fan.y});
   fluids.add(flx.root);
   const FLX = {fl: flx};
   anchor(fluids, 'fluids', 0.26, 0.45, -0.88);

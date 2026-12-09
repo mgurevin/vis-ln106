@@ -408,7 +408,7 @@ export function buildPedals({M, HOUSE, add, L, pump, vacRoute = null, xClutch = 
     place(add(cb, new THREE.BoxGeometry(0.03, 0.004, 0.02), M.steelDark), xAccel, yTip - 0.015, zCase0);
     place(hex(cb, 0.006, 0.03, 'z'), xAccel, yTip, zCase0 + 0.005); // the adjusting nuts
     const C1 = [PL[0], PL[1] + 0.045, zCase1]; // the casing's end at the support
-    add(cb, tube([[xAccel, yTip, zCase0 + 0.02], [xAccel - 0.02, yTip + 0.005, zCase0 + 0.15], [PL[0] - 0.03, yTip - 0.05, pump.z - 0.14], [C1[0], C1[1] + 0.01, C1[2] - 0.05], C1], 0.004), M.kHose); // the casing
+    add(cb, tube([[xAccel, yTip, zCase0 + 0.02], [xAccel + 0.033, yTip + 0.025, zCase0 + 0.08], [xAccel + 0.033, yTip + 0.025, zCase0 + 0.15], [PL[0], yTip + 0.005, pump.z - 0.14], [PL[0] - 0.03, yTip - 0.045, pump.z - 0.08], [C1[0] - 0.02, C1[1] + 0.035, C1[2] - 0.025], [C1[0], C1[1] + 0.01, C1[2] - 0.02], C1], 0.004), M.kHose); // the casing: inboard of the intake's inlet elbow at the manifold's rear end, then out and down to the support
     place(hex(cb, 0.006, 0.03, 'z'), C1[0], C1[1], C1[2] + 0.005);
     wireP = place(add(cb, cylZ(0.0012, 0.05), M.steel), C1[0], C1[1], C1[2] + 0.04); // the inner wire, support to the pump lever
     const cs = part('cableSupport', root, [-0.2, 0.1, 0.2], [PL[0] - 0.02, PL[1] + 0.07, PL[2] - 0.08]);

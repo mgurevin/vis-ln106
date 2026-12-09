@@ -39,11 +39,11 @@ export const FLUID_PARTS = [
   ['fuel', 'Dizel yakıt · depoda', 'Diesel fuel · in the tank'],
   ['radiator', 'Radyatör: çekirdek, üst ve alt hazneler, yan direkler', 'Radiator: core, upper & lower tanks, side columns'],
   ['radCap', 'Radyatör kapağı ve dolum boğazı', 'Radiator cap & filler neck'],
-  ['upperHose', 'Üst (giriş) radyatör hortumu ve kelepçeleri', 'Upper (inlet) radiator hose & clamps'],
+  ['upperHose', 'Üst radyatör hortumu: sol öndeki su çıkışından radyatörün sol üst girişine, kelepçeleri', "Upper radiator hose: the water outlet at the left front to the radiator's upper left inlet, clamps"],
   ['lowerHose', 'Alt radyatör hattı: hortum No.1, radyatör borusu No.7, hortum No.2, kelepçeleri', 'Lower radiator run: hose No.1, radiator pipe No.7, hose No.2, clamps'],
-  ['thermostat', 'Termostat (su girişi yuvasında, pompa yanında), baypas valfi, yuva ve contası', 'Thermostat (in the water inlet housing at the pump), by-pass valve, housing & gasket'],
-  ['bypassHose', 'Baypas hortumu: su çıkışından su girişi yuvasına, kelepçeleri', 'By-pass hose: water outlet to the inlet housing, clamps'],
-  ['waterOutlet', 'Su çıkışı (kapak önü, döküm dirsek), contası ve cıvataları', 'Water outlet (cast elbow on the head front), gasket & bolts'],
+  ['thermostat', 'Termostat (su çıkışı yuvasının içinde, kapağın sol ön köşesi) ve keçesi', "Thermostat (inside the water outlet housing at the head's left front corner) & its seal"],
+  ['bypassHose', 'Baypas hortumu: termostat yuvasından alt kapağın solundan su pompası girişine, kelepçeleri', "By-pass hose: thermostat housing down the lower cover's left to the water pump inlet, clamps"],
+  ['waterOutlet', 'Su çıkışı: termostat yuvası, kapağı ve hortum ağzı (kapağın sol ön köşesi), contası, cıvata ve somunları', "Water outlet: thermostat housing, its cap & hose stub (the head's left front corner), gasket, bolts & nuts"],
   ['reserveTank', 'Radyatör yedek su deposu, kapağı ve desteği', 'Radiator reserve tank, cap & support'],
   ['reserveHose', 'Yedek depo hortumları ve kelepçeleri', 'Reserve tank hoses & clamps'],
   ['fanShroud', 'Fan davlumbazı No.1 ve No.2', 'Fan shroud No.1 & No.2'],
@@ -250,7 +250,7 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
     box(rd, RW + 0.02, 0.06, 0.06, HOUSE.radiator, RC.x, RY0 - 0.03, RZ); // the lower tank
     for (const sx of [-1, 1]) box(rd, 0.02, RY1 - RY0 + 0.12, 0.045, M.kFrame, sx * (RW / 2 + 0.01), RC.y, RZ); // side columns
     for (const sx of [-1, 1]) place(add(rd, ringZ(0.0, 0.02, 0.016, 16), M.rubber), sx * 0.25, RY0 - 0.068, RZ).rotation.x = Math.PI / 2; // mounting cushions
-    place(add(rd, cylZ(0.02, 0.03, 0.02, 20), HOUSE.radiator), 0.2, RY1 + 0.03, RZ - 0.045); // the inlet stub, rear face, upper right: a 300 mm hose from the head's outlet
+    place(add(rd, cylZ(0.02, 0.03, 0.02, 20), HOUSE.radiator), -0.1, RY1 + 0.03, RZ - 0.045); // the inlet stub, rear face, upper LEFT beside the filler neck: the upper hose from the outlet on the head's left front corner (LN1xx bay photographs)
     place(add(rd, cylZ(0.02, 0.03, 0.02, 20), HOUSE.radiator), -0.24, RY0 - 0.03, RZ - 0.045); // the outlet stub, rear face, lower left: hose, pipe No.7 and hose back to the inlet housing on the right (inferred from the part lengths)
     const co = part('coolant', root, [0, 0.6, 0.5], [RC.x - 0.1, RC.y, RC.z]);
     box(co, RW - 0.02, RY1 - RY0 - 0.02, 0.03, M.coolant, RC.x, RC.y, RZ, false);
@@ -262,50 +262,53 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
     place(add(rc, cylY(0.022, 0.03, 0.022, 24), HOUSE.radiator), neck.x, neck.y - 0.015, neck.z); // the filler neck
     place(add(rc, cylY(0.03, 0.012, 0.03, 24), M.steel), neck.x, neck.y + 0.006, neck.z); // the cap
     place(add(rc, cylY(0.005, 0.03, 0.005, 10), HOUSE.radiator), neck.x - 0.03, neck.y - 0.012, neck.z).rotation.z = Math.PI / 2; // the overflow nipple
-    const wo = part('waterOutlet', root, [0.3, 0.4, 0], [headFront[0], headFront[1] + 0.05, headFront[2] + 0.03]);
-    place(add(wo, cylZ(0.032, 0.04, 0.032, 24), M.aluDark), headFront[0], headFront[1], headFront[2] + 0.02); // the cast outlet on the head's right front corner beside the upper timing cover (no thermostat here on the 3L: it sits at the pump inlet)
-    place(add(wo, cylZ(0.021, 0.035, 0.021, 24), M.aluDark), headFront[0], headFront[1] + 0.005, headFront[2] + 0.055); // the outlet to the upper hose
-    const BP0 = [headFront[0], headFront[1] - 0.042, headFront[2] + 0.03]; // the by-pass nipple's mouth, down
-    bar(wo, [headFront[0], headFront[1] - 0.01, headFront[2] + 0.03], BP0, 0.01, M.aluDark, 16);
-    place(add(wo, ringZ(0.02, 0.036, 0.002, 24), M.rubber), headFront[0], headFront[1], headFront[2] + 0.001); // the gasket
-    box(wo, 0.046, 0.072, 0.03, HOUSE.head || M.aluDark, headFront[0] + 0.004, headFront[1], headFront[2] - 0.015); // the cast boss on the head's right front corner the outlet seats on
-    for (const [dx, dy] of [[-0.024, 0.024], [0.024, -0.024]]) place(add(wo, cylZ(0.004, 0.012, 0.004, 6), M.steelDark), headFront[0] + dx, headFront[1] + dy, headFront[2] + 0.04); // its two bolts
-    // the water inlet housing on the pump's inlet holds the thermostat (manual CO-2); its stub to the right takes the lower hose, the nipple on top the by-pass
-    const TI = [pumpInlet[0], pumpInlet[1], pumpInlet[2] + 0.04]; // the housing's centre, z +0.01..+0.06
-    const th = part('thermostat', root, [0.3, -0.15, 0.3], [TI[0] + 0.03, TI[1] - 0.02, TI[2] + 0.03]);
-    place(add(th, cylZ(0.032, 0.05, 0.032, 24), M.aluDark), ...TI); // the housing
-    place(add(th, ringZ(0.028, 0.034, 0.002, 24), M.rubber), TI[0], TI[1], TI[2] - 0.026); // its gasket to the pump inlet
-    place(add(th, ringZ(0.012, 0.026, 0.012, 24), M.brass), ...TI); // the wax thermostat, 88 °C
-    place(add(th, cylZ(0.004, 0.02, 0.004, 8), M.steel), ...TI); // its pin
-    place(add(th, cylZ(0.009, 0.004, 0.009, 16), M.steel), TI[0], TI[1] + 0.013, TI[2] - 0.012); // the by-pass valve disc on its back
-    for (const a of [0.8, 2.9, 5.0]) place(add(th, cylZ(0.004, 0.012, 0.004, 6), M.steelDark), TI[0] + 0.036 * Math.cos(a), TI[1] + 0.036 * Math.sin(a), TI[2] - 0.02); // the three bolts
-    bar(th, [TI[0] + 0.015, TI[1], TI[2]], [TI[0] + 0.04, TI[1], TI[2]], 0.021, M.aluDark, 20); // the stub to the lower hose, right
-    bar(th, [TI[0], TI[1] + 0.025, TI[2]], [TI[0], TI[1] + 0.055, TI[2]], 0.009, M.aluDark, 12); // the by-pass nipple, up
-    const bph = part('bypassHose', root, [0.3, 0.3, 0.2], [0.185, 0.78, TI[2] - 0.02]);
-    const BP = [BP0, [0.172, 0.83, 1.665], [0.185, 0.78, 1.68], [0.2, 0.73, TI[2]], [TI[0], TI[1] + 0.057, TI[2]]]; // straight down past the lower cover's right edge, behind the belts
+    // the water outlet on the head's left front corner: the thermostat housing (16333) on a gasket, the wax thermostat in it, the
+    // outlet cap (16331) on two studs with the upper hose stub out of the housing's left face, the by-pass nipple under it (EPC
+    // MAB775J for the -9408 builds; the 8/1994 change moved the thermostat to the pump inlet). It stands outboard of the timing
+    // covers, behind the belt's plane; the LN1xx bay photographs show the domed housing and the hose beside the cam cover's corner.
+    const HF = headFront; // the housing's centre on the head's front face
+    const wo = part('waterOutlet', root, [-0.3, 0.4, 0.2], [HF[0] - 0.03, HF[1] + 0.05, HF[2] + 0.03]);
+    box(wo, 0.06, 0.07, 0.03, M.aluDark, HF[0], HF[1], HF[2] + 0.015); // the housing: a square-flanged casting, z +0..+0.03
+    place(add(wo, cylZ(0.03, 0.017, 0.022, 24), M.aluDark), HF[0], HF[1] + 0.005, HF[2] + 0.0385); // the outlet cap: a shallow dome, z +0.03..+0.047
+    box(wo, 0.062, 0.072, 0.002, M.enGasket, HF[0], HF[1], HF[2] + 0.001); // the gasket (16343) to the head
+    for (const [dx, dy] of [[-0.024, 0.028], [0.024, 0.028], [-0.024, -0.028], [0.024, -0.028]]) place(add(wo, cylZ(0.004, 0.012, 0.004, 6), M.steelDark), HF[0] + dx, HF[1] + dy, HF[2] + 0.033); // its four bolts
+    for (const dx of [-0.02, 0.02]) place(add(wo, cylZ(0.0045, 0.005, 0.0045, 6), M.steelDark), HF[0] + dx, HF[1] + 0.025, HF[2] + 0.049); // the cap's two stud nuts
+    const US = [HF[0] - 0.03, HF[1] + 0.012, HF[2] + 0.025]; // the upper hose stub's root on the housing's left face
+    bar(wo, US, [US[0] - 0.03, US[1], US[2]], 0.017, M.aluDark, 20); // the stub, pointing left, the hose over it
+    const BP0 = [HF[0] - 0.03, HF[1] - 0.023, HF[2] + 0.02]; // the by-pass nipple's root, lower on the left face
+    bar(wo, BP0, [BP0[0] - 0.022, BP0[1], BP0[2]], 0.009, M.aluDark, 12);
+    const th = part('thermostat', root, [-0.3, 0.4, 0.4], [HF[0], HF[1], HF[2] + 0.015]);
+    place(add(th, ringZ(0.012, 0.024, 0.012, 24), M.brass), HF[0], HF[1], HF[2] + 0.016); // the wax thermostat (16341), 88 °C, in the housing's bore
+    place(add(th, cylZ(0.004, 0.02, 0.004, 8), M.steel), HF[0], HF[1], HF[2] + 0.016); // its pin
+    place(add(th, cylZ(0.009, 0.004, 0.009, 16), M.steel), HF[0], HF[1] - 0.012, HF[2] + 0.008); // the by-pass valve disc on its back
+    place(add(th, ringZ(0.024, 0.028, 0.002, 24), M.rubber), HF[0], HF[1], HF[2] + 0.029); // its seal ring under the cap
+    // the water pump's inlet stub (engine.js) out of the lower cover's left notch takes hose No.2; the by-pass nipple on its top
+    const TI = pumpInlet; // the by-pass nipple's root on the inlet stub
+    const bph = part('bypassHose', root, [-0.3, 0.3, 0.2], [-0.3, 0.78, TI[2]]);
+    const BP = [[BP0[0] - 0.02, BP0[1], BP0[2]], [-0.265, HF[1] - 0.02, HF[2] + 0.03], [-0.325, HF[1] - 0.03, HF[2] + 0.035], [-0.33, 0.8, HF[2] + 0.04], [-0.33, 0.72, HF[2] + 0.04], [-0.3, TI[1] + 0.04, TI[2]], [TI[0], TI[1] + 0.028, TI[2]]]; // left past the covers' corner, down outside the lower cover's edge, in to the stub
     tube(bph, BP, 0.0095, M.kHose, 8);
-    clamp(bph, [BP0[0], BP0[1] + 0.004, BP0[2]], [0, 1, 0], 0.0095);
-    clamp(bph, [TI[0], TI[1] + 0.052, TI[2]], [0, 1, 0], 0.0095);
-    const uh = part('upperHose', root, [0.3, 0.35, 0.2], [0.19, RY1 + 0.05, 1.85]);
-    const UH = [[headFront[0], headFront[1] + 0.005, headFront[2] + 0.07], [0.18, 0.96, 1.78], [0.2, 1.0, 1.9], [0.2, RY1 + 0.03, RZ - 0.06]]; // about 300 mm, straight ahead past the fan's rim to the radiator's upper right stub
+    clamp(bph, [BP0[0] - 0.016, BP0[1], BP0[2]], [1, 0, 0], 0.0095);
+    clamp(bph, [TI[0], TI[1] + 0.024, TI[2]], [0, 1, 0], 0.0095);
+    const uh = part('upperHose', root, [-0.3, 0.35, 0.2], [-0.2, RY1 + 0.05, 1.85]);
+    const UH = [[US[0] - 0.012, US[1], US[2]], [-0.265, HF[1] + 0.015, HF[2] + 0.04], [-0.3, HF[1] + 0.045, 1.74], [-0.27, RY1 + 0.02, 1.86], [-0.18, RY1 + 0.035, 1.97], [-0.1, RY1 + 0.03, RZ - 0.06]]; // left off the stub, forward past the covers' corner, over the shroud's top edge to the radiator's upper left inlet beside the filler neck
     tube(uh, UH, 0.019, M.kHose);
-    clamp(uh, [headFront[0], headFront[1] + 0.005, headFront[2] + 0.075], [0, 0, 1], 0.019);
-    clamp(uh, [0.2, RY1 + 0.03, RZ - 0.065], [0, 0, 1], 0.019);
-    const lh = part('lowerHose', root, [0, -0.3, 0.3], [0.05, 0.45, 1.82]);
-    const PI = [TI[0] + 0.045, TI[1], TI[2]]; // the inlet housing's stub mouth, right
-    const LH1 = [PI, [0.255, 0.667, 1.693], [0.27, 0.687, 1.69], [0.31, 0.677, 1.69], [0.345, 0.625, 1.71], [0.36, 0.56, 1.75], [0.36, 0.5, 1.80], [0.33, 0.44, 1.84], [0.29, 0.42, 1.85]]; // hose No.2: arching over the alternator's front frame and its upper lug, under the power steering pulley, down between the alternator and the frame rail, ahead of the power steering hose
-    const LHP = [[0.29, 0.42, 1.85], [0.26, 0.42, 1.85], [-0.2, 0.42, 1.85]]; // the steel radiator pipe No.7 across under the crank pulley, behind the steering tubes
-    const LH2 = [[-0.2, 0.42, 1.85], [-0.25, 0.44, 1.9], [-0.25, 0.45, 1.96], [-0.24, RY0 - 0.03, RZ - 0.06]]; // hose No.1 over the steering tubes up to the radiator's lower left outlet
+    clamp(uh, [US[0] - 0.022, US[1], US[2]], [1, 0, 0], 0.019);
+    clamp(uh, [-0.1, RY1 + 0.03, RZ - 0.065], [0, 0, 1], 0.019);
+    const lh = part('lowerHose', root, [-0.3, -0.3, 0.3], [-0.26, 0.5, 1.82]);
+    const PI = [TI[0] - 0.017, TI[1] - 0.025, TI[2]]; // the inlet stub's mouth
+    const LH1 = [PI, [-0.285, 0.57, 1.655], [-0.3, 0.52, 1.69], [-0.29, 0.475, 1.73], [-0.27, 0.455, 1.76]]; // hose No.2: left and down off the stub, under the power steering pulley
+    const LHP = [[-0.27, 0.455, 1.76], [-0.26, 0.45, 1.8], [-0.25, 0.45, 1.95]]; // the steel radiator pipe No.7 forward along the left, over the steering tubes (fitted with power steering: the pump sits in the straight hose's way)
+    const LH2 = [[-0.25, 0.45, 1.95], [-0.245, 0.47, 1.99], [-0.24, RY0 - 0.03, RZ - 0.06]]; // hose No.1 up to the radiator's lower left outlet
     tube(lh, LH1, 0.019, M.kHose);
     tube(lh, LHP, 0.016, M.steelDark);
     tube(lh, LH2, 0.019, M.kHose);
-    const LH = [...LH2].reverse().concat(LHP.slice(0, 2).reverse(), LH1.slice(0, -1).reverse()); // radiator → housing, for the trace
+    const LH = [...LH2].reverse().concat(LHP.slice(0, 2).reverse(), LH1.slice(0, -1).reverse()); // radiator → stub, for the trace
     clamp(lh, [-0.24, RY0 - 0.03, RZ - 0.065], [0, 0, 1], 0.019);
-    clamp(lh, [PI[0] - 0.004, PI[1], PI[2]], [1, 0, 0], 0.019);
-    clamp(lh, [0.284, 0.42, 1.85], [1, 0, 0], 0.019);
-    clamp(lh, [-0.194, 0.42, 1.85], [1, 0, 0], 0.019);
-    bar(lh, [0.05, 0.43, 1.845], [0.05, 0.465, 1.64], 0.004, M.kFrame, 6); // the pipe's stay back to the timing case's lower edge
-    place(add(lh, ringZ(0.016, 0.02, 0.008, 16), M.kFrame), 0.05, 0.42, 1.85).rotation.y = Math.PI / 2; // its clip round the pipe
+    clamp(lh, [PI[0] + 0.004, PI[1] + 0.0015, PI[2]], [1, 0.3, 0], 0.019);
+    clamp(lh, [-0.268, 0.455, 1.768], [0, 0, 1], 0.019);
+    clamp(lh, [-0.25, 0.45, 1.942], [0, 0, 1], 0.019);
+    bar(lh, [-0.26, 0.45, 1.85], [-0.2, 0.53, 1.7], 0.004, M.kFrame, 6); // the pipe's stay up to the timing cover's lower left corner
+    place(add(lh, ringZ(0.016, 0.02, 0.008, 16), M.kFrame), -0.26, 0.45, 1.85); // its clip round the pipe
     const rv = part('reserveTank', root, [-0.45, 0.3, 0.3], [RT.x, RT.y + 0.1, RT.z]);
     box(rv, 0.1, 0.24, 0.11, M.stPlastic, RT.x, RT.y, RT.z); // a tall rectangular translucent bottle, 100 × 240 × 110 (16470-54120)
     place(add(rv, cylY(0.025, 0.012, 0.028, 24), M.gbPlastic), RT.x, RT.y + 0.126, RT.z); // the flat screw cap
@@ -316,8 +319,8 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
     tube(rh, [[RT.x + 0.025, RT.y + 0.12, RT.z], [RT.x + 0.06, RT.y + 0.05, RT.z], [RT.x + 0.065, RT.y - 0.14, RT.z]], 0.005, M.kHose, 6); // the breather hose, hanging
     clamp(rh, [neck.x - 0.044, neck.y - 0.012, neck.z], [1, 0, 0], 0.006);
     clamp(rh, [RT.x, RT.y + 0.123, RT.z], [0, 1, 0], 0.006);
-    flows.add('coolant', [[headFront[0], headFront[1] + 0.005, headFront[2] + 0.07], UH[1], UH[2], UH[3], [0.12, 0.86, RZ - 0.005], [-0.06, 0.62, RZ - 0.005], ...LH, TI, [0.16, 0.665, 1.662], [0.12, 0.69, 1.65], [0.03, 0.76, 1.65], [0.0, 0.78, 1.6], [0.09, 0.78, 1.4], [0.06, 0.9, 1.22], [-0.02, 0.96, 1.3], [0.08, 0.93, 1.5]], {n: 90, r: 0.0055, speed: 0.09, closed: true});
-    flows.add('coolant', [[headFront[0], headFront[1] - 0.01, headFront[2] + 0.03], ...BP, TI], {n: 12, r: 0.0045, speed: 0.07}); // the by-pass
+    flows.add('coolant', [[US[0] - 0.012, US[1], US[2]], UH[1], UH[2], UH[3], UH[4], [-0.12, 0.86, RZ - 0.005], [-0.2, 0.62, RZ - 0.005], ...LH, PI, [-0.2, 0.615, TI[2]], [-0.14, 0.66, TI[2]], [-0.03, 0.76, 1.65], [0.0, 0.78, 1.6], [0.09, 0.78, 1.4], [0.06, 0.9, 1.22], [-0.02, 0.96, 1.3], [0.08, 0.93, 1.5]], {n: 90, r: 0.0055, speed: 0.09, closed: true});
+    flows.add('coolant', [[BP0[0] - 0.01, BP0[1], BP0[2]], ...BP, [TI[0], TI[1], TI[2]]], {n: 12, r: 0.0045, speed: 0.07}); // the by-pass
     const sh = part('fanShroud', root, [0, 0, 0.25], [0.2, fanY + 0.2, RZ - 0.08]);
     const cone = add(sh, new THREE.CylinderGeometry(0.225, 0.225, 0.135, 48, 1, true), M.flShroud, false); // the ring round the Ø420 fan, z 1.9..2.035
     cone.rotation.x = Math.PI / 2;

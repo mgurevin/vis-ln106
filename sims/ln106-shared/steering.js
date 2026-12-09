@@ -4,8 +4,8 @@
 // gear bolted to the left frame rail (recirculating ball: housing, control valve with the ball nut, sector shaft
 // with side cover and adjusting screw); the pitman arm hanging below the gear; the drag link rearward to the left
 // knuckle arm; the tie rod with its two ends and clamps between the knuckle arms behind the axle; the steering
-// damper between the axle housing and the tie rod; the vane pump on the right of the engine with its pulley and
-// V-belt, the reservoir on the right inner fender with its fluid, the suction hose, the pressure line to the gear
+// damper between the axle housing and the tie rod; the vane pump on the LEFT of the engine (EPC belt diagram MAB777C) with its
+// pulley and V-belt, the reservoir on the left inner fender with its fluid, the suction hose, the pressure line to the gear
 // and the return line back to the reservoir; and the speedometer cable from the transfer's driven-gear sleeve
 // through the firewall to the combination meter behind the wheel. Frame: the truck's (+x right, +y up, +z forward,
 // ground y = 0); every part is a group tagged `s:<key>` with a base position and an explode vector; update(st)
@@ -353,16 +353,16 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
   }
 
   // ============================================================ the pump side: pump, pulley and belt, reservoir, fluid, hoses
-  const PC = new V3(0.3, 0.72, 1.57); // the pump's centre
-  const RC = new V3(0.56, 0.95, 1.28); // the reservoir's centre: on the right apron between relay block No.2 and the firewall (the 1995 LN106 LHD photo; probable)
+  const PC = new V3(-0.3, 0.6, 1.57); // the pump's centre: left of the timing cover at the crank's height (EPC belt diagram MAB777C: VP on the left, level with CK; the 3L front photographs)
+  const RC = new V3(-0.56, 0.95, 1.62); // the reservoir's centre: on the left apron ahead of the air cleaner (the RHD LN1xx bay photographs; the 1995 LHD photo was read as the right apron: ?)
   {
     const pp = part('psPump', root, [0.4, 0.1, 0], [PC.x + 0.06, PC.y, PC.z]);
     place(add(pp, cylZ(0.045, 0.1, 0.045, 32), M.aluDark), PC.x, PC.y, PC.z);
     place(add(pp, cylZ(0.052, 0.012, 0.052, 32), M.alu), PC.x, PC.y, PC.z - 0.05); // the rear cover flange
-    place(add(pp, cylZ(0.0095, 0.02, 0.0095, 16), M.brass), PC.x + 0.02, PC.y + 0.045, PC.z - 0.015); // the suction union (up)
-    place(add(pp, cylZ(0.008, 0.02, 0.008, 16), M.brass), PC.x + 0.02, PC.y - 0.045, PC.z - 0.03).rotation.x = Math.PI / 2; // the pressure union (down)
-    place(add(pp, new THREE.BoxGeometry(0.02, 0.12, 0.1), M.kFrame), PC.x - 0.055, PC.y - 0.02, PC.z); // the bracket to the block
-    for (const dy of [-0.04, 0.04]) place(add(pp, cylY(0.006, 0.006, 0.006, 6), M.steelDark), PC.x - 0.068, PC.y - 0.02 + dy, PC.z).rotation.z = Math.PI / 2;
+    place(add(pp, cylZ(0.0095, 0.02, 0.0095, 16), M.brass), PC.x - 0.02, PC.y + 0.045, PC.z - 0.015); // the suction union (up, outboard)
+    place(add(pp, cylZ(0.008, 0.02, 0.008, 16), M.brass), PC.x - 0.02, PC.y - 0.045, PC.z - 0.03).rotation.x = Math.PI / 2; // the pressure union (down)
+    place(add(pp, new THREE.BoxGeometry(0.1, 0.1, 0.08), M.kFrame), PC.x + 0.095, PC.y + 0.01, PC.z - 0.01); // the bracket inboard to the block's left face, over the oil pan's flange
+    for (const dy of [-0.035, 0.035]) place(add(pp, cylY(0.006, 0.006, 0.006, 6), M.steelDark), PC.x + 0.05, PC.y + 0.01 + dy, PC.z - 0.01).rotation.z = Math.PI / 2;
     const pl = part('psPulley', root, [0.4, 0.1, 0.3], [PC.x, PC.y + 0.07, pulley.z]);
     place(add(pl, cylZ(0.058, 0.03, 0.058, 40), M.steel), PC.x, PC.y, pulley.z);
     place(add(pl, cylZ(0.046, 0.034, 0.046, 32), M.steelDark), PC.x, PC.y, pulley.z); // the groove hub
@@ -391,31 +391,31 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     place(add(rs, cylY(0.03, 0.014, 0.034, 24), M.gbPlastic), RC.x, RC.y + 0.077, RC.z); // the cap
     place(add(rs, cylY(0.009, 0.012, 0.009, 16), M.gbPlastic), RC.x, RC.y + 0.072, RC.z + 0.0); // the filler neck
     place(add(rs, cylZ(0.008, 0.02, 0.008, 12), M.gbPlastic), RC.x + 0.02, RC.y - 0.015, RC.z + 0.045); // the return inlet
-    place(add(rs, new THREE.BoxGeometry(0.1, 0.02, 0.05), M.kFrame), RC.x + 0.06, RC.y - 0.05, RC.z); // the bracket, to the inner fender
+    place(add(rs, new THREE.BoxGeometry(0.1, 0.02, 0.05), M.kFrame), RC.x - 0.06, RC.y - 0.05, RC.z); // the bracket, to the inner fender
     for (const dy of [-0.045, 0.045]) place(add(rs, ringZ(0.045, 0.05, 0.014, 32), M.rubber), RC.x, RC.y + dy, RC.z).rotation.x = Math.PI / 2; // the cushions
     const fl = part('psFluid', root, [0.3, 0.6, 0], [RC.x, RC.y, RC.z]);
     const body = place(add(fl, cylY(0.042, 0.09, 0.042, 32), M.atf, false), RC.x, RC.y - 0.023, RC.z);
     body.userData.noPick = true; // named from the list, never hit by a click
     const sh = part('suctionHose', root, [0.45, 0.25, 0], [RC.x - 0.1, RC.y - 0.13, RC.z]);
-    const SP = [[RC.x, RC.y - 0.075, RC.z], [RC.x - 0.01, RC.y - 0.12, RC.z], [RC.x - 0.1, RC.y - 0.16, RC.z + 0.02], [PC.x + 0.03, PC.y + 0.09, PC.z - 0.015], [PC.x + 0.02, PC.y + 0.06, PC.z - 0.015]];
+    const SP = [[RC.x, RC.y - 0.075, RC.z], [RC.x - 0.01, RC.y - 0.12, RC.z], [RC.x + 0.1, RC.y - 0.2, RC.z - 0.02], [PC.x - 0.03, PC.y + 0.09, PC.z - 0.015], [PC.x - 0.02, PC.y + 0.06, PC.z - 0.015]];
     tube(sh, SP, 0.0095, M.kHose);
     clamp(sh, [RC.x - 0.004, RC.y - 0.09, RC.z], [0, -1, 0], 0.0095);
-    clamp(sh, [PC.x + 0.023, PC.y + 0.072, PC.z - 0.015], [0, 1, 0], 0.0095);
+    clamp(sh, [PC.x - 0.023, PC.y + 0.072, PC.z - 0.015], [0, 1, 0], 0.0095);
     // the pressure line: a hose from the pump's union, then a steel tube along the front crossmember to the valve body's upper port
     const PV = [C.x - 0.04, C.y + 0.07, I.z + 0.015]; // the valve's ports (on the housing's outer side)
     const RV = [C.x - 0.04, C.y + 0.07, I.z + 0.04];
-    const pr = part('pressureLine', root, [0, -0.35, 0.3], [0.0, 0.4, 1.93]);
-    const H1 = [[PC.x + 0.02, PC.y - 0.05, PC.z - 0.03], [PC.x + 0.06, PC.y - 0.14, PC.z - 0.01], [PC.x + 0.08, PC.y - 0.25, PC.z + 0.05], [PC.x + 0.08, 0.4, 1.75]]; // down close behind the alternator, under the frame rail, leaving the lower radiator hose its way
+    const pr = part('pressureLine', root, [-0.3, -0.35, 0.3], [-0.5, 0.45, 1.8]);
+    const H1 = [[PC.x - 0.02, PC.y - 0.05, PC.z - 0.03], [PC.x - 0.04, PC.y - 0.1, PC.z - 0.01], [PC.x - 0.05, PC.y - 0.16, PC.z + 0.05], [PC.x - 0.05, 0.4, 1.75], [-0.4, 0.4, 1.9]]; // down inboard of the left leaf spring, under the frame rail, forward to the front crossmemberer radiator hose its way
     tube(pr, H1, 0.009, M.kHose);
-    const T1 = [H1[3], [PC.x + 0.08, 0.4, 1.9], [0.2, 0.4, 1.93], [-0.2, 0.4, 1.93], [-0.45, 0.4, 1.93], [-0.57, 0.46, 1.89], [-0.62, 0.6, 1.76], [-0.62, 0.71, 1.66], PV];
+    const T1 = [H1[4], [-0.45, 0.4, 1.93], [-0.57, 0.46, 1.89], [-0.62, 0.6, 1.76], [-0.62, 0.71, 1.66], PV]; // the steel tube under the rail ahead of the spring's eye and up outside the gear to the valve's upper port
     tube(pr, T1, 0.005, M.steel);
     place(add(pr, cylZ(0.0075, 0.014, 0.0075, 6), M.brass), ...H1[3]); // the hose-to-tube union
     place(add(pr, cylZ(0.0075, 0.014, 0.0075, 6), M.brass), ...PV).rotation.y = Math.PI / 2;
     // the return line: a tube from the valve's lower port, parallel and a little lower, then hoses up to the reservoir inlet
-    const rt = part('returnLine', root, [0, -0.45, 0.4], [0.0, 0.37, 1.96]);
-    const T2 = [RV, [-0.65, 0.7, 1.68], [-0.65, 0.58, 1.79], [-0.6, 0.44, 1.92], [-0.45, 0.37, 1.96], [-0.2, 0.37, 1.96], [0.2, 0.37, 1.96], [0.33, 0.36, 1.95], [0.365, 0.35, 1.9], [0.37, 0.35, 1.75], [0.37, 0.35, 1.55], [0.37, 0.4, 1.49], [0.37, 0.5, 1.48], [0.375, 0.62, 1.48], [0.4, 0.69, 1.46]]; // under the pressure line's forward run, back along the right rail's inner face, up behind the pressure line's drop just ahead of the axle, over the rail's top
+    const rt = part('returnLine', root, [-0.3, -0.45, 0.4], [-0.6, 0.8, 1.78]);
+    const T2 = [RV, [-0.6, 0.72, 1.84], [-0.61, 0.78, 1.8], [-0.59, 0.84, 1.74], [-0.56, 0.88, 1.72]]; // the tube from the valve's lower port, up beside the gear toward the reservoir
     tube(rt, T2, 0.005, M.steel);
-    const H2 = [T2[T2.length - 1], [0.47, 0.7, 1.4], [0.52, 0.78, 1.38], [RC.x - 0.02, RC.y - 0.1, RC.z + 0.06], [RC.x + 0.02, RC.y - 0.015, RC.z + 0.06]]; // over the rail, up the apron to the reservoir
+    const H2 = [T2[T2.length - 1], [RC.x + 0.03, RC.y - 0.035, RC.z + 0.09], [RC.x + 0.014, RC.y - 0.015, RC.z + 0.043]]; // the hose to the reservoir's front inlet
     tube(rt, H2, 0.009, M.kHose);
     place(add(rt, cylZ(0.0075, 0.014, 0.0075, 6), M.brass), ...RV).rotation.y = Math.PI / 2;
     clamp(rt, T2[T2.length - 1], [0, 1, 0], 0.009);

@@ -94,18 +94,18 @@ export const ST_INFO = {
     pn: v('45700-39035 · lastik 90948-01001 · pul 90948-02003 / 90948-02006 · somun 94182-10800 / 90171-12028', '45700-39035 · cushion 90948-01001 · retainers 90948-02003 / 90948-02006 · nuts 94182-10800 / 90171-12028'),
   },
   's:psPump': {
-    tr: 'Kanatlı pompa motorun sağ önünde, krank kasnağından V kayışıyla döner; depodan emdiği yağı yaklaşık 70-80 bar\'a basar ve basınç hattıyla direksiyon kutusunun kontrol valfine gönderir. Akış kontrol valfi devirle değişen debiyi sabitler. Braketi motor bloğuna cıvatalıdır.',
-    en: 'The vane pump sits at the front right of the engine, belt-driven from the crank pulley; it draws fluid from the reservoir, raises it to roughly 70-80 bar and sends it down the pressure line to the gear\'s control valve. A flow-control valve evens out the delivery as engine speed changes. Its bracket bolts to the block.',
+    tr: 'Kanatlı pompa motorun SOL önünde, triger kapağının sol kenarının dışında ve krank hizasında durur; krank kasnağından V kayışıyla döner (EPC kayış şeması MAB777C: VP solda, CK hizasında — önceki sürüm onu sağa çizmişti). Depodan emdiği yağı yaklaşık 70-80 bar\'a basar ve basınç hattıyla direksiyon kutusunun kontrol valfine gönderir. Akış kontrol valfi devirle değişen debiyi sabitler. Braketi içe doğru bloğun sol yüzüne cıvatalıdır.',
+    en: 'The vane pump sits at the front LEFT of the engine, outside the timing cover\'s left edge level with the crank; the V-belt from the crank pulley turns it (EPC belt diagram MAB777C: VP on the left level with CK — the earlier version drew it on the right). It draws fluid from the reservoir, raises it to roughly 70-80 bar and sends it down the pressure line to the gear\'s control valve. A flow-control valve evens out the delivery as engine speed changes. Its bracket bolts inboard to the block\'s left face.',
     pn: v('44320-35440 · emiş rakoru 44337-30010 · basınç rakoru 44308-35060 (O-ring 90301-22001)', '44320-35440 · suction union 44337-30010 · pressure union 44308-35060 (O-ring 90301-22001)'),
   },
   's:psPulley': {
-    tr: 'Pompa kasnağı pompa miline kama ile oturur; V kayışı krank kasnağının ikinci kanalından gelir. Kayış gerginliği pompa braketinin ayar yarığından verilir.',
-    en: 'The pump pulley sits on the pump shaft on a key; the V-belt comes from the second groove of the crank pulley. Belt tension is set at the pump bracket\'s adjusting slot.',
-    pn: v('kasnak 44311-22070 · kama 90280-05008 · V kayışı 1605 grubu (okunmadı)', 'pulley 44311-22070 · key 90280-05008 · V-belt group 1605 (not read)'),
+    tr: 'Pompa kasnağı pompa miline kama ile oturur; V kayışı krank kasnağının ikinci kanalından sola gelir (EPC 44310A). Kayış gerginliği pompa braketinin ayar yarığından verilir.',
+    en: 'The pump pulley sits on the pump shaft on a key; the V-belt comes from the second groove of the crank pulley to the left (EPC 44310A). Belt tension is set at the pump bracket\'s adjusting slot.',
+    pn: v('kasnak 44311-22070 · kama 90280-05008 · V kayışı PNC 44310A (numara okunmadı)', 'pulley 44311-22070 · key 90280-05008 · V-belt PNC 44310A (number not read)'),
   },
   's:psReservoir': {
-    tr: 'Yağ deposu pompadan ayrı, sağ iç çamurluğa lastik takozlarla asılı bir kutudur; kapağının altındaki süzgeç dönen yağı filtreler, kapaktaki çubukla seviye okunur. Emiş hortumuyla pompayı besler, dönüş hattı yağı buraya getirir. Yeri: 1995 LN106 LHD fotoğrafında (Brezilya) akü ile torpido duvarı arasında, sağ çamurlukta yuvarlak beyaz bir depo görünür (muhtemel; fotoğraf küçük); sağdan direksiyonlularda sol çamurluktadır.',
-    en: 'The reservoir is a separate can hung on the right inner fender in rubber cushions; the strainer under its cap filters the returning fluid and the dipstick in the cap reads the level. It feeds the pump through the suction hose and takes the return line back. Place: the 1995 LN106 LHD photo (Brazil) shows a round white reservoir on the right apron between the battery and the firewall (probable; small photo); RHD trucks carry it on the left apron.',
+    tr: 'Yağ deposu pompadan ayrı, sol iç çamurluğa lastik takozlarla asılı bir kutudur, hava filtresi kutusunun önünde; kapağının altındaki süzgeç dönen yağı filtreler, kapaktaki çubukla seviye okunur. Emiş hortumuyla pompayı besler, dönüş hattı yağı buraya getirir. Yeri: sağdan direksiyonlu LN1xx fotoğraflarında sol çamurluktadır; soldan direksiyonlu bu araç için 1995 Brezilya fotoğrafı sağ çamurluk diye okunmuştu — pompa solda olduğuna göre depo da solda çizildi (?).',
+    en: 'The reservoir is a separate can hung on the left inner fender in rubber cushions, ahead of the air cleaner case; the strainer under its cap filters the returning fluid and the dipstick in the cap reads the level. It feeds the pump through the suction hose and takes the return line back. Place: the RHD LN1xx photographs show it on the left apron; for this LHD truck a 1995 Brazilian photo had been read as the right apron — with the pump on the left the reservoir is drawn on the left too (?).',
     pn: v('44360-35091 → 44360-35092 · kapak 44305-22040 / 44305-35010', '44360-35091 → 44360-35092 · cap 44305-22040 / 44305-35010'),
   },
   's:psFluid': {
@@ -114,18 +114,18 @@ export const ST_INFO = {
     pn: v('ATF Dexron II (kılavuz)', 'ATF Dexron II (manual)'),
   },
   's:suctionHose': {
-    tr: 'Emiş hortumu depodan pompanın üst rakoruna iner; basınçsız geniş kesitli lastik hortumdur, iki ucu kelepçelidir.',
-    en: 'The suction hose drops from the reservoir to the pump\'s upper union; a wide, low-pressure rubber hose with a clamp at each end.',
+    tr: 'Emiş hortumu depodan sol çamurluk boyunca içe ve aşağı, pompanın üst rakoruna iner; basınçsız geniş kesitli lastik hortumdur, iki ucu kelepçelidir.',
+    en: 'The suction hose drops from the reservoir inboard and down along the left apron to the pump\'s upper union; a wide, low-pressure rubber hose with a clamp at each end.',
     pn: v('44348-35130 · kelepçe 90460-26001', '44348-35130 · clamps 90460-26001'),
   },
   's:pressureLine': {
-    tr: 'Basınç hattı pompanın alt rakorundan çıkan yüksek basınç hortumuyla başlar, ön travers boyunca sola geçen çelik boruyla sürer ve kontrol valfinin üst rakoruna girer. Pompanın tüm basıncını taşır; hortum kısmı motorun titreşimini alır.',
-    en: 'The pressure line starts as a high-pressure hose off the pump\'s lower union, continues as a steel tube across the front crossmember to the left and enters the control valve\'s upper union. It carries the pump\'s full pressure; the hose section takes up the engine\'s movement.',
+    tr: 'Basınç hattı pompanın alt rakorundan çıkan yüksek basınç hortumuyla başlar, sol yaprak yayın iç yanından şasi kirişinin altına iner, çelik boruyla ön traverse kadar ileri gider ve kutunun dışından yukarı dönerek kontrol valfinin üst rakoruna girer. Pompanın tüm basıncını taşır; hortum kısmı motorun titreşimini alır. Güzergâh modelindir.',
+    en: 'The pressure line starts as a high-pressure hose off the pump\'s lower union, drops inboard of the left leaf spring under the frame rail, continues as a steel tube forward to the front crossmember and turns up outside the gear into the control valve\'s upper union. It carries the pump\'s full pressure; the hose section takes up the engine\'s movement. The route is the model\'s.',
     pn: v('boru 44410-35170 · hortum 44411-35330', 'tube 44410-35170 · hose 44411-35330'),
   },
   's:returnLine': {
-    tr: 'Dönüş hattı valfin alt rakorundan çıkar, basınç borusuna paralel sağa geçer ve iki hortumla deponun yan girişine döner; basınçsızdır, kelepçelidir. Yağ depoda süzülüp yeniden pompaya gider.',
-    en: 'The return line leaves the valve\'s lower union, crosses to the right parallel to the pressure tube and comes back to the reservoir\'s side inlet through two hoses; it is unpressurised and clamped. The fluid is strained in the reservoir and goes round again.',
+    tr: 'Dönüş hattı valfin alt rakorundan çıkar, kutunun yanından yukarı döner ve hortumla deponun ön girişine gelir; basınçsızdır, kelepçelidir. Yağ depoda süzülüp yeniden pompaya gider.',
+    en: 'The return line leaves the valve\'s lower union, turns up beside the gear and reaches the reservoir\'s front inlet through the hose; it is unpressurised and clamped. The fluid is strained in the reservoir and goes round again.',
     pn: v('boru 44416-35090 · hortum 44412-35120 · depo giriş hortumu 90447-18036 · kelepçe 90460-01001', 'tube 44416-35090 · hose 44412-35120 · reservoir inlet hose 90447-18036 · clamps 90460-01001'),
   },
   's:speedoCable': {
