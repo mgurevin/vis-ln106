@@ -52,7 +52,8 @@ const cranking = (s) => s.d.ign === 'START' || !!s.d.crank;
 const glowing = (s) => live(s) && (s.d.glow ?? 0) > 0.5;
 const acc = (s) => s.d.ign === 'ON'; // ACC is live at ACC and ON, dropped at START; the sim's key has no ACC stop
 const yes = () => true;
-const no = () => false; // loads the sim has no state for (doors, blower, fuel heater): drawn, never lit
+const no = () => false; // loads the sim has no state for (doors, fuel heater): drawn, never lit
+const hv = (s) => !!(s.hv && s.hv.running); // the heater blower (heater.js): the motor runs at ON / START with the fan switch off OFF
 
 // the fuse inventory: block, name, rating, source, what it feeds; "?" = only an aggregator table names it for the diesel
 export const FUSE_TABLE = [
@@ -208,8 +209,8 @@ export const CIRCUITS = [
   {id: 'heater', src: 'B', span: 1, l: ['KALORİFER FANI', 'HEATER BLOWER'], items: [
     {t: 'relay', l: ['Kalorifer rölesi\n(R/B No.3 A) bobin ← IG1', 'Heater relay\n(R/B No.3 A) coil ← IG1'], w: ['GEN FL', 'GEN FL'], on: live},
     {t: 'fuse', l: ['HEATER 30 A', 'HEATER 30 A'], on: live},
-    {t: 'sw', l: ['Fan şalteri\nOFF · LO · M · HI', 'Blower switch\nOFF · LO · M · HI'], w: ['direnç (LO · M)', 'resistor (LO · M)'], on: no},
-    {t: 'load', l: ['Fan motoru', 'Blower motor'], on: no},
+    {t: 'load', l: ['Fan motoru', 'Blower motor'], on: hv},
+    {t: 'sw', l: ['Direnç LO · M1 · M2\n+ fan şalteri (HI doğrudan)', 'Resistor LO · M1 · M2\n+ blower switch (HI direct)'], w: ['toprak tarafı', 'earth side'], on: hv},
   ], gnd: 'IF'},
   {id: 'acc', src: 'ACC', span: 1, l: ['AKSESUAR', 'ACCESSORY'], items: [
     {par: [

@@ -1148,7 +1148,7 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     box(gr, 0.012, 0.008, 0.004, M.gbPlastic, 0.53, 1.0065, 1.515); // the small control connector
     tube(gr, [[0.542, 1.01, 1.49], [0.55, 1.0, 1.49], [0.556, 0.985, 1.49]], 0.004, M.enWire, 6); // its lead into the block's side
     // the heater's coolant trace: head → valve → (core, off the model) → return → pipe → pump inlet
-    flows.add('coolant', [[0.07, 0.94, 1.01], ...HS, [0.41, 0.97, 0.93], ...HR, ...HP.slice(1), [0.11, 0.69, 1.65]], {n: 36, r: 0.0045, speed: 0.07});
+    flows.add('coolant', [[0.07, 0.94, 1.01], ...HS, [0.37, 1.0, 0.94], [0.345, 1.015, 0.91], [0.33, 1.02, 0.72], [0.33, 0.925, 0.7], [0.33, 0.925, 0.9], [0.41, 0.928, 0.94], ...HR, ...HP.slice(1), [0.11, 0.69, 1.65]], {n: 36, r: 0.0045, speed: 0.07});
   }
 
   flows.add('oil', [[0, yPanB + 0.02, 1.25], [0, yPanB + 0.1, 1.25], [0, CY - 0.05, 1.5], [0.02, CY - 0.02, ZF + 0.03], [-0.06, CY + 0.06, ZF - 0.02], [-0.16, CY + 0.07, 1.45], [-0.2, CY + 0.04, 1.3], [-0.255, CY + 0.09, 1.4], [-0.16, CY + 0.11, 1.4], [0.0, CY + 0.12, 1.2], [0.05, CY + 0.12, 1.55], [0.04, deck + 0.05, 1.5], [0.015, CAM_Y, 1.45], [0.015, CAM_Y, 1.1], [0.0, deck + 0.02, 1.08], [-0.04, CY + 0.05, 1.1], [-0.02, yPanB + 0.03, 1.15]], {n: 70, r: 0.0045, speed: 0.08, closed: true});

@@ -21,6 +21,7 @@ import {ALT_PARTS, ENGINE_PARTS, STARTER_PARTS} from './engine.js';
 import {EXHAUST_PARTS} from './exhaust.js';
 import {DASH_PARTS} from './dash.js';
 import {WIPER_PARTS} from './wiper.js';
+import {HEATER_PARTS} from './heater.js';
 import {LIGHT_PARTS} from './lights.js';
 import {FUSEBOX_PARTS} from './fusebox.js';
 import {ELEC_VIEWS, FUSE_PARTS, WIRING_PARTS} from './electrical.js';
@@ -50,6 +51,7 @@ export const MODS = {
   wiper: {pre: 'v:', list: WIPER_PARTS, ev: 'vexplode', pose: 'wpExplode'},
   lights: {pre: 'a:', list: LIGHT_PARTS, ev: 'aexplode', pose: 'ltExplode'},
   fusebox: {pre: 'b:', list: FUSEBOX_PARTS, ev: 'bexplode', pose: 'fbExplode'},
+  heater: {pre: 'i:', list: HEATER_PARTS, ev: 'iexplode', pose: 'hvExplode'},
   // the whole electrical system: a list of full keys across the modules (no set-apart of its own)
   wiring: {pre: '', list: WIRING_PARTS, ev: 'wrexplode', pose: 'wrExplode', keys: WIRING_PARTS.map(([k]) => k)},
   // the battery-to-fuses chain across the modules, with the blocks opened: relay block No.2 (SİGORTA) and junction block No.1 (BLOK); both set the b: parts apart
@@ -173,7 +175,7 @@ const DRIVE_SCRIPT = [
 ];
 export const SCRIPT = [...START_SCRIPT, ...DRIVE_SCRIPT.map((e) => ({...e, t: Math.round((e.t + START.dur) * 100) / 100}))];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'wiring', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'wiring', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
@@ -265,6 +267,7 @@ export const VIEW_SOLO = {
   dash: ['dash', 'steering', 'pedals', 'handbrake', 'engine'],
   wiper: ['wiper', 'dash', 'steering'],
   lights: ['lights', 'dash', 'steering', 'wiper'],
+  heater: ['heater', 'dash', 'steering', 'pedals', 'wiper'],
   fuses: ['fusebox', 'engine', 'dash', 'lights', 'wiper', 'steering'],
   junction: ['fusebox', 'dash', 'lights', 'wiper', 'steering', 'pedals'],
 };
@@ -322,6 +325,7 @@ const VIEW_FN_MODEL = {
   exhaust: (u) => ({tx: -0.05, ty: 0.45, tz: -0.1, az: -118 + 2 * u, el: 9, d: 6.0, sx: 0, sy: 6}), // the left flank, low: air cleaner and hose above, the centre pipe, muffler and tail pipe along the left rail
   wiper: (u) => ({tx: -0.05, ty: 1.3, tz: 0.75, az: 24 - 2 * u, el: 26, d: 3.0, sx: 0, sy: 2}), // from ahead and above, a little to the left: the arms on the glass, the motor and rods under the cowl, the stalk on the column behind
   dash: (u) => ({tx: -0.45, ty: 1.12, tz: 0.62, az: -165 + 1.5 * u, el: 13, d: 1.2, sx: 0, sy: 0}),
+  heater: (u) => ({tx: 0.32, ty: 1.0, tz: 0.72, az: 198 + 2 * u, el: 12, d: 1.65, sx: 0, sy: 0}), // from the passenger seat: the control panel face on, the blower nearest, the heater unit behind the centre stack
   lights: (u) => ({tx: 0, ty: 0.85, tz: 0.5, az: 34 + 2 * u, el: 13, d: 7.0, sx: 0, sy: 10}), // the whole truck from the left front, low: the headlamps and turn lamps lit, the rear lamps behind, the ghost body round them
   wiring: (u) => ({tx: 0, ty: 0.8, tz: 0.3, az: 42 + 1.5 * u, el: 26, d: 7.2, sx: 0, sy: 10}), // from higher: every harness, fuse box, relay and lamp with the rest of the truck faded // from the driver's seat: the meter through the wheel, the key on the column's right, the handle at the dash edge
   fuses: (u) => ({tx: 0.6, ty: 1.0, tz: 1.46, az: -40 + 2 * u, el: 48, d: 0.8, sx: 0, sy: 0}), // relay block No.2 from the right front, above: the lid lifted, the links and fuses in their rows, the relays beside them, the battery ahead
@@ -347,7 +351,7 @@ export const VIEW_FN = Object.fromEntries(
 );
 export const soloFor = (view, sel = 'FL') => (view === 'wheel' ? [`w:${sel}`] : VIEW_SOLO[view] ?? null);
 /** close views look inside: the ghost body and the frame step back so the rails do not cross the mechanism */
-export const CLOSE = new Set(['engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'dash', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'rearDiff', 'frontDiff', 'wheel']); // the wiper view stays wide: the ghost glass must show under the blades
+export const CLOSE = new Set(['engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'dash', 'heater', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'rearDiff', 'frontDiff', 'wheel']); // the wiper view stays wide: the ghost glass must show under the blades
 const VIEWS = SCRIPT.filter((e) => e.view).map((e) => [e.t, e.view]);
 export const blend = (a, b, k, backOff = true) => {
   const o = {};
@@ -434,6 +438,7 @@ export const LABELS = {
   exhaust: ['x:airInlet', 'x:airCleaner', 'x:airHose', 'e:intakeManifold', 'e:exhaustManifold', 'x:frontPipe', 'x:crossover', 'x:muffler', 'x:tailPipe', 'x:hangers', 'x:heatShields'],
   dash: ['d:key', 'd:ignSwitch', 'd:speedo', 'd:tacho', 'd:fuelGauge', 'd:tempGauge', 'd:warnLamps', 'd:glowTimer', 'd:ipHarness', 'd:parkSwitch', 's:wheel', 'h:lever'],
   wiper: ['v:stalk', 'v:combSwitch', 'b:fuseWiper', 'v:motorWire', 'v:motor', 'v:crank', 'v:linkRod1', 'v:pivotL', 'v:armL', 'v:bladeL', 'v:washerTank', 'v:nozzles'],
+  heater: ['i:ctrlPanel', 'i:fanSwitch', 'i:tempCable', 'i:inletBox', 'i:blowerMotor', 'i:resistor', 'i:heaterCore', 'i:mixDoor', 'i:modeDoors', 'i:defDuct', 'i:centerRegisters', 'i:footDucts'],
   lights: ['a:lightStalk', 'b:fuseTail', 'a:flasher', 'a:hazardSwitch', 'b:headRelay', 'a:frontHarness', 'a:headlampL', 'a:frontTurnL', 'a:sideTurnL', 'a:rearHarness', 'a:rearLampL', 'a:licenceLamp'],
   wiring: ['e:battery', 'd:fusibleLink', 'e:fuseBox', 'b:headRelay', 'd:ipHarness', 'd:ignSwitch', 'e:altWire', 'e:stMagnetSwitch', 'e:glowPlugs', 'b:fuseTail', 'a:headlampL', 'a:rearLampL'],
   fuses: ['e:battery', 'd:fusibleLink', 'e:fuseBox', 'b:rbLid', 'b:rbLinkGen', 'b:rbLinkAm1', 'b:fuseHazHorn', 'b:fuseHeadL', 'b:headRelay', 'b:rbRelayC', 'e:glowRelay', 'd:starterRelay'],
@@ -627,6 +632,11 @@ export function makeConsoleFrame(ui, st) {
       steer: d.steer ?? 0,
       wiper: d.wiper ?? 'OFF',
       wip: st.truck.wiperState ? st.truck.wiperState() : null,
+      fan: d.fan ?? 'OFF',
+      temp: d.temp ?? 'HOT',
+      hmode: d.hmode ?? 'FOOTDEF',
+      inlet: d.inlet ?? 'FRESH',
+      hv: st.truck.heaterState ? st.truck.heaterState() : null, // the heater's state (heater.js): the fan's step and speed, the levers, whether the motor runs
       light: d.light ?? 'OFF',
       beam: d.beam ?? 'LO',
       turn: d.turn ?? 'OFF',

@@ -16,6 +16,7 @@ import {I18N, langFromBrowser, rememberLang, setLang, tx} from './i18n.js';
 import {cascade, cycleAt, GEARS, PLAY, RANGES, rpmOf, RPM_MAX, SHIFT, SPEC, speedOf, START} from './kin.js';
 import {createTruckStage} from './stage.js';
 import {WIPER_MODES} from './wiper.js';
+import {FAN_MODES, TEMP_MODES, HMODES, INLETS} from './heater.js';
 import {LIGHT_MODES} from './lights.js';
 import {ELEC_VIEWS, FUSE_KEYS, WIRING_KEYS, isElecKey} from './electrical.js';
 import {createSchematic, SCHEM_CSS} from './schematic.js';
@@ -27,7 +28,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 const PLAYS = [1 / 40, 1 / 20, 1 / 10, 1 / 5, 1 / 2, 1];
 const playText = (p) => (p >= 1 ? tx('1× HIZ', '1× SPEED') : tx(`1 / ${Math.round(1 / p)} HIZ`, `1 / ${Math.round(1 / p)} SPEED`));
-const ALL_SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
+const ALL_SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
 
 const CSS = (top) => `
 html,body{background:#eceef0;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
@@ -158,7 +159,7 @@ export function runLive() {
   let ring = {t: -9, x: 0, y: 0};
   // steer: the wheel's target, −1 full left, 0 straight, +1 full right; steerK follows it at the rate a driver turns
   // the wheel, centre to lock in STEER_T seconds
-  const drv = {gear: 1, range: '2H', hubs: 'FREE', rpm: 900, rpmTarget: 900, kmh: 0, clutch: 1, shiftT: -9, shiftFrom: null, shiftRpm0: 0, ign: 'ON', engineOn: true, onT: -99, startT: -99, fireT: -99, steer: 0, steerK: 0, wiper: 'OFF', washT: -99, light: 'OFF', beam: 'LO', turn: 'OFF', hazard: false, flashT: -99, horn: false};
+  const drv = {gear: 1, range: '2H', hubs: 'FREE', rpm: 900, rpmTarget: 900, kmh: 0, clutch: 1, shiftT: -9, shiftFrom: null, shiftRpm0: 0, ign: 'ON', engineOn: true, onT: -99, startT: -99, fireT: -99, steer: 0, steerK: 0, wiper: 'OFF', washT: -99, light: 'OFF', beam: 'LO', turn: 'OFF', hazard: false, flashT: -99, horn: false, fan: 'OFF', temp: 'HOT', hmode: 'FOOTDEF', inlet: 'FRESH'};
   const STEER_T = 1.4;
   let acc = newAngles();
   const playScale = () => PLAYS[playI] * PLAY;
@@ -243,6 +244,10 @@ export function runLive() {
     drv.steerK = d.steer ?? 0;
     drv.wiper = d.wiper ?? 'OFF';
     drv.washT = d.wash ? T : -99;
+    drv.fan = d.fan ?? 'OFF';
+    drv.temp = d.temp ?? 'HOT';
+    drv.hmode = d.hmode ?? 'FOOTDEF';
+    drv.inlet = d.inlet ?? 'FRESH';
     drv.light = d.light ?? 'OFF';
     drv.beam = d.beam ?? 'LO';
     drv.turn = d.turn ?? 'OFF';
@@ -289,6 +294,12 @@ export function runLive() {
   // the wiper lever: its four positions; the washer, a pull on the lever at T (wiper.js runs the pump 1.5 s)
   const setWiper = (k) => (drv.wiper = WIPER_MODES.includes(k) ? k : 'OFF');
   const wash = () => (drv.washT = T);
+  // the heater control (heater.js): the fan switch's five positions, the temperature, mode and air inlet levers; a step round each list
+  const setFan = (k) => (drv.fan = FAN_MODES.includes(k) ? k : 'OFF');
+  const setTemp = (k) => (drv.temp = TEMP_MODES.includes(k) ? k : 'HOT');
+  const setHMode = (k) => (drv.hmode = HMODES.includes(k) ? k : 'FOOTDEF');
+  const setInlet = (k) => (drv.inlet = INLETS.includes(k) ? k : 'FRESH');
+  const stepOf = (list, cur) => list[(list.indexOf(cur) + 1) % list.length];
   // the left stalk: the light switch at its tip, the dimmer, a pull for flash-to-pass at T (lights.js holds the high beams
   // 0.7 s), the turn signal (the same side pressed again cancels), and the hazard switch on the dash
   const setLight = (k) => (drv.light = LIGHT_MODES.includes(k) ? k : 'OFF');
@@ -368,6 +379,10 @@ export function runLive() {
       steer: drv.steerK,
       wiper: drv.wiper,
       washT: drv.washT,
+      fan: drv.fan,
+      temp: drv.temp,
+      hmode: drv.hmode,
+      inlet: drv.inlet,
       light: drv.light,
       beam: drv.beam,
       turn: drv.turn,
@@ -487,6 +502,22 @@ export function runLive() {
     wash: () => {
       goManual();
       wash();
+    },
+    setFan: (k) => {
+      goManual();
+      setFan(k);
+    },
+    setTemp: (k) => {
+      goManual();
+      setTemp(k);
+    },
+    setHMode: (k) => {
+      goManual();
+      setHMode(k);
+    },
+    setInlet: (k) => {
+      goManual();
+      setInlet(k);
     },
     setLight: (k) => {
       goManual();
@@ -650,6 +681,18 @@ export function runLive() {
       pulseBtn('wash');
       wash();
     });
+    for (const k of FAN_MODES)
+      ui.btn[`fan${k}`].addEventListener('click', () => {
+        goManual();
+        pulseBtn(`fan${k}`);
+        setFan(k);
+      });
+    for (const [name, list, key, set] of [['hvTemp', TEMP_MODES, 'temp', setTemp], ['hvMode', HMODES, 'hmode', setHMode], ['hvInlet', INLETS, 'inlet', setInlet]])
+      ui.btn[name].addEventListener('click', () => {
+        goManual();
+        pulseBtn(name);
+        set(stepOf(list, drv[key]));
+      });
     for (const k of LIGHT_MODES)
       ui.btn[`light${k}`].addEventListener('click', () => {
         goManual();
@@ -827,6 +870,19 @@ export function runLive() {
     } else if (key === 'u') {
       goManual();
       wash();
+    } else if (key === 'ı' || key === ';') {
+      // the heater: ı steps the fan switch round, ö the temperature lever, ü the mode lever, ç the air inlet (; [ ' ] on a non-Turkish keyboard)
+      goManual();
+      setFan(stepOf(FAN_MODES, drv.fan));
+    } else if (key === 'ö' || key === '[') {
+      goManual();
+      setTemp(stepOf(TEMP_MODES, drv.temp));
+    } else if (key === 'ü' || key === "'") {
+      goManual();
+      setHMode(stepOf(HMODES, drv.hmode));
+    } else if (key === 'ç' || key === ']') {
+      goManual();
+      setInlet(stepOf(INLETS, drv.inlet));
     } else if (key === 'j') {
       // the light switch: a notch round each press, OFF → TAIL → HEAD → OFF
       goManual();
@@ -1237,7 +1293,7 @@ export function runLive() {
     detail.tick(dt);
 
     ui.root.style.display = hidden ? 'none' : '';
-    if (schem) schem.frame(ov.schematic && !AP.on, {d: pose.driver, gear: pose.gear, range: pose.range, park: (pose.park ?? 0) > 0.5, brake: (pose.brake ?? 0) > 0.5, lt: st.truck.lightsState(), wip: st.truck.wiperState()});
+    if (schem) schem.frame(ov.schematic && !AP.on, {d: pose.driver, gear: pose.gear, range: pose.range, park: (pose.park ?? 0) > 0.5, brake: (pose.brake ?? 0) > 0.5, lt: st.truck.lightsState(), wip: st.truck.wiperState(), hv: st.truck.heaterState()});
     frameConsole(T, {
       pose,
       cam: view,

@@ -26,6 +26,7 @@ import {buildExhaust} from './exhaust.js';
 import {buildDash} from './dash.js';
 import {buildWiper} from './wiper.js';
 import {buildLights} from './lights.js';
+import {buildHeater} from './heater.js';
 import {buildFuseBox} from './fusebox.js';
 
 const V3 = THREE.Vector3;
@@ -520,6 +521,14 @@ export function buildTruck() {
   const FBX = {fb: fbx};
   anchor(fusebox, 'fusebox', 0.6, 0.98, 1.46);
 
+  // ============================================================ heater and ventilation (heater.js: the control and its cables, the blower, the heater unit, the ducts and registers, the heater circuit)
+  const heater = (S.heater = new THREE.Group());
+  root.add(heater);
+  const hvx = buildHeater({M, add, aoSkip, L});
+  heater.add(hvx.root);
+  const HVX = {hv: hvx};
+  anchor(heater, 'heater', 0.3, 1.0, 0.75);
+
   // ============================================================ wheel ends: wheel, hub, bearings, brake, lock, axle end
   const wheels = (S.wheels = new THREE.Group());
   root.add(wheels);
@@ -596,7 +605,7 @@ export function buildTruck() {
   );
   root.traverse((m) => m.isMesh && (m.userData.mat0 = m.material));
   const ghosted = new Set();
-  const SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
+  const SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
   // the power-flow glow: an emissive tint on every turning member of the active path (set per frame)
   const flowMats = [M.gear, M.steel, M.steelDark, M.brass];
   const base = new Map(flowMats.map((m) => [m, m.emissive.clone()]));
@@ -661,6 +670,7 @@ export function buildTruck() {
     S.steering.position.set(0, 0.45 * lay(0.15), 0.2 * lay(0.15)); // the steering rises with the body, a little forward
     S.dash.position.set(0, 0.45 * lay(0.15), 0.2 * lay(0.15)); // the dash with it
     S.wiper.position.set(0, 0.45 * lay(0.15), 0.2 * lay(0.15)); // and the wiper on the cowl and column
+    S.heater.position.set(0, 0.45 * lay(0.15), 0.2 * lay(0.15)); // and the heater under the dash
     S.lights.position.set(0, 0.6 * lay(0.1), 0); // the lamps and harnesses rise between the body and the dash
     S.handbrake.position.set(0, -0.3 * lay(0.2), 0); // the parking brake drops below the frame
     S.fluids.position.set(0.3 * lay(0.15), 0.3 * lay(0.15), 0); // the tank and radiator leave up and to the right
@@ -704,6 +714,8 @@ export function buildTruck() {
     DSX.ds.update({driver: st.driver, gear: st.gear, range: st.range, park: st.park ?? 0, brake: st.brake ?? 0, explode: st.dsExplode ?? 0, lights: LS, ...FL});
     // ---- wiper: the stalk, the motor and linkage, the arms, the pump and spray from the driver's lever; the live wires' traces
     WPX.wp.update({driver: st.driver, explode: st.wpExplode ?? 0, ...FL});
+    // ---- heater: the control, doors, wheel and air from the driver's fan, temperature, mode and inlet; the illumination from the lights; the live wires' traces
+    HVX.hv.update({driver: st.driver, explode: st.hvExplode ?? 0, lights: LS, ...FL});
 
     // ---- gearbox: shafts and gears from the cascade; sleeves, forks, shafts and the lever from the gear and the shift
     GBX.gb.update({angles: A, gear: st.gear, shift: st.driver ? st.driver.shift : null, explode: st.gbExplode ?? 0});
@@ -878,5 +890,5 @@ export function buildTruck() {
     o.getWorldPosition(tmp);
     return [tmp.x, tmp.y, tmp.z];
   };
-  return {root, update, link: LINK, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, DSX, WPX, LTX, FBX, PSX, RAX, FAX, E, cylZ, deck, wiperState: wpx.state, lightsState: ltx.state, fuseState: fbx.state, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
+  return {root, update, link: LINK, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, DSX, WPX, LTX, FBX, HVX, PSX, RAX, FAX, E, cylZ, deck, wiperState: wpx.state, heaterState: hvx.state, lightsState: ltx.state, fuseState: fbx.state, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
 }

@@ -6,6 +6,7 @@
 import {ENGINE_PARTS} from './engine.js';
 import {DASH_PARTS} from './dash.js';
 import {WIPER_PARTS} from './wiper.js';
+import {HEATER_PARTS} from './heater.js';
 import {PEDAL_PARTS} from './pedals.js';
 import {FLUID_PARTS} from './fluids.js';
 import {GEARBOX_PARTS} from './gearbox.js';
@@ -26,13 +27,14 @@ export const WIRING_PARTS = [
   ...pick('g:', GEARBOX_PARTS, ['backupSwitch']),
   ...pick('t:', TRANSFER_PARTS, ['fwSwitch']),
   ...pick('v:', WIPER_PARTS, ['stalk', 'combSwitch', 'switchLead', 'motorWire', 'motor', 'ground', 'washerTank', 'washerWire']),
+  ...pick('i:', HEATER_PARTS, ['fanSwitch', 'ctrlBulb', 'heaterLead', 'blowerMotor', 'resistor']),
   ...LIGHT_PARTS.map(([k, tr, en]) => ['a:' + k, tr, en]),
   ...FUSEBOX_PARTS.map(([k, tr, en]) => ['b:' + k, tr, en]),
 ];
 export const WIRING_KEYS = new Set(WIRING_PARTS.map(([k]) => k));
 
 // the battery-to-fuses chain, in the order the current takes it; each row is looked up in its module's list
-const ROWS = {'e:': ENGINE_PARTS, 'd:': DASH_PARTS, 'v:': WIPER_PARTS, 'a:': LIGHT_PARTS, 'b:': FUSEBOX_PARTS};
+const ROWS = {'e:': ENGINE_PARTS, 'd:': DASH_PARTS, 'v:': WIPER_PARTS, 'i:': HEATER_PARTS, 'a:': LIGHT_PARTS, 'b:': FUSEBOX_PARTS};
 const seq = (keys) =>
   keys.map((full) => {
     const r = ROWS[full.slice(0, 2)].find(([k]) => k === full.slice(2));
@@ -49,6 +51,6 @@ export const FUSE_KEYS = new Set(FUSE_PARTS.map(([k]) => k));
 /** the views whose story is the electrics: the current particles (AKIŞ, yellow) draw only in these, or while an
  * electrical part is picked; in the general views they covered the whole truck once the lamp, wiper, dash and fuse
  * wires were in */
-export const ELEC_VIEWS = new Set(['wiring', 'fuses', 'junction', 'lights', 'wiper', 'dash', 'alternator', 'starter', 'engine']);
+export const ELEC_VIEWS = new Set(['wiring', 'fuses', 'junction', 'lights', 'wiper', 'heater', 'dash', 'alternator', 'starter', 'engine']);
 export const isElecKey = (k) => /^[abvd]:/.test(k) || WIRING_KEYS.has(k);
 

@@ -242,6 +242,9 @@ const TURN_SEG = [
 const HAZARD_SEG = [{t0: 15.6, t1: 19.2}];
 const HORN_SEG = [{t0: 14.0, t1: 14.2}, {t0: 14.35, t1: 14.6}]; // two short beeps before the hazard stop (lights.js)
 const inSeg = (segs, tau) => segs.find((e) => tau >= e.t0 && tau < e.t1);
+const FAN_SEG = [{t0: 1.0, t1: 21.5, fan: 'LO'}, {t0: 21.5, t1: 99, fan: 'M1'}]; // the heater fan (heater.js): LO once rolling, M1 after the hubs' stop; the levers stay at SICAK · AYAK·BUĞU · TAZE
+/** the heater control at a drive time: fan OFF/LO/M1/M2/HI, the temperature, mode and air inlet levers */
+export const heaterAt = (tau) => ({fan: inSeg(FAN_SEG, tau)?.fan ?? 'OFF', temp: 'HOT', hmode: 'FOOTDEF', inlet: 'FRESH'});
 /** the light and signal controls at a drive time: light OFF/TAIL/HEAD, beam LO/HI, flash, turn L/OFF/R, hazard */
 export const lightsAt = (tau) => ({
   light: inSeg(LIGHT_SEG, tau)?.light ?? 'OFF',
@@ -284,7 +287,7 @@ const startAt = (tau) => {
   const engineOn = tau >= START.fire;
   const rpm = tau < START.crank ? 0 : tau < START.fire ? START.crankRpm * ss(START.crank, START.crank + 0.4, tau) : START.crankRpm + (900 - START.crankRpm) * ss(START.fire, START.fire + 1.2, tau);
   const glow = ign !== 'LOCK' && tau - START.on < START.glow ? 1 : 0;
-  const base = {range: '2H', hubs: 'FREE', rpm, kmh: 0, ign, engineOn, crank, glow, runT: engineOn ? tau - START.fire : 0, steer: 0, wiper: 'OFF', wash: false, light: 'OFF', beam: 'LO', flash: false, turn: 'OFF', hazard: false, horn: false, braking: tau >= START.on};
+  const base = {range: '2H', hubs: 'FREE', rpm, kmh: 0, ign, engineOn, crank, glow, runT: engineOn ? tau - START.fire : 0, steer: 0, wiper: 'OFF', wash: false, light: 'OFF', beam: 'LO', flash: false, turn: 'OFF', hazard: false, horn: false, fan: 'OFF', temp: 'HOT', hmode: 'FOOTDEF', inlet: 'FRESH', braking: tau >= START.on};
   const tShift = START.dur - SHIFT;
   if (tau >= tShift) return {...base, gear: 1, clutch: 0, shift: {from: 'N', to: 1, k: (tau - tShift) / SHIFT}};
   return {...base, gear: 'N', clutch: 1, shift: null};
@@ -294,7 +297,7 @@ export const cycleAt = (tau) => {
   tau = Math.max(0, Math.min(CYCLE_DUR, tau));
   if (tau < START.dur) return startAt(tau);
   const d = driveAt(tau - START.dur);
-  return {...d, steer: steerAt(tau - START.dur), wiper: wiperAt(tau - START.dur), wash: washAt(tau - START.dur), ...lightsAt(tau - START.dur), ign: 'ON', engineOn: true, crank: false, glow: tau - START.on < START.glow ? 1 : 0, runT: tau - START.fire};
+  return {...d, steer: steerAt(tau - START.dur), wiper: wiperAt(tau - START.dur), wash: washAt(tau - START.dur), ...lightsAt(tau - START.dur), ...heaterAt(tau - START.dur), ign: 'ON', engineOn: true, crank: false, glow: tau - START.on < START.glow ? 1 : 0, runT: tau - START.fire};
 };
 const driveAt = (tau) => {
   tau = Math.max(0, Math.min(DRIVE_DUR, tau));
@@ -395,6 +398,7 @@ export const PARTS = {
   exhaust: {tr: 'Hava girişi ve egzoz', en: 'Air intake & exhaust'},
   dash: {tr: 'Gösterge paneli ve kontak', en: 'Dash & ignition'},
   wiper: {tr: 'Silecek ve yıkayıcı', en: 'Wiper & washer'},
+  heater: {tr: 'Kalorifer ve havalandırma', en: 'Heater & ventilation'},
   lights: {tr: 'Aydınlatma ve sinyal', en: 'Lighting & signals'},
   wiring: {tr: 'Elektrik tesisatı', en: 'Electrical system'},
   fusebox: {tr: 'Sigorta ve röle blokları', en: 'Fuse & relay blocks'},

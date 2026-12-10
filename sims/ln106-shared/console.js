@@ -21,11 +21,12 @@ import {ALT_PARTS, ENGINE_PARTS, STARTER_PARTS} from './engine.js';
 import {EXHAUST_PARTS} from './exhaust.js';
 import {DASH_PARTS} from './dash.js';
 import {WIPER_PARTS, WIPER_MODES, WIPER_TXT} from './wiper.js';
+import {HEATER_PARTS, FAN_MODES, FAN_TXT, TEMP_TXT, HMODE_TXT, INLET_TXT} from './heater.js';
 import {LIGHT_PARTS, LIGHT_TXT, TURN_TXT, BEAM_TXT} from './lights.js';
 import {FUSE_PARTS, WIRING_PARTS} from './electrical.js';
 
 export const C = {ink: '#16181b', mute: '#8b8f95', faint: '#c9ccd0', line: '#e1e3e6', panel: 'rgba(248,248,249,.94)', red: '#d6182b', blue: '#3d8fe0', grey: '#9ba0a6', green: '#2fa36b'};
-export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'alternator', 'starter', 'wiper', 'lights', 'wiring', 'fuses', 'junction'];
+export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'alternator', 'starter', 'wiper', 'lights', 'heater', 'wiring', 'fuses', 'junction'];
 export const CAM_TXT = {
   hero: ['GENEL', 'HERO'],
   side: ['YAN', 'SIDE'],
@@ -52,11 +53,12 @@ export const CAM_TXT = {
   alternator: ['ALTERNATÖR', 'ALTERNATOR'],
   starter: ['MARŞ', 'STARTER'],
   wiper: ['SİLECEK', 'WIPER'],
+  heater: ['KALORİFER', 'HEATER'],
 };
 // the views whose parts list replaces the charts: the module's rows, the order hint and the sub-title
-export const LISTS = {lights: LIGHT_PARTS, wiring: WIRING_PARTS, fuses: FUSE_PARTS, junction: FUSE_PARTS, wiper: WIPER_PARTS, engine: ENGINE_PARTS, alternator: ALT_PARTS, starter: STARTER_PARTS, clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front, rearDiff: CARRIER_PARTS, frontDiff: CARRIER_PARTS, pedals: PEDAL_PARTS, steering: STEERING_PARTS, handbrake: HANDBRAKE_PARTS, fluids: FLUID_PARTS, exhaust: EXHAUST_PARTS, dash: DASH_PARTS};
-const LIST_HINT = {lights: ['KOLDAN LAMBAYA', 'STALK TO LAMPS'], wiring: ['AKÜDEN TOPRAĞA', 'BATTERY TO GROUND'], fuses: ['AKÜDEN SİGORTAYA', 'BATTERY TO FUSES'], junction: ['AKÜDEN SİGORTAYA', 'BATTERY TO FUSES'], wiper: ['KOLDAN SÜPÜRGEYE', 'LEVER TO BLADES'], engine: ['KARTERDEN FANA', 'PAN TO FAN'], alternator: ['KASNAKTAN FIRÇAYA', 'PULLEY TO BRUSHES'], starter: ['PİNYONDAN KAPAĞA', 'PINION TO END COVER'], clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], pedals: ['DUVARDAN AKSA', 'FIREWALL TO AXLE'], steering: ['SİMİTTEN ROTA', 'WHEEL TO TIE ROD'], handbrake: ['KOLDAN KAMPANAYA', 'LEVER TO DRUMS'], fluids: ['DEPODAN MOTORA', 'TANK TO ENGINE'], exhaust: ['HAVADAN KUYRUĞA', 'INLET TO TAIL PIPE'], dash: ['KONTAKTAN GÖSTERGEYE', 'KEY TO GAUGES'], rearDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS'], frontDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS']};
-const LIST_SUB = {lights: ['H4 · FLAŞÖR 85/DK · STOP · KORNA', 'H4 · FLASHER 85/MIN · STOP · HORN'], wiring: ['12 V · EKSİ ŞASİ · ERİYEN BAĞLANTI', '12 V · NEGATIVE GROUND · FUSIBLE LINK'], fuses: ['R/B No.2 · SAĞ ÇAMURLUK', 'R/B No.2 · RIGHT APRON'], junction: ['J/B No.1 · SOL DİZ PANELİ', 'J/B No.1 · LEFT KICK PANEL'], wiper: ['2 HIZ · ARALIKLI · 20 A', '2-SPEED · INT · 20 A'], engine: ['3L · 2779 cc · 96×96', '3L · 2779 cc · 96×96'], alternator: ['40 / 55 A · HARİCİ REGÜLATÖR', '40 / 55 A · EXTERNAL REGULATOR'], starter: ['2.0 kW · REDÜKSİYONLU', '2.0 kW · GEAR REDUCTION'], clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9'], pedals: ['FREN · GAZ · DEBRİYAJ', 'BRAKE · THROTTLE · CLUTCH'], steering: ['HİDROLİK · DOLAŞAN BİLYE', 'POWER · RECIRCULATING BALL'], handbrake: ['TEL · EŞİTLEYİCİ', 'CABLE · EQUALIZER'], fluids: ['YAKIT · SOĞUTMA', 'FUEL · COOLANT'], exhaust: ['HAVA · EGZOZ', 'AIR · EXHAUST'], dash: ['KONTAK · MARŞ · MÜŞİRLER', 'IGNITION · STARTER · SENDERS'], rearDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION'], frontDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION']};
+export const LISTS = {lights: LIGHT_PARTS, wiring: WIRING_PARTS, fuses: FUSE_PARTS, junction: FUSE_PARTS, wiper: WIPER_PARTS, heater: HEATER_PARTS, engine: ENGINE_PARTS, alternator: ALT_PARTS, starter: STARTER_PARTS, clutch: CLUTCH_PARTS, gearbox: GEARBOX_PARTS, transfer: TRANSFER_PARTS, props: PROP_PARTS, rearAxle: AXLE_PARTS.rear, frontAxle: AXLE_PARTS.front, rearDiff: CARRIER_PARTS, frontDiff: CARRIER_PARTS, pedals: PEDAL_PARTS, steering: STEERING_PARTS, handbrake: HANDBRAKE_PARTS, fluids: FLUID_PARTS, exhaust: EXHAUST_PARTS, dash: DASH_PARTS};
+const LIST_HINT = {lights: ['KOLDAN LAMBAYA', 'STALK TO LAMPS'], wiring: ['AKÜDEN TOPRAĞA', 'BATTERY TO GROUND'], fuses: ['AKÜDEN SİGORTAYA', 'BATTERY TO FUSES'], junction: ['AKÜDEN SİGORTAYA', 'BATTERY TO FUSES'], wiper: ['KOLDAN SÜPÜRGEYE', 'LEVER TO BLADES'], heater: ['KUMANDADAN ÇIKIŞA', 'CONTROL TO OUTLETS'], engine: ['KARTERDEN FANA', 'PAN TO FAN'], alternator: ['KASNAKTAN FIRÇAYA', 'PULLEY TO BRUSHES'], starter: ['PİNYONDAN KAPAĞA', 'PINION TO END COVER'], clutch: ['VOLANDAN PEDALA', 'FLYWHEEL TO PEDAL'], gearbox: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], transfer: ['ÖNDEN ARKAYA', 'FRONT TO BACK'], props: ['TRANSFERDEN AKSA', 'TRANSFER TO AXLE'], rearAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], frontAxle: ['FLANŞTAN KOVANA', 'FLANGE TO HOUSING'], pedals: ['DUVARDAN AKSA', 'FIREWALL TO AXLE'], steering: ['SİMİTTEN ROTA', 'WHEEL TO TIE ROD'], handbrake: ['KOLDAN KAMPANAYA', 'LEVER TO DRUMS'], fluids: ['DEPODAN MOTORA', 'TANK TO ENGINE'], exhaust: ['HAVADAN KUYRUĞA', 'INLET TO TAIL PIPE'], dash: ['KONTAKTAN GÖSTERGEYE', 'KEY TO GAUGES'], rearDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS'], frontDiff: ['FLANŞTAN SOMUNLARA', 'FLANGE TO NUTS']};
+const LIST_SUB = {lights: ['H4 · FLAŞÖR 85/DK · STOP · KORNA', 'H4 · FLASHER 85/MIN · STOP · HORN'], wiring: ['12 V · EKSİ ŞASİ · ERİYEN BAĞLANTI', '12 V · NEGATIVE GROUND · FUSIBLE LINK'], fuses: ['R/B No.2 · SAĞ ÇAMURLUK', 'R/B No.2 · RIGHT APRON'], junction: ['J/B No.1 · SOL DİZ PANELİ', 'J/B No.1 · LEFT KICK PANEL'], wiper: ['2 HIZ · ARALIKLI · 20 A', '2-SPEED · INT · 20 A'], heater: ['4 KADEME · TELLİ KUMANDA · 30 A', '4-SPEED · CABLE CONTROL · 30 A'], engine: ['3L · 2779 cc · 96×96', '3L · 2779 cc · 96×96'], alternator: ['40 / 55 A · HARİCİ REGÜLATÖR', '40 / 55 A · EXTERNAL REGULATOR'], starter: ['2.0 kW · REDÜKSİYONLU', '2.0 kW · GEAR REDUCTION'], clutch: ['Ø236 DİYAFRAM', 'Ø236 DIAPHRAGM'], gearbox: ['G52', 'G52'], transfer: ['RF1A', 'RF1A'], props: ['ARKA 2 PARÇA · ÖN', 'REAR 2-PIECE · FRONT'], rearAxle: ['8" · 41:9', '8" · 41:9'], frontAxle: ['8" · 41:9', '8" · 41:9'], pedals: ['FREN · GAZ · DEBRİYAJ', 'BRAKE · THROTTLE · CLUTCH'], steering: ['HİDROLİK · DOLAŞAN BİLYE', 'POWER · RECIRCULATING BALL'], handbrake: ['TEL · EŞİTLEYİCİ', 'CABLE · EQUALIZER'], fluids: ['YAKIT · SOĞUTMA', 'FUEL · COOLANT'], exhaust: ['HAVA · EGZOZ', 'AIR · EXHAUST'], dash: ['KONTAK · MARŞ · MÜŞİRLER', 'IGNITION · STARTER · SENDERS'], rearDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION'], frontDiff: ['8 İNÇ · 41:9 · 2 İSTAVROZ', '8-INCH · 41:9 · 2-PINION']};
 export const CUTS = ['solid', 'glass', 'explode'];
 export const CUT_TXT = {solid: ['KATI', 'SOLID'], glass: ['CAM', 'GLASS'], explode: ['PATLATILMIŞ', 'EXPLODED']};
 export const OVERLAYS = ['labels', 'body', 'isolate', 'charts', 'brake', 'park', 'flow', 'schematic'];
@@ -202,19 +204,23 @@ export function createConsole(app) {
 
   // ------------------------------------------------------------ steering: the input and what the linkage makes of it; the wiper lever under it
   add(`<div class="pn" style="left:35px;top:648px;width:247px;height:148px"></div>`);
-  add(`<div class="cp" style="position:absolute;left:46px;top:657px;font-weight:700">${tx('DÖNÜŞ · SİLECEK · IŞIK', 'STEERING · WIPER · LIGHTS')}</div>`);
-  add(`<div class="cp mu" style="position:absolute;right:${1600 - 271}px;top:657px;font-weight:500">${tx('DİREKSİYON', 'INPUT')}</div>`);
-  for (const [i, k, a, b] of [[0, 'steerL', 'SOL', 'LEFT'], [1, 'steerC', 'DÜZ', 'STRAIGHT'], [2, 'steerR', 'SAĞ', 'RIGHT']]) btn[k] = add(`<div class="tb" style="left:${46 + i * 76}px;top:671px;width:72px;height:20px;font-size:8.6px">${tx(a, b)}</div>`);
-  const steerLine1 = add(`<div class="cp" style="position:absolute;left:46px;top:695px;font-size:7.6px;font-weight:500;letter-spacing:.9px;white-space:nowrap"></div>`);
-  const steerLine2 = add(`<div class="cp" style="position:absolute;left:46px;top:707px;font-size:7.6px;font-weight:500;letter-spacing:.9px;white-space:nowrap"></div>`);
+  add(`<div class="cp" style="position:absolute;left:46px;top:657px;font-weight:700">${tx('DÖNÜŞ · SİLECEK · IŞIK · KALORİFER', 'STEERING · WIPER · LIGHTS · HEATER')}</div>`);
+  for (const [i, k, a, b] of [[0, 'steerL', 'SOL', 'LEFT'], [1, 'steerC', 'DÜZ', 'STRAIGHT'], [2, 'steerR', 'SAĞ', 'RIGHT']]) btn[k] = add(`<div class="tb" style="left:${46 + i * 76}px;top:669px;width:72px;height:20px;font-size:8.6px">${tx(a, b)}</div>`);
+  const steerLine1 = add(`<div class="cp" style="position:absolute;left:46px;top:692px;font-size:7.6px;font-weight:500;letter-spacing:.9px;white-space:nowrap"></div>`);
+  const steerLine2 = add(`<div class="cp" style="position:absolute;left:46px;top:703px;font-size:7.6px;font-weight:500;letter-spacing:.9px;white-space:nowrap"></div>`);
   // the wiper lever's positions and the washer (wiper.js), one notch per button
-  WIPER_MODES.forEach((k, i) => (btn[`wiper${k}`] = add(`<div class="tb" style="left:${46 + i * 48}px;top:721px;width:44px;height:18px;padding:0;font-size:7px;letter-spacing:.4px">${tx(...WIPER_TXT[k])}</div>`)));
-  btn.wash = add(`<div class="tb" style="left:${46 + 4 * 48}px;top:721px;width:44px;height:18px;padding:0;font-size:7px;letter-spacing:.4px">${tx('YIKA', 'WASH')}</div>`);
+  WIPER_MODES.forEach((k, i) => (btn[`wiper${k}`] = add(`<div class="tb" style="left:${46 + i * 48}px;top:715px;width:44px;height:17px;padding:0;font-size:7px;letter-spacing:.4px">${tx(...WIPER_TXT[k])}</div>`)));
+  btn.wash = add(`<div class="tb" style="left:${46 + 4 * 48}px;top:715px;width:44px;height:17px;padding:0;font-size:7px;letter-spacing:.4px">${tx('YIKA', 'WASH')}</div>`);
   // the light switch (the left stalk's tip: OFF · TAIL · HEAD), the dimmer (LOW · HIGH), then the turn signal, the hazard switch and the flash-to-pass (lights.js)
-  for (const [i, k] of ['OFF', 'TAIL', 'HEAD'].entries()) btn[`light${k}`] = add(`<div class="tb" style="left:${46 + i * 48}px;top:745px;width:44px;height:18px;padding:0;font-size:7px;letter-spacing:.4px">${tx(...LIGHT_TXT[k])}</div>`);
-  for (const [i, k] of ['LO', 'HI'].entries()) btn[`beam${k}`] = add(`<div class="tb" style="left:${190 + i * 48}px;top:745px;width:44px;height:18px;padding:0;font-size:7px;letter-spacing:.4px">${tx(...BEAM_TXT[k])}</div>`);
-  for (const [i, k, w] of [[44, 'L', 33], [80, 'OFF', 33], [116, 'R', 33], [152, 'HAZARD', 40], [195, 'FLASH', 44]]) btn[`turn${k}`] = add(`<div class="tb" style="left:${i}px;top:769px;width:${w}px;height:18px;padding:0;font-size:7px;letter-spacing:.3px">${tx(...TURN_TXT[k])}</div>`);
-  btn.horn = add(`<div class="tb" style="left:242px;top:769px;width:36px;height:18px;padding:0;font-size:7px;letter-spacing:.3px">${tx('KORNA', 'HORN')}</div>`); // momentary: held while the pointer is down
+  for (const [i, k] of ['OFF', 'TAIL', 'HEAD'].entries()) btn[`light${k}`] = add(`<div class="tb" style="left:${46 + i * 48}px;top:735px;width:44px;height:17px;padding:0;font-size:7px;letter-spacing:.4px">${tx(...LIGHT_TXT[k])}</div>`);
+  for (const [i, k] of ['LO', 'HI'].entries()) btn[`beam${k}`] = add(`<div class="tb" style="left:${190 + i * 48}px;top:735px;width:44px;height:17px;padding:0;font-size:7px;letter-spacing:.4px">${tx(...BEAM_TXT[k])}</div>`);
+  for (const [i, k, w] of [[44, 'L', 33], [80, 'OFF', 33], [116, 'R', 33], [152, 'HAZARD', 40], [195, 'FLASH', 44]]) btn[`turn${k}`] = add(`<div class="tb" style="left:${i}px;top:755px;width:${w}px;height:17px;padding:0;font-size:7px;letter-spacing:.3px">${tx(...TURN_TXT[k])}</div>`);
+  btn.horn = add(`<div class="tb" style="left:242px;top:755px;width:36px;height:17px;padding:0;font-size:7px;letter-spacing:.3px">${tx('KORNA', 'HORN')}</div>`); // momentary: held while the pointer is down
+  // the heater control (heater.js): the fan switch's five positions, then the temperature, mode and air inlet levers, a step per press (the button shows the lever's position)
+  FAN_MODES.forEach((k, i) => (btn[`fan${k}`] = add(`<div class="tb" style="left:${i === 0 ? 46 : 80 + (i - 1) * 20}px;top:775px;width:${i === 0 ? 32 : 18}px;height:17px;padding:0;font-size:7px;letter-spacing:.3px">${tx(...FAN_TXT[k])}</div>`)));
+  btn.hvTemp = add(`<div class="tb" style="left:161px;top:775px;width:38px;height:17px;padding:0;font-size:7px;letter-spacing:.3px"></div>`);
+  btn.hvMode = add(`<div class="tb" style="left:202px;top:775px;width:46px;height:17px;padding:0;font-size:7px;letter-spacing:.3px"></div>`);
+  btn.hvInlet = add(`<div class="tb" style="left:251px;top:775px;width:28px;height:17px;padding:0;font-size:7px;letter-spacing:.3px"></div>`);
 
   // ------------------------------------------------------------ transport
   add(`<div class="pn" style="left:35px;top:804px;width:259px;height:88px"></div>`);
@@ -547,6 +553,15 @@ export function createConsole(app) {
         // the wiper lever and the washer
         for (const m of WIPER_MODES) onBtn(`wiper${m}`, (s.wiper ?? 'OFF') === m, m === 'OFF' ? C.ink : C.red);
         onBtn('wash', !!(s.wip && s.wip.washing), C.red);
+        // the heater: the fan switch's position, the three levers' positions on their buttons (lit while the fan runs)
+        for (const m of FAN_MODES) onBtn(`fan${m}`, (s.fan ?? 'OFF') === m, m === 'OFF' ? C.ink : C.red);
+        const hvOn = !!(s.hv && s.hv.running);
+        btn.hvTemp.textContent = tx(...(TEMP_TXT[s.temp] || TEMP_TXT.HOT));
+        btn.hvMode.textContent = tx(...(HMODE_TXT[s.hmode] || HMODE_TXT.FOOTDEF));
+        btn.hvInlet.textContent = tx(...(INLET_TXT[s.inlet] || INLET_TXT.FRESH));
+        onBtn('hvTemp', hvOn, s.temp === 'COLD' ? C.ink : C.red);
+        onBtn('hvMode', hvOn, C.red);
+        onBtn('hvInlet', hvOn, C.red);
         // the lights (lights.js state in s.lt): the switch's position, the dimmer, the flasher's beat on the turn and hazard buttons
         const lt = s.lt || {};
         for (const k of ['OFF', 'TAIL', 'HEAD']) onBtn(`light${k}`, (s.light ?? 'OFF') === k, k === 'OFF' ? C.ink : C.red);
@@ -601,6 +616,12 @@ export function createConsole(app) {
           const md = tx(...(WIPER_TXT[wp.mode] || WIPER_TXT.OFF));
           const sw = `${Math.round((wp.sweep * 180) / Math.PI)}° ${tx('SÜPÜRME', 'SWEEP')}`;
           partsSub.textContent = wp.running ? `${md} · ${wp.rpm}/${tx('DK', 'MIN')} · ${tx('KOL', 'ARM')} ${Math.round((wp.alpha * 180) / Math.PI)}°` : `${md} · ${wp.live ? tx('PARKTA', 'PARKED') : tx('KONTAK KAPALI', 'KEY OFF')} · ${sw}`;
+        } else if (listId === 'heater' && s.hv) {
+          // the heater's live state: the fan's step and the wheel's speed (the model's figure), the three levers
+          const hv = s.hv;
+          const fan = `${tx('FAN', 'FAN')} ${tx(...(FAN_TXT[hv.fan] || FAN_TXT.OFF))}`;
+          const lv = `${tx(...(TEMP_TXT[hv.temp] || TEMP_TXT.HOT))} · ${tx(...(HMODE_TXT[hv.mode] || HMODE_TXT.FOOTDEF))} · ${tx(...(INLET_TXT[hv.inlet] || INLET_TXT.FRESH))}`;
+          partsSub.textContent = hv.running ? `${fan} · ~${hv.rpm}/${tx('DK', 'MIN')} · ${lv}` : `${fan}${hv.live ? '' : ' · ' + tx('KONTAK KAPALI', 'KEY OFF')} · ${lv}`;
         } else if (listId === 'lights' && s.lt) {
           // the lights' live state: the switch, the beam, the signal and what is lit
           const lt = s.lt;
@@ -611,7 +632,7 @@ export function createConsole(app) {
         } else if (listId === 'wiring' && s.lt) {
           // the electrical system as a whole: the battery's state and the loads on it
           const lt = s.lt;
-          const loads = [lt.head !== 'OFF' ? tx('FAR', 'HEAD') : '', lt.tail ? tx('PARK', 'TAIL') : '', lt.turn !== 'OFF' || lt.hazard ? tx('FLAŞÖR', 'FLASHER') : '', lt.stop ? 'STOP' : '', s.wip && s.wip.running ? tx('SİLECEK', 'WIPER') : '', s.glow > 0.5 ? tx('KIZDIRMA', 'GLOW') : '', s.crank ? tx('MARŞ', 'STARTER') : ''].filter(Boolean);
+          const loads = [lt.head !== 'OFF' ? tx('FAR', 'HEAD') : '', lt.tail ? tx('PARK', 'TAIL') : '', lt.turn !== 'OFF' || lt.hazard ? tx('FLAŞÖR', 'FLASHER') : '', lt.stop ? 'STOP' : '', s.wip && s.wip.running ? tx('SİLECEK', 'WIPER') : '', s.hv && s.hv.running ? tx('KALORİFER', 'HEATER') : '', s.glow > 0.5 ? tx('KIZDIRMA', 'GLOW') : '', s.crank ? tx('MARŞ', 'STARTER') : ''].filter(Boolean);
           const src = s.ign === 'LOCK' ? tx('KAPALI', 'KEY OFF') : s.engineOn ? tx('ŞARJDA', 'CHARGING') : tx('AKÜDEN', 'ON BATTERY');
           partsSub.textContent = `12 V · ${src}${loads.length ? ' · ' + loads.join(' · ') : ''}`;
         } else if ((listId === 'fuses' || listId === 'junction') && s.fb) {
