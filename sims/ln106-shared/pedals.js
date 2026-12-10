@@ -348,7 +348,7 @@ export function buildPedals({M, HOUSE, add, aoSkip = null, L, pump, vacRoute = n
     place(hex(rh, 0.007, 0.012, 'y'), T[0], T[1] + 0.012, T[2]);
     const at = part('axleTubes', root, [0, 0.25, -0.25], [0.2, L.TR + 0.15, L.ZR - 0.1]);
     place(add(at, new THREE.BoxGeometry(0.03, 0.016, 0.022), M.steelDark), T[0], T[1], T[2]); // the tee
-    const zA = L.ZR - 0.045; // behind the axle tubes' centreline
+    const zA = L.ZR - 0.085; // behind the axle tubes, clear of the rear U-bolts' legs (the springs sit on the tubes)
     const yA = L.TR + 0.02;
     const wc = (s) => [s * (L.XR - 0.077), L.TR + 0.112, L.ZR]; // the wheel cylinder's inlet, just behind the backing plate
     ROUTES.atL = [[T[0] - 0.015, T[1], T[2]], [T[0] - 0.05, yA, zA], [-0.34, yA, zA], [-0.365, yA, zA - 0.014], [-0.38, yA, zA - 0.016], [-0.46, yA, zA - 0.016], [-0.475, yA, zA - 0.014], [-0.5, yA, zA], [-(L.XR - 0.125), yA + 0.01, zA], [-(L.XR - 0.125), L.TR + 0.1, L.ZR - 0.03], [-(L.XR - 0.1), L.TR + 0.112, L.ZR - 0.015], wc(-1)];

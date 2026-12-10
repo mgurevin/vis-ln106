@@ -134,14 +134,14 @@ export const INFO = {
     pn: v2('taşıyıcı komple 41110-35222 → 3D260 · kovan 43110-35050 (sağdan direksiyon)', 'carrier assy 41110-35222 → 3D260 · housing 43110-35050 (RHD)'),
   },
   suspension: {
-    tr: 'Süspansiyon: önde ve arkada yaprak yaylı rijit akslar. Ön yay aksın üstünde (oturak borunun üstünde, U cıvata plakası paketin üstünde), arka yay aksın altında (oturak borunun altında, plaka en altta). Her yayın ön gözü sabit askıda, arka gözü küpede; amortisörler aksın arkasında şasi yanına, takozlar şasi altına; önde viraj demiri aksın önünde şasi altında, kolları yay plakalarına bağlı. Modelde yaylar sabittir: aks hareketi, yaylanma ve gövde yatışı canlandırılmaz. SÜSPANSİYON görünümü 27 parçayı listeler.',
-    en: 'Suspension: leaf-sprung live axles front and rear. The front spring sits over the axle (perch on the tube\'s top, U-bolt plate on top of the pack), the rear under it (seat under the tube, plate lowest). Each spring\'s front eye is in a fixed hanger, the rear on a shackle; the shocks lean behind the axles to the rails\' sides, the bump stops hang under the rails; the front stabilizer bar runs under the frame ahead of the axle with links to the spring plates. The springs are static in the model: no axle travel, bounce or body roll is animated. The SUSPENSION view lists its 27 parts.',
-    pn: v2('EPC satırları (48-xx) okunuyor: kartlarda "?"', 'EPC rows (48-xx) pending: "?" on the cards'),
+    tr: 'Süspansiyon: önde ve arkada yaprak yaylı rijit akslar, iki yay da aksın ÜSTÜNDE (EPC 4803/4804: U cıvatalar paketin üstünden dolanır, oturak borunun altında). Ön paket 5, arka paket 7 yaprak; her yayın ön gözü sabit askıda, arka gözü küpede; amortisörler alt gözü borunun altındaki oturağın kulağında, aksın arkasında şasi yanına eğik; takozlar yayın üstünde (uzun) ve şasi altında (küçük). Bu araçta viraj demiri YOK (EPC: tüm satırlar "uygulanmaz"); ön aksta tek bir tork çubuğu aks gövdesinden şasiye sargıyı önler. Modelde yaylar sabittir: aks hareketi, yaylanma ve gövde yatışı canlandırılmaz; göz aralıkları, amortisör eğimi ve tork çubuğunun yanı modelindir. SÜSPANSİYON görünümü 26 parçayı listeler.',
+    en: 'Suspension: leaf-sprung live axles front and rear, both springs OVER the axle (EPC 4803/4804: the U-bolts loop over the pack, the seat is under the tube). Front pack 5 leaves, rear 7; each spring\'s front eye in a fixed hanger, the rear on a shackle; the shocks\' lower eyes on the ears of the seats under the tubes, leaning behind the axles to the rails\' sides; bump stops on the packs (tall) and under the rails (small). NO stabilizer bar on this vehicle (EPC: every row "does not apply"); a single torque rod from the front axle housing to the frame resists wind-up. The springs are static in the model: no axle travel, bounce or body roll is animated; eye spacing, shock lean and the torque rod\'s side are the model\'s. The SUSPENSION view lists its 26 parts.',
+    pn: v2('EPC 4803 ön / 4804 arka satırları (LN106-PRMRS, 1995-08 ve 1997-08) kartlarda; sağdan direksiyon satırları "?"', 'EPC 4803 front / 4804 rear rows (LN106-PRMRS, 1995-08 and 1997-08) on the cards; RHD-only rows "?"'),
   },
   brakes: {
-    tr: 'Fren sistemi bir bütün olarak: fren pedalı itme çubuğuyla 9 inç vakum takviyesini, takviye tandem ana silindiri iter; vakumu alternatörün arkasındaki vakum pompası çek valfli hortumdan çeker. Ön devre: borular sol şasi üzerinden 3 yollu bağlantıya, oradan iki esnek hortumla aks braketlerine ve kısa borularla sabit 4 pistonlu kaliperlere (Ø302 havalı disk). Arka devre: sol şasi boyunca yük algılayan oransal valfe (LSPV: aks yüküne göre arka basıncı kısar), esnek hortumla aksa, tee bağlantısından iki boruyla Ø295 kampanalardaki çift pistonlu tekerlek silindirlerine. FREN düğmesi (b) pedala basar; AKIŞ açıkken pembe noktalar hidroliği, mor noktalar takviyeden pompaya çekilen havayı gösterir. FRENLER görünümü parçaları pedaldan kampanaya sıralar; sağ teker uçları sol ile aynıdır.',
-    en: 'The brake system as a whole: the pedal pushes the 9-inch vacuum booster through its rod, the booster the tandem master cylinder; the vacuum pump behind the alternator draws the booster down through a hose with a check valve. Front circuit: tubes over the left rail to the 3-way, flexible hoses to the axle brackets and short tubes to the fixed four-piston calipers on Ø302 ventilated discs. Rear circuit: along the left rail to the load-sensing proportioning valve (LSPV: it limits rear pressure by axle load), a flexible hose to the axle, a tee and two tubes to the twin-piston wheel cylinders in the Ø295 drums. The BRAKE button (b) presses the pedal; with FLOW on, pink dots show the fluid and violet dots the air drawn from the booster to the pump. The BRAKES view lists the parts pedal to drums; the right wheel ends match the left.',
-    pn: v2('ana silindir, takviye, kaliper, kampana ve boru numaraları: EPC 47-xx satırları okunuyor', 'master, booster, caliper, drum and tube numbers: EPC 47-xx rows pending'),
+    tr: 'Fren sistemi bir bütün olarak: fren pedalı (yükseklik 145–150 mm, boşluk 3–6 mm) itme çubuğuyla vakum takviyesini, takviye tandem ana silindiri iter (ön/arka ayrımı; çapı Toyota kaynaklarında yok, satış sonrası 23.81 mm); vakumu alternatörün arkasındaki motor tahrikli pompa çek valfli hortumdan çeker (EPC bir vakum deposu da listeler; modelde yok). Ön devre: borular sol şasi üzerinden 3 yollu bağlantıya, iki esnek hortumla aks braketlerine, kısa borularla sabit 4 pistonlu "S12+12" kaliperlere (disk 20 mm, sınır 18 mm; balata 9.5 mm, sınır 1.5 mm; Ø302 satış sonrası ölçüsü). Arka devre: sol şasi boyunca yük algılayan oransal ve baypas valfine (LSP&BV: yük yayı küpeyle arka aks gövdesine bağlı, 800 kg aks yükünde 7845 kPa öne karşılık 3923 kPa arkaya), esnek hortumla aksa, tee bağlantısından iki boruyla Ø295 (sınır 297) kampanalardaki çift pistonlu tekerlek silindirlerine; balata 6.0 mm, sınır 1.0 mm. FREN düğmesi (b) pedala basar; AKIŞ açıkken pembe noktalar hidroliği, mor noktalar takviyeden pompaya çekilen havayı gösterir. FRENLER görünümü parçaları pedaldan kampanaya sıralar; sağ teker uçları sol ile aynıdır.',
+    en: 'The brake system as a whole: the pedal (height 145–150 mm, free play 3–6 mm) pushes the vacuum booster through its rod, the booster the tandem master cylinder (front/rear split; bore not in Toyota sources, aftermarket 23.81 mm); the engine-driven pump behind the alternator draws the booster down through a hose with a check valve (the EPC also lists a vacuum reservoir; not modelled). Front circuit: tubes over the left rail to the 3-way, flexible hoses to the axle brackets and short tubes to the fixed four-piston "S12+12" calipers (disc 20 mm, limit 18; pad 9.5 mm, limit 1.5; Ø302 is the aftermarket size). Rear circuit: along the left rail to the load-sensing proportioning and by-pass valve (LSP&BV: its load spring shackled to the rear axle housing; at 800 kg axle load 7845 kPa front gives 3923 kPa rear), a flexible hose to the axle, a tee and two tubes to the twin-piston wheel cylinders in the Ø295 (limit 297) drums; lining 6.0 mm, limit 1.0. The BRAKE button (b) presses the pedal; with FLOW on, pink dots show the fluid and violet dots the air drawn from the booster to the pump. The BRAKES view lists the parts pedal to drums; the right wheel ends match the left.',
+    pn: v2('kaynak: 1993 Pickup kılavuzu BR bölümü (4WD ön disk, arka kampana, LSP&BV, A-27/28) + EPC 47-xx satırları (JDM LN106/107-PRMSS, sağdan direksiyon: "?"); takviye çapı ve tek/çift diyafram bulunamadı (model 9" tek diyafram, ?)', 'source: 1993 Pickup manual BR section (4WD front disc, rear drum, LSP&BV, A-27/28) + EPC 47-xx rows (JDM LN106/107-PRMSS, RHD: "?"); booster diameter and single/tandem not found (the model\'s 9" single diaphragm, ?)'),
   },
   frame: {
     tr: 'Merdiven şasi: iki boyuna kiriş ve traversler. Motor, şanzıman, askı yatağı ve yaylar buna bağlanır; kabin ve kasa üzerine oturur.',
@@ -213,17 +213,17 @@ export const INFO = {
     en: 'The hub turns on the spindle on its two bearings. Its flange\'s six studs (6×139.7) carry the rim, its rear face the disc, its outer snout the locking hub. With the lock free the axle stands still while the hub turns.',
   },
   'front:disc': {
-    pn: 'OE: EPC (şasi no ile) · muadil · aftermarket: Bendix / DBA 302 mm',
+    pn: v2('OE: EPC (şasi no ile) · muadil · aftermarket: Bendix / DBA 302 mm · EPC: 43512-35170 (doğrulandı) · kılavuz: 20.0 mm, sınır 18.0, salgı 0.09', 'OE: EPC (şasi no ile) · muadil · aftermarket: Bendix / DBA 302 mm · EPC: 43512-35170 (verified) · manual: 20.0 mm, limit 18.0, runout 0.09'),
     tr: 'Havalı fren diski Ø302 × 20 mm, poyraya cıvatalıdır ve tekerle döner. İki plaka arasındaki kanatçıklar hava çekerek ısıyı atar; balatalar iki yüzünü sıkınca aracı yavaşlatır. Aşınma sınırı 19 mm.',
     en: 'The ventilated brake disc, Ø302 × 20 mm, is bolted to the hub and turns with the wheel. Vanes between its two plates pump air to shed heat; the pads clamping its faces slow the truck. Wear limit 19 mm.',
   },
   'front:pads': {
-    pn: 'muadil · aftermarket: Bendix DB1149 ailesi · family',
+    pn: v2('muadil · aftermarket: Bendix DB1149 ailesi · family · EPC: balata takımı 04491-35160 · şim takımı 04945-35040 · pim 90240-06158 (doğrulandı)', 'muadil · aftermarket: Bendix DB1149 ailesi · family · EPC: pad kit 04491-35160 · shim kit 04945-35040 · pin 90240-06158 (verified)'),
     tr: 'Fren balataları çelik sırt üzerine sürtünme malzemesidir, diskin iki yanında durur. Pedala basılınca pistonlar onları diske bastırır; hareket enerjisi ısıya dönüşür. FREN düğmesi bunu gösterir.',
     en: 'The brake pads are friction material on a steel backing, one each side of the disc. Pressing the pedal, the pistons squeeze them onto the disc; motion becomes heat. The FREN button shows it.',
   },
   'front:caliper': {
-    pn: '47730-35080 (sağ · RH) / 47750-35080 (sol · LH)',
+    pn: v2('47730-35080 (sağ · RH) / 47750-35080 (sol · LH) · EPC: 47730-35080 sağ / 47750-35080 sol · piston 47731-35010 · keçe takımı 04479-35010 (LN106 doğrulandı)', '47730-35080 (sağ · RH) / 47750-35080 (sol · LH) · EPC: 47730-35080 RH / 47750-35080 LH · piston 47731-35010 · seal kit 04479-35010 (LN106 verified)'),
     tr: 'Sabit kaliper aks başına cıvatalıdır ve diski kavrar; her yanda iki adet Ø43 mm piston vardır. Hidrolik basınç dört pistonu birden iter, balatalar diski iki taraftan eşit sıkar.',
     en: 'The fixed caliper is bolted to the knuckle and straddles the disc, with two Ø43 mm pistons on each side. Hydraulic pressure pushes all four, so the pads clamp the disc equally from both sides.',
   },
@@ -396,12 +396,12 @@ export const INFO = {
     en: 'The backing plate is a fixed steel plate: shoes, wheel cylinder, springs and hand-brake lever all mount on it. It passes the braking torque into the housing.',
   },
   'rear:shoes': {
-    pn: 'muadil · aftermarket: Protex / Bendix 295 × 50',
+    pn: v2('muadil · aftermarket: Protex / Bendix 295 × 50 · EPC: pabuç takımı 04495-35151 (doğrulandı) · kılavuz: balata 6.0 mm, sınır 1.0 · EPC: 47043-35150 sağ / 47044-35140 sol (doğrulandı)', 'muadil · aftermarket: Protex / Bendix 295 × 50 · EPC: shoe kit 04495-35151 (verified) · manual: lining 6.0 mm, limit 1.0 · EPC: 47043-35150 RH / 47044-35140 LH (verified)'),
     tr: 'İki pabuç (295 × 50 balata) kampananın içinde durur. Fren merkezi üstten ikisini açar; öncü pabuç dönüşle birlikte kampanaya kendini sıkıştırır, izleyici pabuç daha az tutar. Balata 6 mm\'den 1 mm\'ye aşınabilir.',
     en: 'Two shoes (295 × 50 linings) sit inside the drum. The wheel cylinder spreads them from the top; the leading shoe wedges itself into the drum with the rotation, the trailing one grips less. The lining wears from 6 mm down to 1 mm.',
   },
   'rear:cylinder': {
-    pn: 'muadil · aftermarket: LPR 22.2 mm (sol = sağ · LH = RH)',
+    pn: v2('muadil · aftermarket: LPR 22.2 mm (sol = sağ · LH = RH) · EPC: 47550-35170 → 47550-35190 (1995-03\'ten) · takım 04474-35080 (doğrulandı; çap Toyota kaynağında yok)', 'muadil · aftermarket: LPR 22.2 mm (sol = sağ · LH = RH) · EPC: 47550-35170 → 47550-35190 (from 1995-03) · kit 04474-35080 (verified; bore not in Toyota sources)'),
     tr: 'Fren merkezi Ø22.2 mm çift pistonlu silindirdir, tablanın üstünde pabuç uçlarının arasında durur. Hidrolik basınç iki pistonu dışarı iter ve pabuçları kampanaya açar.',
     en: 'The wheel cylinder is a Ø22.2 mm twin-piston cylinder at the top of the plate between the shoe tips. Hydraulic pressure pushes its two pistons out and spreads the shoes onto the drum.',
   },
@@ -418,12 +418,12 @@ export const INFO = {
     en: 'The hand-brake lever is pinned to the trailing shoe; when the cable pulls, the lever spreads the shoes mechanically onto the drum, no hydraulics needed. This is the parking brake.',
   },
   'rear:flange': {
-    pn: 'bijon · wheel stud 90942-02052',
+    pn: v2('bijon · wheel stud 90942-02052 · EPC: 47061-60011 sağ / 47062-60011 sol · ayar kolu 47643-60010 / 47644-60010 (doğrulandı)', 'bijon · wheel stud 90942-02052 · EPC: 47061-60011 RH / 47062-60011 LH · adjust lever 47643-60010 / 47644-60010 (verified)'),
     tr: 'Aks flanşı milin dövme ucudur ve altı bijonu taşır; kampana ve jant bu flanşa oturur. Tork mil → flanş → bijonlar → jant yoluyla tekere geçer.',
     en: 'The axle flange is the forged end of the shaft and carries the six studs; the drum and rim sit on it. Torque goes shaft → flange → studs → rim into the wheel.',
   },
   'rear:drum': {
-    pn: 'OE: EPC · muadil · aftermarket: RDA / Protex Ø295',
+    pn: v2('OE: EPC · muadil · aftermarket: RDA / Protex Ø295 · EPC: 42431-35170 (doğrulandı) · kılavuz: Ø295.0, sınır 297.0', 'OE: EPC · muadil · aftermarket: RDA / Protex Ø295 · EPC: 42431-35170 (verified) · manual: Ø295.0, limit 297.0'),
     tr: 'Fren kampanası Ø295 mm dökme demir bir çanaktır, flanşa oturur ve tekerle döner. Pabuçlar içten ona sürtünür; ısınınca genleşir, bu yüzden uzun inişlerde fren tutuşu azalır. Aşınma sınırı Ø297.',
     en: 'The Ø295 mm cast-iron brake drum sits on the flange and turns with the wheel. The shoes rub its inside; it expands when hot, which is why braking fades on long descents. Wear limit Ø297.',
   },

@@ -162,7 +162,8 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
   const FP = [F0, [0.25, 0.7, 1.1], [0.3, 0.56, 1.0], [0.32, 0.45, 0.85], [0.31, 0.41, 0.62], [0.3, 0.41, 0.3], [0.29, 0.42, 0.0], [0.3, 0.45, -0.05]]; // down the right of the housing, along the gearbox
   const XO = [[0.3, 0.45, -0.05], [0.3, 0.46, -0.19], [0.22, 0.53, -0.3], [0.15, 0.6, -0.4], [-0.05, 0.64, -0.46], [XL, 0.5, -0.52], FJ]; // outboard of the transfer's front output boss, behind it over the propshaft, to the flange
   const FX = [[0.22, 0.53, -0.3], [0.15, 0.6, -0.4], [0.0, 0.64, -0.455]]; // the braided flex section in the cross run
-  const TP = [[XL, MY, MZ1 - 0.02], [XL - 0.05, MY + 0.02, MZ1 - 0.12], [-0.3, 0.52, L.ZR - 0.02], [-0.36, 0.47, L.ZR - 0.22], [-0.48, 0.42, L.ZR - 0.5], [XT, 0.4, ZT]];
+  // over the axle inboard of the left spring, then down and out UNDER the spring's rear half (the pack sits on the axle, 26 mm under the rail: no room above it)
+  const TP = [[XL, MY, MZ1 - 0.02], [XL - 0.05, MY + 0.02, MZ1 - 0.12], [-0.3, 0.52, L.ZR - 0.02], [-0.34, 0.46, L.ZR - 0.22], [-0.41, 0.39, L.ZR - 0.4], [-0.49, 0.385, L.ZR - 0.54], [XT, 0.4, ZT]];
   {
     const fp = part('frontPipe', root, [0.4, -0.25, 0], [0.3, 0.55, 1.0]);
     tube(fp, FP, R, M.exPipe);
@@ -217,7 +218,7 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
     };
     hanger([XL, MY, -0.62], -L.railX + 0.035); // the tail pipe assembly's front hanger, behind the flange
     hanger([XL, MY, MZ1 - 0.06], -L.railX + 0.035); // behind the muffler
-    hanger([-0.46, 0.42, L.ZR - 0.42], -L.railX + 0.035); // at the tail pipe
+    hanger([-0.5, 0.385, L.ZR - 0.56], -L.railX + 0.035); // at the tail pipe, past the spring
     hanger([0.3, 0.41, 0.3], L.railX - 0.035); // the front pipe's bracket beside the gearbox
     const hs = part('heatShields', root, [0, 0.5, 0], [XL, 0.56, -0.85]);
     box(hs, 0.26, 0.003, MZ0 - MZ1 + 0.08, M.exShield, XL, MY + 0.11, (MZ0 + MZ1) / 2); // over the muffler, under the floor

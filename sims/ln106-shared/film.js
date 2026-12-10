@@ -448,7 +448,7 @@ export const LABELS = {
   dash: ['d:key', 'd:ignSwitch', 'd:speedo', 'd:tacho', 'd:fuelGauge', 'd:tempGauge', 'd:warnLamps', 'd:glowTimer', 'd:ipHarness', 'd:parkSwitch', 's:wheel', 'h:lever'],
   wiper: ['v:stalk', 'v:combSwitch', 'b:fuseWiper', 'v:motorWire', 'v:motor', 'v:crank', 'v:linkRod1', 'v:pivotL', 'v:armL', 'v:bladeL', 'v:washerTank', 'v:nozzles'],
   heater: ['i:ctrlPanel', 'i:fanSwitch', 'i:tempCable', 'i:inletBox', 'i:blowerMotor', 'i:resistor', 'i:heaterCore', 'i:mixDoor', 'i:modeDoors', 'i:defDuct', 'i:centerRegisters', 'i:footDucts'],
-  suspension: ['u:fMainLeaf', 'u:fLeaves', 'u:fHanger', 'u:fShackle', 'u:fUBolts', 'u:fShocks', 'u:fBumpStops', 'u:stabBar', 'u:stabLinks', 'u:rMainLeaf', 'u:rShackle', 'u:rShocks', 'u:rUBolts'],
+  suspension: ['u:fMainLeaf', 'u:fLeaves', 'u:fHanger', 'u:fShackle', 'u:fUBolts', 'u:fPlate', 'u:fShocks', 'u:fBumpStops', 'u:tRod', 'u:rMainLeaf', 'u:rShackle', 'u:rShocks', 'u:rUBolts'],
   brakes: ['k:brakePedal', 'k:booster', 'k:vacuumHose', 'e:vacuumPump', 'k:brakeMaster', 'k:brakeReservoir', 'k:frontTubes', 'k:frontHoses', 'w:FL:caliper', 'w:FL:disc', 'k:lspv', 'k:rearHose', 'k:axleTubes', 'w:RL:drum', 'w:RL:cylinder'],
   lights: ['a:lightStalk', 'b:fuseTail', 'a:flasher', 'a:hazardSwitch', 'b:headRelay', 'a:frontHarness', 'a:headlampL', 'a:frontTurnL', 'a:sideTurnL', 'a:rearHarness', 'a:rearLampL', 'a:licenceLamp'],
   wiring: ['e:battery', 'd:fusibleLink', 'e:fuseBox', 'b:headRelay', 'd:ipHarness', 'd:ignSwitch', 'e:altWire', 'e:stMagnetSwitch', 'e:glowPlugs', 'b:fuseTail', 'a:headlampL', 'a:rearLampL'],

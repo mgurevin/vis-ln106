@@ -44,22 +44,22 @@ export const PD_INFO = {
   'k:booster': {
     tr: 'Vakum servo iki odalı bir diyafram kutusudur: vakum pompasının emdiği hava diyaframın önünde, pedala basılınca arkasına atmosfer basıncı dolar ve ayak kuvvetine ekler. Dizelde emme manifoldu vakumu olmadığı için vakum alternatördeki pompadan gelir; çek valf motor durunca vakumu tutar.',
     en: 'The vacuum servo is a two-chamber diaphragm can: the pump\'s vacuum sits ahead of the diaphragm and, as the pedal goes down, atmosphere fills the back and adds to the foot\'s force. A diesel has no inlet-manifold vacuum, so it comes from the pump on the alternator; the check valve holds it when the engine stops.',
-    pn: v('44610-3D120 → 3D121 · çek valf 44730-60050', '44610-3D120 → 3D121 · check valve 44730-60050'),
+    pn: v('44610-3D120 → 3D121 (LN100/106/107, sağdan direksiyon satırı ?) · çek valf No.1 44730-60050 · çap ve tek/çift diyafram bulunamadı', '44610-3D120 → 3D121 (LN100/106/107, RHD row ?) · check valve No.1 44730-60050 · diameter and single/tandem not found'),
   },
   'k:vacuumHose': {
     tr: 'Vakum hortumu takviyenin çek valfinden motorun sol yanı boyunca alternatörün arkasındaki vakum pompasına gider; kelepçelerle tutulur. Çatlak bir hortum pedalı sertleştirir.',
     en: 'The vacuum hose runs from the booster\'s check valve along the engine\'s left side to the vacuum pump behind the alternator, held by clips. A cracked hose makes the pedal hard.',
-    pn: v('hortum numarası okunmadı (4473 grubu)', 'hose number not read (group 4473)'),
+    pn: v('bağlantıdan çek valfe hortum 44773-35500 · pompa bağlantısı 90405-09150 (doğrulandı) · EPC vakum deposu 44704-35070 da listeler (modelde yok)', 'union-to-check-valve hose 44773-35500 · pump union 90405-09150 (verified) · the EPC also lists vacuum reservoir 44704-35070 (not modelled)'),
   },
   'k:brakeMaster': {
     tr: 'Tandem ana silindir takviyenin önüne cıvatalıdır: iki piston arka arkaya iki ayrı devreyi (ön, arka) basar; biri kaçırırsa öteki fren yapmayı sürdürür. Çıkışlar sol yanındadır.',
     en: 'The tandem master cylinder bolts to the booster\'s front: two pistons in line pressurise two separate circuits (front, rear), so one leaking still leaves the other braking. The outlets are on its left side.',
-    pn: '47201-35750 → 47201-3D050',
+    pn: v('47201-35750 → 3D050 → 3D161 (1994-08\'den, LN106/107; sağdan direksiyon satırı ?) · çap Toyota kaynağında yok', '47201-35750 → 3D050 → 3D161 (from 1994-08, LN106/107; RHD row ?) · bore not in Toyota sources'),
   },
   'k:brakeReservoir': {
     tr: 'Saydam depo ana silindirin üstünde iki boyunla oturur ve iki devrenin hidroliğini ayrı bölmelerde tutar; kapağındaki şamandıralı seviye müşiri hidrolik azalınca gösterge lambasını yakar.',
     en: 'The translucent reservoir sits on the master cylinder on two necks and holds the two circuits\' fluid in separate chambers; the float level switch in its cap lights the warning lamp as the fluid drops.',
-    pn: v('47202-35220 · kapak 84460-35030 / 35040', '47202-35220 · cap 84460-35030 / 35040'),
+    pn: v('47202-35220 → 47202-35321 (1994-08) · kapak 84460-35040 → 47230-20140 (seviye müşirli) · süzgeç 47299-24010 (?)', '47202-35220 → 47202-35321 (1994-08) · cap 84460-35040 → 47230-20140 (with level switch) · strainer 47299-24010 (?)'),
   },
   'k:frontTubes': {
     tr: 'Ön devre çelik boruları: ana silindirden sol şasi kirişinin üstündeki 3 yollu bağlantıya, oradan sol hortum braketine (No.1) ve ön traversin arkasından sağ kirişe geçip sağ hortum braketine (No.2). Kelepçelerle kirişe bağlıdır.',
@@ -84,7 +84,7 @@ export const PD_INFO = {
   'k:lspv': {
     tr: 'Yük algılayan oransal valf şasiye bağlıdır ve arka frenlere giden basıncı yüke göre kısar: boş kasada arka tekerlerin erken kilitlenmesini önler, yüklüyken tam basınç verir. Hava alma vidası üstündedir.',
     en: 'The load-sensing proportioning valve bolts to the frame and limits the pressure to the rear brakes by load: with an empty bed it keeps the rear wheels from locking early, laden it passes full pressure. Its bleeder is on top.',
-    pn: v('47910-35130 · braket 47931-35080 · hava alma 47547-27020 · kapak 31478-30010', '47910-35130 · bracket 47931-35080 · bleeder 47547-27020 · cap 31478-30010'),
+    pn: v('47910-35130 → 47910-35140 (1991-08\'den, doğrulandı) · braket 47931-35080 · hava alma 47547-27020 · kapak 31478-30010', '47910-35130 → 47910-35140 (from 1991-08, verified) · bracket 47931-35080 · bleeder 47547-27020 · cap 31478-30010'),
   },
   'k:lspvSpring': {
     tr: 'Valfin kolu bir yayla aks kovanındaki brakete bağlıdır: yük binince şasi aksa yaklaşır, yay gevşer ve kol valfi daha çok açar. Zemberek halkaları iki ucu bağlar; yayın boyu ayardır.',

@@ -125,7 +125,7 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
   const TC = new V3((TX0 + TX1) / 2, (TY0 + TY1) / 2, (TZ0 + TZ1) / 2);
   const yStep = L.railY - 0.035; // the raised middle between the rails, up to the crossmembers' underside
   const LVL = 0.465; // the diesel's level
-  const FN = new V3(TX0, 0.455, -0.98); // the filler neck out of the tank's outboard face, under the rail
+  const FN = new V3(TX0, 0.41, -0.98); // the filler neck out of the tank's outboard face, under the rail and under the rear spring's front half (the pack sits on the axle)
   const SF = new V3(-0.2, yStep, -0.78); // the suction/return flange on the step
   {
     const tk = part('tank', tankSide, [-0.35, -0.3, 0], [TC.x, TC.y, TC.z]);
@@ -154,12 +154,13 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
     box(pr, TX1 - TX0 + 0.05, 0.004, LZ1 - LZ0 + 0.05, M.kFrame, TC.x, TY0 - 0.009, (LZ0 + LZ1) / 2);
     // the filler: a hose off the neck, then the pipe up and out to the lid in the bed side behind the rear door
     const fh = part('fillerHose', tankSide, [-0.5, 0.1, 0], [FN.x - 0.06, FN.y + 0.1, FN.z]);
-    const HP = [[FN.x - 0.045, FN.y, FN.z], [FN.x - 0.1, FN.y + 0.03, FN.z], [FN.x - 0.14, FN.y + 0.13, FN.z]]; // out under the rail, then up outside it
+    // out under the rail and UNDER the rear spring's front half (the pack sits on the axle, 26 mm under the rail), then up outside both
+    const HP = [[FN.x - 0.045, FN.y, FN.z], [FN.x - 0.09, FN.y - 0.04, FN.z], [FN.x - 0.15, FN.y - 0.035, FN.z], [FN.x - 0.165, FN.y + 0.04, FN.z], [FN.x - 0.165, FN.y + 0.13, FN.z]];
     tube(fh, HP, 0.022, M.kHose);
     clamp(fh, [FN.x - 0.05, FN.y, FN.z], [1, 0, 0], 0.022);
-    clamp(fh, [FN.x - 0.134, FN.y + 0.115, FN.z], [-0.4, 1, 0], 0.022);
+    clamp(fh, [FN.x - 0.165, FN.y + 0.11, FN.z], [0, 1, 0], 0.022);
     const fp = part('fillerPipe', tankSide, [-0.5, 0.3, 0], [-0.7, 0.9, FN.z]);
-    const PP = [HP[2], [-0.6, 0.76, FN.z], [-0.72, 0.9, FN.z], [-0.79, 0.985, FN.z], [-0.825, 1.0, FN.z]];
+    const PP = [HP[HP.length - 1], [-0.6, 0.76, FN.z], [-0.72, 0.9, FN.z], [-0.79, 0.985, FN.z], [-0.825, 1.0, FN.z]];
     tube(fp, PP, 0.019, M.steelDark);
     place(add(fp, cylY(0.028, 0.012, 0.028, 24), M.gbPlastic), -0.82, 1.0, FN.z).rotation.z = Math.PI / 2; // the cap
     place(add(fp, cylY(0.065, 0.004, 0.065, 32), M.kFrame), -0.845, 1.0, FN.z).rotation.z = Math.PI / 2; // the lid in the bed side
