@@ -1,12 +1,17 @@
 // The LN106's electrical system as a line diagram: an SVG over the stage (the ŞEMA overlay) that draws every circuit
-// the model carries — the power source (battery, fusible links, ignition switch), charging, starting, glow, meter and
-// senders, wiper and washer, headlamps, tail lamps, turn and hazard, stop and back-up — as ladders from the B+ and IG1
-// buses down to ground, with the fuse, relay, ground and bulb inventory beside them. frame(on, s) lights (yellow) the
+// the truck carries — the power source (battery, fusible links, ignition switch), charging, starting, glow, fuel cut
+// and fuel heater, meter and senders (fuel, temperature, oil, brake, 4WD, back-up, fuel filter water), wiper and
+// washer, headlamps, tail lamps, turn and hazard, stop, horn, dome lamp and key buzzer, heater blower, radio and
+// lighter — as ladders from the B+, ACC, IG1 and ST buses down to ground, with the fuse, relay, ground and bulb
+// inventory beside them. The glow ladder is the 3L's fixed-delay type (Toyota 2L-T/3L supplement, Jan. 1990, ST-8:
+// timer → one glow relay, GLOW fusible link → bus bar, lamp ≈ 6 s; no water sensor, no resistor, no second relay);
+// the starter relay's terminals are the supplement's ST-9 (B · Mg · ST · E), the fuel heater's vacuum switch its FU-2. frame(on, s) lights (yellow) the
 // wires and parts carrying current from the live state: the driver (ign, engineOn, crank, glow), the lights (lights.js
 // state), the wiper (wiper.js state), the gear, the parking brake and the pedal. Toyota switches the lamps on the
 // ground side (the light switch grounds the relay coils, the dimmer grounds the filaments), and the ladders draw it
-// that way. Fuse names, ratings and positions, relay places and wire colours are the 1993 Pickup FSM's (BE-6/7) and
-// the 1995 N130 wiring diagram's (the same N100 cab); rows marked "?" were not confirmed for the LN106, see lights-info.js.
+// that way. Fuse names, ratings and positions, relay places and wire colours are the 1993 Pickup FSM's (BE-6/7), the
+// 1995 N130 wiring diagram's (the same N100 cab) and the N80–N110 fuse tables (autogenius); rows marked "?" were not
+// confirmed for the LN106, see lights-info.js. No Toyota EWD for the 1996 LN106 itself was found online (2026-12-10).
 import {tx} from './i18n.js';
 import {LIGHT_SPEC} from './lights.js';
 
@@ -45,7 +50,9 @@ const live = (s) => s.d.ign !== 'LOCK';
 const run = (s) => !!s.d.engineOn;
 const cranking = (s) => s.d.ign === 'START' || !!s.d.crank;
 const glowing = (s) => live(s) && (s.d.glow ?? 0) > 0.5;
+const acc = (s) => s.d.ign === 'ON'; // ACC is live at ACC and ON, dropped at START; the sim's key has no ACC stop
 const yes = () => true;
+const no = () => false; // loads the sim has no state for (doors, blower, fuel heater): drawn, never lit
 
 // the fuse inventory: block, name, rating, source, what it feeds; "?" = only an aggregator table names it for the diesel
 export const FUSE_TABLE = [
@@ -64,16 +71,28 @@ export const FUSE_TABLE = [
   ['RB', 'DOME', '15 A', 'B+', ['tavan lambası, saat', 'dome lamp, clock']],
   ['RB', 'HEAD RH', '10 A', 'RÖLE', ['sağ far', 'right headlamp']],
   ['RB', 'HEAD LH', '10 A', 'RÖLE', ['sol far', 'left headlamp']],
-  ['RB', 'GLOW ?', '80 A', 'B+', ['kızdırma bujileri (eriyen)', 'glow plugs (fusible)']],
   ['RB', 'GEN · AM1 · AM2', '80 · 40 · 30', 'FL', ['H tipi eriyen bağlantılar', 'H-type fusible links']],
+  ['FL', 'GLOW', '80 A', 'FL', ['kızdırma rölesi kontağı → bara (akü yanı ?)', 'glow relay contact → bus bar (by the battery ?)']],
+  ['FL', 'MAIN', '—', 'FL', ['akü → far rölesi, HAZ-HORN, DOME', 'battery → headlight relay, HAZ-HORN, DOME']],
+  ['RB3', 'HEATER', '30 A', 'RÖLE', ['kalorifer fan motoru', 'heater blower motor']],
+  ['RB3', 'A/C ?', '10 A', 'IG1', ['klima kumandası (varsa)', 'A/C control (if fitted)']],
 ];
+export const BLOCK_TXT = {
+  JB: ['SİGORTALAR · J/B No.1 (SOL DİZ PANELİ)', 'FUSES · J/B No.1 (LEFT KICK PANEL)'],
+  RB: ['R/B No.2 (MOTOR BÖLMESİ SAĞ ÖN)', 'R/B No.2 (ENGINE ROOM RIGHT FRONT)'],
+  FL: ['ERİYEN BAĞLANTILAR (AKÜ YANI)', 'FUSIBLE LINKS (BY THE BATTERY)'],
+  RB3: ['R/B No.3 (PANONUN SAĞ UCU)', 'R/B No.3 (RIGHT END OF THE DASH)'],
+};
 export const RELAY_TABLE = [
   [['Far kontrol rölesi 90987-02006', 'Headlight control relay 90987-02006'], ['R/B No.2 B, sağ ön', 'R/B No.2 B, right front']],
   [['Kuyruk lambası rölesi 90987-01003', 'Tail lamp relay 90987-01003'], ['J/B No.1 B, sol diz paneli', 'J/B No.1 B, left kick panel']],
   [['Korna rölesi 90987-01003', 'Horn relay 90987-01003'], ['J/B No.1 C', 'J/B No.1 C']],
-  [['Marş rölesi S41 28300-54070', 'Starter relay S41 28300-54070'], ['Sağ çamurluk, bloğun yanı ?', 'Right apron beside the block ?']],
-  [['Kızdırma rölesi 28610-54370 → -67010', 'Glow relay 28610-54370 → -67010'], ['Sağ çamurluk, bloğun iç yanı (ya da -54280 ?)', 'Right apron inboard of the block (or -54280 ?)']],
-  [['Yakıt ısıtıcı rölesi 90987-02004', 'Fuel heater relay 90987-02004'], ['R/B No.2', 'R/B No.2']],
+  [['Marş rölesi S41 28300-54070 · B · Mg · ST · E', 'Starter relay S41 28300-54070 · B · Mg · ST · E'], ['Sağ çamurluk, bloğun yanı ?', 'Right apron beside the block ?']],
+  [['Kızdırma rölesi 28610-54370 → -64110', 'Glow relay 28610-54370 → -64110'], ['Sağ çamurluk, bloğun iç yanı; B · G · E · g', 'Right apron inboard of the block; B · G · E · g']],
+  [['Kızdırma zamanlayıcısı 28521-54450 → -54560', 'Pre-heating timer 28521-54450 → -54560'], ['Pano arkası, sol diz paneli üstü (LHD yeri ?)', 'Behind the dash above the left kick panel (LHD place ?)']],
+  [['Yakıt ısıtıcı rölesi 90987-02004 ?', 'Fuel heater relay 90987-02004 ?'], ['R/B No.2 C (LJ kılavuzu rölesiz: vakum şalteri)', 'R/B No.2 C (the LJ manual has no relay: a vacuum switch)']],
+  [['Kalorifer rölesi', 'Heater relay'], ['R/B No.3 A, panonun sağ ucu', 'R/B No.3 A, right end of the dash']],
+  [['Anahtar / ışık ikaz zili ?', 'Key / light reminder buzzer ?'], ['Pano arkası (ihracat donanımına göre)', 'Behind the dash (by export spec)']],
   [['Sinyal flaşörü 81980-12070', 'Turn flasher 81980-12070'], ['Pano arkası (yeri ?)', 'Behind the dash (place ?)']],
   [['Aralıklı silecek rölesi', 'Intermittent wiper relay'], ['Silecek şalterinin içinde', 'Inside the wiper switch']],
   [['Kısa/uzun rölesi: YOK', 'Dimmer relay: NONE'], ['yalnız Kanada DRL', 'Canada DRL only']],
@@ -100,16 +119,16 @@ export const CIRCUITS = [
     ]},
   ]},
   {id: 'start', src: 'ST', span: 1, l: ['MARŞ', 'STARTER'], items: [
-    {t: 'relay', l: ['Marş rölesi', 'Starter relay'], on: cranking},
+    {t: 'relay', l: ['Marş rölesi S41\nbobin ST → E · kontak B → Mg', 'Starter relay S41\ncoil ST → E · contact B → Mg'], w: ['ek kılavuz ST-9', 'supplement ST-9'], on: cranking},
     {t: 'sw', l: ['Mıknatıs şalteri 50 · C · 30', 'Magnet switch 50 · C · 30'], w: ['akü kablosu → 30', 'battery cable → 30'], on: cranking},
     {t: 'load', l: ['Marş motoru', 'Starter motor'], on: cranking},
   ]},
-  {id: 'glow', src: 'IG1', span: 1, l: ['KIZDIRMA', 'GLOW'], items: [
-    {t: 'sw', l: ['Kızdırma zamanlayıcısı', 'Glow timer'], on: live},
-    {t: 'relay', l: ['Kızdırma rölesi\nGLOW 80 A → bara', 'Glow relay\nGLOW 80 A → bus bar'], on: glowing},
+  {id: 'glow', src: 'IG1', span: 1, l: ['KIZDIRMA (SABİT GECİKME)', 'GLOW (FIXED DELAY)'], items: [
+    {t: 'fuse', l: ['ENGINE 10 A', 'ENGINE 10 A'], on: live},
+    {t: 'sw', l: ['Kızdırma zamanlayıcısı\n28521-54560 · IG · ST · L · G · E ?', 'Pre-heating timer\n28521-54560 · IG · ST · L · G · E ?'], w: ['su sensörü yok · ≈ 6 s', 'no water sensor · ≈ 6 s'], on: live},
     {par: [
-      [{t: 'load', l: ['Kızdırma bujileri ×4', 'Glow plugs ×4'], on: glowing}],
-      [{t: 'lamp', l: ['Kızdırma lambası', 'Glow lamp'], cls: 'amber', on: glowing}],
+      [{t: 'relay', l: ['Kızdırma rölesi\nGLOW 80 A → bara', 'Glow relay\nGLOW 80 A → bus'], w: ['B ← eriyen · G → bara', 'B ← link · G → bus'], on: glowing}, {t: 'load', l: ['Bujiler ×4\n11 V', 'Plugs ×4\n11 V'], on: glowing}],
+      [{t: 'lamp', l: ['Kızdırma\nlambası', 'Glow\nlamp'], cls: 'amber', on: glowing}],
     ]},
   ]},
   {id: 'meter', src: 'IG1', span: 3, l: ['GÖSTERGE · MÜŞİRLER', 'METER · SENDERS'], items: [
@@ -119,9 +138,17 @@ export const CIRCUITS = [
       [{t: 'sw', l: ['Yakıt\nşamandırası', 'Fuel\nsender'], on: live}],
       [{t: 'sw', l: ['Hararet\nmüşiri', 'Temp\nsender'], on: live}],
       [{t: 'sw', l: ['Yağ basınç\nmüşiri', 'Oil pressure\nswitch'], on: (s) => live(s) && !run(s)}, {t: 'lamp', l: ['Yağ', 'Oil'], cls: 'red', on: (s) => live(s) && !run(s)}],
-      [{t: 'sw', l: ['El freni ·\nvakum müşiri', 'Park · vacuum\nswitch'], on: (s) => live(s) && (s.park || !run(s))}, {t: 'lamp', l: ['Fren', 'Brake'], cls: 'red', on: (s) => live(s) && (s.park || !run(s))}],
+      [{t: 'sw', l: ['El freni ·\nseviye · vakum', 'Park · level\n· vacuum sw.'], on: (s) => live(s) && (s.park || !run(s))}, {t: 'lamp', l: ['Fren', 'Brake'], cls: 'red', on: (s) => live(s) && (s.park || !run(s))}],
+      [{t: 'sw', l: ['Yakıt filtresi\nsu müşiri', 'Fuel filter\nwater switch'], on: no}, {t: 'lamp', l: ['Filtre', 'Filter'], cls: 'amber', on: no}],
       [{t: 'sw', l: ['4WD müşiri\n(transfer)', '4WD switch\n(transfer)'], on: (s) => live(s) && s.range !== '2H'}, {t: 'lamp', l: ['4WD', '4WD'], cls: 'amber', on: (s) => live(s) && s.range !== '2H'}],
       [{t: 'sw', l: ['Geri vites\nmüşiri G52', 'Back-up\nswitch G52'], w: ['B-O', 'B-O'], on: (s) => s.lt.backup}, {t: 'lamp', l: ['Geri ×2', 'Back-up ×2'], on: (s) => s.lt.backup}],
+    ]},
+  ]},
+  {id: 'fuel', src: 'IG1', span: 1, l: ['YAKIT KESME · ISITICI', 'FUEL CUT · HEATER'], items: [
+    {t: 'fuse', l: ['ENGINE 10 A', 'ENGINE 10 A'], on: live},
+    {par: [
+      [{t: 'load', l: ['Yakıt kesme\nsolenoidi (pompa)', 'Fuel cut\nsolenoid (pump)'], w: ['kontak kapanınca keser', 'cuts at LOCK'], on: live}],
+      [{t: 'sw', l: ['Vakum şalteri ?\n(filtre tıkalı)', 'Vacuum switch ?\n(filter waxed)'], w: ['ek kılavuz FU-2 (LJ)', 'supplement FU-2 (LJ)'], on: no}, {t: 'load', l: ['Yakıt ısıtıcısı\n(filtre başı)', 'Fuel heater\n(filter head)'], on: no}],
     ]},
   ]},
   {id: 'wiper', src: 'IG1', span: 1, l: ['SİLECEK · YIKAYICI', 'WIPER · WASHER'], items: [
@@ -161,26 +188,45 @@ export const CIRCUITS = [
       [{t: 'lamp', l: ['Sağ: ön · yan ·\narka · gösterge', 'Right: front · side ·\nrear · meter'], w: ['G-Y', 'G-Y'], cls: 'amber', on: (s) => s.lt.indR}],
     ]},
   ]},
-  {id: 'horn', src: 'B', span: 1, l: ['KORNA', 'HORN'], items: [
-    {t: 'fuse', l: ['HAZ-HORN 15 A\n(R/B No.2 5→6, sürekli)', 'HAZ-HORN 15 A\n(R/B No.2 5→6, always hot)'], w: ['MAIN FL · L-W → EB1-6', 'MAIN FL · L-W → EB1-6'], on: yes},
-    {t: 'relay', l: ['Korna rölesi H8 2→3\n(J/B No.1 C)\nbobin 1 ← C16-5 şalter ← ped', 'Horn relay H8 2→3\n(J/B No.1 C)\ncoil 1 ← C16-5 switch ← pad'], w: ['G-R bobin · O korna', 'G-R coil · O horn'], on: (s) => !!s.lt.horn},
-    {t: 'load', l: ['Korna H4 86520\n(tek; I19 → IB3-11)', 'Horn H4 86520\n(one; I19 → IB3-11)'], on: (s) => !!s.lt.horn},
-  ], gnd: 'EA'},
   {id: 'stop', src: 'B', span: 1, l: ['FREN LAMBASI', 'STOP LAMPS'], items: [
     {t: 'fuse', l: ['STOP 15 A (sürekli)', 'STOP 15 A (always hot)'], w: ['GEN FL', 'GEN FL'], on: yes},
     {t: 'sw', l: ['Fren lambası müşiri\n(pedal, 84340)', 'Stop lamp switch\n(pedal, 84340)'], w: ['G-R', 'G-R'], on: (s) => s.lt.stop},
     {t: 'lamp', l: ['Arka stop ×2 (soket 4)', 'Rear stop ×2 (pin 4)'], w: ['G-W', 'G-W'], cls: 'red', on: (s) => s.lt.stop},
   ]},
+  {id: 'horn', src: 'B', span: 1, l: ['KORNA', 'HORN'], items: [
+    {t: 'fuse', l: ['HAZ-HORN 15 A\n(R/B No.2 5→6, sürekli)', 'HAZ-HORN 15 A\n(R/B No.2 5→6, always hot)'], w: ['MAIN FL · L-W → EB1-6', 'MAIN FL · L-W → EB1-6'], on: yes},
+    {t: 'relay', l: ['Korna rölesi H8 2→3\n(J/B No.1 C)\nbobin 1 ← C16-5 şalter ← ped', 'Horn relay H8 2→3\n(J/B No.1 C)\ncoil 1 ← C16-5 switch ← pad'], w: ['G-R bobin · O korna', 'G-R coil · O horn'], on: (s) => !!s.lt.horn},
+    {t: 'load', l: ['Korna H4 86520\n(tek; I19 → IB3-11)', 'Horn H4 86520\n(one; I19 → IB3-11)'], on: (s) => !!s.lt.horn},
+  ], gnd: 'EA'},
+  {id: 'dome', src: 'B', span: 1, l: ['TAVAN · İKAZ ZİLİ', 'DOME · BUZZER'], items: [
+    {t: 'fuse', l: ['DOME 15 A (sürekli)', 'DOME 15 A (always hot)'], w: ['R/B No.2 4 · MAIN FL', 'R/B No.2 4 · MAIN FL'], on: yes},
+    {par: [
+      [{t: 'sw', l: ['Tavan şalteri\nDOOR·ON·OFF', 'Dome switch\nDOOR·ON·OFF'], on: no}, {t: 'lamp', l: ['Tavan lambası', 'Dome lamp'], on: no}, {t: 'sw', l: ['Kapı müşirleri\n(toprak tarafı)', 'Door switches\n(ground side)'], on: no}],
+      [{t: 'load', l: ['İkaz zili ?\nsürücü kapısı\n+ anahtar', 'Key buzzer ?\ndriver door\n+ key switch'], on: no}],
+    ]},
+  ]},
+  {id: 'heater', src: 'B', span: 1, l: ['KALORİFER FANI', 'HEATER BLOWER'], items: [
+    {t: 'relay', l: ['Kalorifer rölesi\n(R/B No.3 A) bobin ← IG1', 'Heater relay\n(R/B No.3 A) coil ← IG1'], w: ['GEN FL', 'GEN FL'], on: live},
+    {t: 'fuse', l: ['HEATER 30 A', 'HEATER 30 A'], on: live},
+    {t: 'sw', l: ['Fan şalteri\nOFF · LO · M · HI', 'Blower switch\nOFF · LO · M · HI'], w: ['direnç (LO · M)', 'resistor (LO · M)'], on: no},
+    {t: 'load', l: ['Fan motoru', 'Blower motor'], on: no},
+  ], gnd: 'IF'},
+  {id: 'acc', src: 'ACC', span: 1, l: ['AKSESUAR', 'ACCESSORY'], items: [
+    {par: [
+      [{t: 'fuse', l: ['RADIO 7.5 A', 'RADIO 7.5 A'], on: acc}, {t: 'load', l: ['Radyo', 'Radio'], on: acc}],
+      [{t: 'fuse', l: ['CIG 15 A', 'CIG 15 A'], on: acc}, {t: 'load', l: ['Çakmak', 'Cig. lighter'], on: acc}],
+    ]},
+  ]},
 ];
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-/** build the diagram over `app`; returns {frame(on, s), rebuild(), setOnClose(fn), shown}. The drawing is a 2400×1350
+/** build the diagram over `app`; returns {frame(on, s), rebuild(), setOnClose(fn), shown}. The drawing is a 2400×1700
  * SVG fitted to the stage: the wheel zooms about the pointer (1–6×), a drag pans, two fingers pinch, a double click
  * resets, so a dense ladder reads up close; the inventory tables sit to the right of the circuits */
 export function createSchematic(app) {
   const W = 2400;
-  const H = 1350;
+  const H = 1700;
   const root = document.createElement('div');
   root.className = 'schem';
   app.appendChild(root);
@@ -194,32 +240,33 @@ export function createSchematic(app) {
     const out = [];
     const o = (x) => out.push(x);
     const dynEl = (on) => `data-d="${dyn.push({on}) - 1}"`;
-    const srcOn = (src) => (src === 'B' ? yes : src === 'IG1' ? live : cranking);
+    const srcOn = (src) => (src === 'B' ? yes : src === 'IG1' ? live : src === 'ACC' ? acc : cranking);
     const label = (x, y, txt, size, anchor = 'middle', cls = '') => {
       const lines = String(txt).split('\n');
       const y0 = y - ((lines.length - 1) * size * 1.15) / 2;
       return `<text class="${cls}" x="${x}" y="${y0}" text-anchor="${anchor}" font-size="${size}">${lines.map((ln, i) => `<tspan x="${x}" dy="${i ? size * 1.15 : 0}">${esc(ln)}</tspan>`).join('')}</text>`;
     };
-    // the power source, top left: battery → fusible links → B+ bus; AM1 → ignition switch → IG1 and ST buses
-    const BUS = {B: 222, IG1: 254, ST: 286};
+    // the power source, top left: battery → fusible links → B+ bus; AM1 → ignition switch → ACC, IG1 and ST buses
+    const BUS = {B: 214, ACC: 238, IG1: 262, ST: 286};
     o(`<text class="ttl" x="60" y="56">${esc(tx('ELEKTRİK ŞEMASI', 'ELECTRICAL DIAGRAM'))}</text>`);
     o(`<text class="sub" x="60" y="80">${esc(tx('HILUX LN106 · 12 V · EKSİ ŞASİ · SARI: O AN AKIM TAŞIYAN HAT · LAMBALAR TOPRAK TARAFINDAN ANAHTARLANIR', 'HILUX LN106 · 12 V · NEGATIVE GROUND · YELLOW: THE LINE CARRYING CURRENT NOW · LAMPS ARE SWITCHED ON THE GROUND SIDE'))}</text>`);
-    o(`<text class="sub" x="60" y="98">${esc(tx('KAYNAK: 1993 PICKUP FSM BE-6…23 · 1995 N130 EWD (RENKLER) · EPC LN10# · "?" LN106 İÇİN DOĞRULANMADI', 'SOURCE: 1993 PICKUP FSM BE-6…23 · 1995 N130 EWD (COLOURS) · EPC LN10# · "?" NOT CONFIRMED FOR THE LN106'))}</text>`);
+    o(`<text class="sub" x="60" y="98">${esc(tx('KAYNAK: 1993 PICKUP FSM BE-6…23 · 1995 N130 EWD (RENKLER) · 2L-T/3L EK KILAVUZU 01/1990 ST-8 · ST-9 · CH-2 · FU-2 · N80–N110 SİGORTA TABLOLARI · EPC LN10# · "?" LN106 İÇİN DOĞRULANMADI', 'SOURCE: 1993 PICKUP FSM BE-6…23 · 1995 N130 EWD (COLOURS) · 2L-T/3L SUPPLEMENT 01/1990 ST-8 · ST-9 · CH-2 · FU-2 · N80–N110 FUSE TABLES · EPC LN10# · "?" NOT CONFIRMED FOR THE LN106'))}</text>`);
     o(`<rect class="nd" ${dynEl(yes)} x="60" y="132" width="130" height="42" rx="3"/>${label(125, 158, tx('AKÜ 12 V', 'BATTERY 12 V'), 13)}`);
     o(`<rect class="nd" ${dynEl(yes)} x="210" y="132" width="180" height="42" rx="3"/>${label(300, 150, tx('ERİYEN BAĞLANTILAR', 'FUSIBLE LINKS'), 12.5)}${label(300, 167, 'MAIN · GEN 80 · AM1 40 · AM2 30', 9.5, 'middle', 'wc')}`);
     o(`<line class="w" ${dynEl(yes)} x1="190" y1="153" x2="210" y2="153"/>`);
     o(`<line class="w" ${dynEl(yes)} x1="390" y1="153" x2="420" y2="153"/><line class="w" ${dynEl(yes)} x1="420" y1="153" x2="420" y2="${BUS.B}"/>`);
     o(`<rect class="nd" ${dynEl(live)} x="470" y="132" width="230" height="42" rx="3"/>${label(585, 150, tx('KONTAK ŞALTERİ', 'IGNITION SWITCH'), 13)}${label(585, 167, 'AM1 (W-L) → ACC (L-R) · IG1 (B-Y) · ST', 9.5, 'middle', 'wc')}`);
     o(`<line class="w" ${dynEl(yes)} x1="420" y1="153" x2="470" y2="153"/>`);
+    o(`<line class="w" ${dynEl(acc)} x1="500" y1="174" x2="500" y2="${BUS.ACC}"/>`);
     o(`<line class="w" ${dynEl(live)} x1="560" y1="174" x2="560" y2="${BUS.IG1}"/>`);
     o(`<line class="w" ${dynEl(cranking)} x1="630" y1="174" x2="630" y2="${BUS.ST}"/>`);
     for (const [k, y] of Object.entries(BUS)) {
       o(`<line class="bus" ${dynEl(srcOn(k))} x1="420" y1="${y}" x2="1770" y2="${y}"/><text class="hd" x="1780" y="${y + 5}">${k === 'B' ? 'B+' : k}</text>`);
     }
-    // the circuits: six columns a row, a circuit may span two; each column has room for a two-line box at full size
+    // the circuits: six columns a row, three rows, a circuit may span more; each column has room for a two-line box
     const X0 = 430;
     const CW = 222;
-    const Y0 = [330, 790];
+    const Y0 = [330, 790, 1250];
     const draw = (items, x, y, w, depth, ground = true) => {
       // draws a chain from (x, y) downward; returns the y it ends at
       let cy = y;
@@ -295,16 +342,16 @@ export function createSchematic(app) {
     const TX = 1830;
     let ty = 132;
     o(`<g class="tbl">`);
-    o(`<text class="hd" x="${TX}" y="${ty}">${esc(tx('SİGORTALAR · J/B No.1 (SOL DİZ PANELİ)', 'FUSES · J/B No.1 (LEFT KICK PANEL)'))}</text>`);
+    o(`<text class="hd" x="${TX}" y="${ty}">${esc(tx(...BLOCK_TXT.JB))}</text>`);
     let block = 'JB';
     for (const [blk, n, a, src, feeds] of FUSE_TABLE) {
       if (blk !== block) {
         block = blk;
         ty += 28;
-        o(`<text class="hd" x="${TX}" y="${ty}">${esc(tx('R/B No.2 (MOTOR BÖLMESİ SAĞ ÖN)', 'R/B No.2 (ENGINE ROOM RIGHT FRONT)'))}</text>`);
+        o(`<text class="hd" x="${TX}" y="${ty}">${esc(tx(...BLOCK_TXT[blk]))}</text>`);
       }
       ty += 18;
-      const on = src === 'B+' || src === 'FL' ? yes : src === 'RÖLE' ? (n.startsWith('HEAD') ? (s) => s.lt.head !== 'OFF' : (s) => s.lt.tail) : src === 'ACC' ? (s) => live(s) && s.d.ign !== 'LOCK' : live;
+      const on = src === 'B+' || src === 'FL' ? yes : src === 'RÖLE' ? (n.startsWith('HEAD') ? (s) => s.lt.head !== 'OFF' : n === 'HEATER' ? live : (s) => s.lt.tail) : src === 'ACC' ? acc : live;
       o(`<text ${dynEl(on)} x="${TX}" y="${ty}" font-weight="700">${esc(n)}</text><text x="${TX + 128}" y="${ty}">${esc(a)}</text><text class="wc" x="${TX + 212}" y="${ty}">${esc(src === 'RÖLE' ? tx('röle', 'relay') : src)}</text><text class="wc" x="${TX + 256}" y="${ty}">${esc(tx(...feeds))}</text>`);
     }
     ty += 32;
@@ -327,7 +374,7 @@ export function createSchematic(app) {
       o(`<text class="wc" x="${TX}" y="${ty}">${esc(tx(...(BULB_TXT[k] || [k, k])))} · ${esc(val)}</text>`);
     }
     o(`</g>`);
-    o(`<text class="sub" x="60" y="1318">${esc(tx('TEKERLEK: YAKINLAŞ · SÜRÜKLE: KAYDIR · ÇİFT TIKLA: SIFIRLA · TUŞ / : ŞEMA · ESC: KAPAT · RENKLER 1995 EWD (LN106 FARKLI OLABİLİR) · B SİYAH · R KIRMIZI · G YEŞİL · L MAVİ · W BEYAZ · Y SARI · O TURUNCU · İKİNCİ HARF ŞERİT', 'WHEEL: ZOOM · DRAG: PAN · DOUBLE CLICK: RESET · KEY / : DIAGRAM · ESC: CLOSE · COLOURS 1995 EWD (THE LN106 MAY DIFFER) · B BLACK · R RED · G GREEN · L BLUE · W WHITE · Y YELLOW · O ORANGE · SECOND LETTER STRIPE'))}</text>`);
+    o(`<text class="sub" x="60" y="${H - 32}">${esc(tx('TEKERLEK: YAKINLAŞ · SÜRÜKLE: KAYDIR · ÇİFT TIKLA: SIFIRLA · TUŞ / : ŞEMA · ESC: KAPAT · RENKLER 1995 EWD (LN106 FARKLI OLABİLİR) · B SİYAH · R KIRMIZI · G YEŞİL · L MAVİ · W BEYAZ · Y SARI · O TURUNCU · İKİNCİ HARF ŞERİT', 'WHEEL: ZOOM · DRAG: PAN · DOUBLE CLICK: RESET · KEY / : DIAGRAM · ESC: CLOSE · COLOURS 1995 EWD (THE LN106 MAY DIFFER) · B BLACK · R RED · G GREEN · L BLUE · W WHITE · Y YELLOW · O ORANGE · SECOND LETTER STRIPE'))}</text>`);
     root.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><g class="vp">${out.join('')}</g></svg><div class="close">${esc(tx('KAPAT', 'CLOSE'))}</div><div class="zoom"></div>`;
     vp = root.querySelector('.vp');
     apply();
