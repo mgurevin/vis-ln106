@@ -15,6 +15,7 @@ import {EN_INFO} from './engine-info.js';
 import {DS_INFO} from './dash-info.js';
 import {WP_INFO} from './wiper-info.js';
 import {HV_INFO} from './heater-info.js';
+import {SU_INFO} from './suspension-info.js';
 import {LT_INFO} from './lights-info.js';
 import {FB_INFO} from './fusebox-info.js';
 
@@ -132,9 +133,15 @@ export const INFO = {
     en: 'The front differential uses the same 8-inch 41:9 carrier as the rear, turned round: the pinion enters from behind and the ring gear sits on the left. Offset to the right, so the left inner axle shaft is the long one. The FRONT AXLE view lists its 33 parts.',
     pn: v2('taşıyıcı komple 41110-35222 → 3D260 · kovan 43110-35050 (sağdan direksiyon)', 'carrier assy 41110-35222 → 3D260 · housing 43110-35050 (RHD)'),
   },
-  leaf: {
-    tr: 'Yaprak yaylar aksı şasiye bağlar ve yükü taşır. Aks ile şasi arasındaki mesafe değiştikçe kardan açıları ve kayar mafsal uzunluğu değişir.',
-    en: 'The leaf springs hang the axle from the frame and carry the load. As the axle-to-frame distance changes, so do the U-joint angles and the slip yoke\'s length.',
+  suspension: {
+    tr: 'Süspansiyon: önde ve arkada yaprak yaylı rijit akslar. Ön yay aksın üstünde (oturak borunun üstünde, U cıvata plakası paketin üstünde), arka yay aksın altında (oturak borunun altında, plaka en altta). Her yayın ön gözü sabit askıda, arka gözü küpede; amortisörler aksın arkasında şasi yanına, takozlar şasi altına; önde viraj demiri aksın önünde şasi altında, kolları yay plakalarına bağlı. Modelde yaylar sabittir: aks hareketi, yaylanma ve gövde yatışı canlandırılmaz. SÜSPANSİYON görünümü 27 parçayı listeler.',
+    en: 'Suspension: leaf-sprung live axles front and rear. The front spring sits over the axle (perch on the tube\'s top, U-bolt plate on top of the pack), the rear under it (seat under the tube, plate lowest). Each spring\'s front eye is in a fixed hanger, the rear on a shackle; the shocks lean behind the axles to the rails\' sides, the bump stops hang under the rails; the front stabilizer bar runs under the frame ahead of the axle with links to the spring plates. The springs are static in the model: no axle travel, bounce or body roll is animated. The SUSPENSION view lists its 27 parts.',
+    pn: v2('EPC satırları (48-xx) okunuyor: kartlarda "?"', 'EPC rows (48-xx) pending: "?" on the cards'),
+  },
+  brakes: {
+    tr: 'Fren sistemi bir bütün olarak: fren pedalı itme çubuğuyla 9 inç vakum takviyesini, takviye tandem ana silindiri iter; vakumu alternatörün arkasındaki vakum pompası çek valfli hortumdan çeker. Ön devre: borular sol şasi üzerinden 3 yollu bağlantıya, oradan iki esnek hortumla aks braketlerine ve kısa borularla sabit 4 pistonlu kaliperlere (Ø302 havalı disk). Arka devre: sol şasi boyunca yük algılayan oransal valfe (LSPV: aks yüküne göre arka basıncı kısar), esnek hortumla aksa, tee bağlantısından iki boruyla Ø295 kampanalardaki çift pistonlu tekerlek silindirlerine. FREN düğmesi (b) pedala basar; AKIŞ açıkken pembe noktalar hidroliği, mor noktalar takviyeden pompaya çekilen havayı gösterir. FRENLER görünümü parçaları pedaldan kampanaya sıralar; sağ teker uçları sol ile aynıdır.',
+    en: 'The brake system as a whole: the pedal pushes the 9-inch vacuum booster through its rod, the booster the tandem master cylinder; the vacuum pump behind the alternator draws the booster down through a hose with a check valve. Front circuit: tubes over the left rail to the 3-way, flexible hoses to the axle brackets and short tubes to the fixed four-piston calipers on Ø302 ventilated discs. Rear circuit: along the left rail to the load-sensing proportioning valve (LSPV: it limits rear pressure by axle load), a flexible hose to the axle, a tee and two tubes to the twin-piston wheel cylinders in the Ø295 drums. The BRAKE button (b) presses the pedal; with FLOW on, pink dots show the fluid and violet dots the air drawn from the booster to the pump. The BRAKES view lists the parts pedal to drums; the right wheel ends match the left.',
+    pn: v2('ana silindir, takviye, kaliper, kampana ve boru numaraları: EPC 47-xx satırları okunuyor', 'master, booster, caliper, drum and tube numbers: EPC 47-xx rows pending'),
   },
   frame: {
     tr: 'Merdiven şasi: iki boyuna kiriş ve traversler. Motor, şanzıman, askı yatağı ve yaylar buna bağlanır; kabin ve kasa üzerine oturur.',
@@ -435,4 +442,4 @@ export const INFO = {
 };
 INFO.fuses = INFO.fusebox; // the SİGORTA and BLOK views share the blocks' card
 INFO.junction = INFO.fusebox;
-Object.assign(INFO, EN_INFO, GB_INFO, TC_INFO, CL_INFO, PD_INFO, ST_INFO, HB_INFO, FL_INFO, EX_INFO, DS_INFO, WP_INFO, HV_INFO, LT_INFO, FB_INFO, PS_INFO, AX_INFO);
+Object.assign(INFO, EN_INFO, GB_INFO, TC_INFO, CL_INFO, PD_INFO, ST_INFO, HB_INFO, FL_INFO, EX_INFO, DS_INFO, WP_INFO, HV_INFO, SU_INFO, LT_INFO, FB_INFO, PS_INFO, AX_INFO);

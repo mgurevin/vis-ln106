@@ -393,6 +393,8 @@ export const PARTS = {
   hub: {tr: 'Kilitli poyra', en: 'Locking hub'},
   tyre: {tr: 'Lastik 205R16', en: 'Tyre 205R16'},
   leaf: {tr: 'Yaprak yay', en: 'Leaf spring'},
+  suspension: {tr: 'Süspansiyon: yaylar, amortisörler, viraj demiri', en: 'Suspension: springs, shocks, stabilizer'},
+  brakes: {tr: 'Fren sistemi', en: 'Brake system'},
   frame: {tr: 'Şasi', en: 'Ladder frame'},
   fluids: {tr: 'Yakıt ve soğutma', en: 'Fuel & cooling'},
   exhaust: {tr: 'Hava girişi ve egzoz', en: 'Air intake & exhaust'},

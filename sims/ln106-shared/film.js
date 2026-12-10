@@ -8,6 +8,8 @@ import {cascade, CYCLE_DUR, cycleAt, PARTS, phaseAt, PLAY, START, TICKS} from '.
 import {createTruckStage} from './stage.js';
 import {L} from './truck.js';
 import {WHEEL_PARTS} from './wheelend.js';
+import {SUSP_PARTS} from './suspension.js';
+import {BRAKE_PARTS, BRAKE_KEYS} from './brakes.js';
 import {GEARBOX_PARTS} from './gearbox.js';
 import {TRANSFER_PARTS} from './transfer.js';
 import {CLUTCH_PARTS} from './clutch.js';
@@ -43,6 +45,7 @@ export const MODS = {
   frontAxle: {pre: 'f:', list: AXLE_PARTS.front, ev: 'fexplode', pose: 'faExplode'},
   rearDiff: {pre: 'r:', list: CARRIER_PARTS, ev: 'rdexplode', pose: 'rdExplode', sub: 'rearAxle'},
   frontDiff: {pre: 'f:', list: CARRIER_PARTS, ev: 'fdexplode', pose: 'fdExplode', sub: 'frontAxle'},
+  suspension: {pre: 'u:', list: SUSP_PARTS, ev: 'uexplode', pose: 'suExplode'},
   steering: {pre: 's:', list: STEERING_PARTS, ev: 'sexplode', pose: 'stExplode'},
   handbrake: {pre: 'h:', list: HANDBRAKE_PARTS, ev: 'hexplode', pose: 'hbExplode'},
   fluids: {pre: 'y:', list: FLUID_PARTS, ev: 'yexplode', pose: 'flExplode'},
@@ -57,6 +60,8 @@ export const MODS = {
   // the battery-to-fuses chain across the modules, with the blocks opened: relay block No.2 (SİGORTA) and junction block No.1 (BLOK); both set the b: parts apart
   fuses: {pre: '', list: FUSE_PARTS, ev: 'bexplode', pose: 'fbExplode', keys: FUSE_PARTS.map(([k]) => k)},
   junction: {pre: '', list: FUSE_PARTS, ev: 'jexplode', pose: 'jbExplode', keys: FUSE_PARTS.map(([k]) => k)},
+  // the service brake across the modules (pedals.js, engine.js, the wheel ends, dash.js): the pedal box's hydraulics set apart with it
+  brakes: {pre: '', list: BRAKE_PARTS, ev: 'nexplode', pose: 'brExplode', keys: BRAKE_KEYS},
 };
 export const MOD_BY_PRE = Object.fromEntries(
   Object.entries(MODS)
@@ -175,7 +180,7 @@ const DRIVE_SCRIPT = [
 ];
 export const SCRIPT = [...START_SCRIPT, ...DRIVE_SCRIPT.map((e) => ({...e, t: Math.round((e.t + START.dur) * 100) / 100}))];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'wiring', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'brakes', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'wiring', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'suspension', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
@@ -256,18 +261,20 @@ export const VIEW_SOLO = {
   gearbox: ['gearbox'],
   transfer: ['transfer'],
   props: ['rearProp', 'frontProp'],
-  rearAxle: ['rearAxle', 'rearProp'],
-  frontAxle: ['frontAxle', 'frontProp', 'w:FL', 'w:FR'],
-  rearDiff: ['rearAxle', 'rearProp'],
-  frontDiff: ['frontAxle', 'frontProp', 'w:FL', 'w:FR'],
-  steering: ['steering', 'frontAxle', 'w:FL', 'w:FR'],
-  handbrake: ['handbrake', 'rearAxle', 'w:RL', 'w:RR'],
+  rearAxle: ['rearAxle', 'rearProp', 'suspension'],
+  frontAxle: ['frontAxle', 'frontProp', 'w:FL', 'w:FR', 'suspension'],
+  rearDiff: ['rearAxle', 'rearProp', 'suspension'],
+  frontDiff: ['frontAxle', 'frontProp', 'w:FL', 'w:FR', 'suspension'],
+  steering: ['steering', 'frontAxle', 'w:FL', 'w:FR', 'suspension'],
+  handbrake: ['handbrake', 'rearAxle', 'w:RL', 'w:RR', 'suspension'],
   fluids: ['fluids', 'engine'],
   exhaust: ['exhaust', 'engine'],
   dash: ['dash', 'steering', 'pedals', 'handbrake', 'engine'],
   wiper: ['wiper', 'dash', 'steering'],
   lights: ['lights', 'dash', 'steering', 'wiper'],
   heater: ['heater', 'dash', 'steering', 'pedals', 'wiper'],
+  suspension: ['suspension', 'frontAxle', 'rearAxle', 'frame'],
+  brakes: ['pedals', 'engine', 'frontAxle', 'rearAxle', 'suspension', 'w:FL', 'w:FR', 'w:RL', 'w:RR', 'frame'],
   fuses: ['fusebox', 'engine', 'dash', 'lights', 'wiper', 'steering'],
   junction: ['fusebox', 'dash', 'lights', 'wiper', 'steering', 'pedals'],
 };
@@ -326,6 +333,8 @@ const VIEW_FN_MODEL = {
   wiper: (u) => ({tx: -0.05, ty: 1.3, tz: 0.75, az: 24 - 2 * u, el: 26, d: 3.0, sx: 0, sy: 2}), // from ahead and above, a little to the left: the arms on the glass, the motor and rods under the cowl, the stalk on the column behind
   dash: (u) => ({tx: -0.45, ty: 1.12, tz: 0.62, az: -165 + 1.5 * u, el: 13, d: 1.2, sx: 0, sy: 0}),
   heater: (u) => ({tx: 0.32, ty: 1.0, tz: 0.72, az: 198 + 2 * u, el: 12, d: 1.65, sx: 0, sy: 0}), // from the passenger seat: the control panel face on, the blower nearest, the heater unit behind the centre stack
+  suspension: (u) => ({tx: 0, ty: 0.42, tz: 0.05, az: 62 - 2 * u, el: 7, d: 5.4, sx: 0, sy: 8}), // low from the left front: both leaf packs, the shocks and the bar under the frame
+  brakes: (u) => ({tx: -0.05, ty: 0.5, tz: 0.3, az: 80 - 2 * u, el: 5, d: 5.8, sx: 0, sy: 8}), // from the left: the pedal box through the wall, the tubes along the left rail to both axles
   lights: (u) => ({tx: 0, ty: 0.85, tz: 0.5, az: 34 + 2 * u, el: 13, d: 7.0, sx: 0, sy: 10}), // the whole truck from the left front, low: the headlamps and turn lamps lit, the rear lamps behind, the ghost body round them
   wiring: (u) => ({tx: 0, ty: 0.8, tz: 0.3, az: 42 + 1.5 * u, el: 26, d: 7.2, sx: 0, sy: 10}), // from higher: every harness, fuse box, relay and lamp with the rest of the truck faded // from the driver's seat: the meter through the wheel, the key on the column's right, the handle at the dash edge
   fuses: (u) => ({tx: 0.6, ty: 1.0, tz: 1.46, az: -40 + 2 * u, el: 48, d: 0.8, sx: 0, sy: 0}), // relay block No.2 from the right front, above: the lid lifted, the links and fuses in their rows, the relays beside them, the battery ahead
@@ -417,8 +426,8 @@ export const poseAt = (t) => {
 
 // ------------------------------------------------------------ labels: which parts each view names
 export const LABELS = {
-  hero: ['engine', 'gearbox', 'transfer', 'rearProp', 'rearDiff', 'frontProp', 'frontDiff', 'tyre', 'leaf', 'frame'],
-  side: ['engine', 'clutch', 'gearbox', 'transfer', 'rearProp', 'p:cbBearing', 'rearDiff', 'frontProp', 'frontDiff', 'leaf'],
+  hero: ['engine', 'gearbox', 'transfer', 'rearProp', 'rearDiff', 'frontProp', 'frontDiff', 'tyre', 'u:rMainLeaf', 'frame'],
+  side: ['engine', 'clutch', 'gearbox', 'transfer', 'rearProp', 'p:cbBearing', 'rearDiff', 'frontProp', 'frontDiff', 'u:rMainLeaf'],
   under: ['rearProp', 'p:cbBearing', 'frontProp', 'rearDiff', 'frontDiff', 'transfer', 'r:housing', 'f:housing', 'p:sleeveYoke', 'p:uj3'],
   engine: ['e:block', 'e:crankshaft', 'e:pistons', 'e:camshaft', 'e:injPump', 'e:nozzles', 'e:intakeManifold', 'e:timingCover1', 'e:fan', 'e:oilPan', 'e:dipstick', 'c:flywheel'],
   alternator: ['e:altPulley', 'e:altFan', 'e:altFrontFrame', 'e:altRotor', 'e:altStator', 'e:altRearFrame', 'e:altRectifier', 'e:altBrushes', 'e:altBrushCover', 'e:vacuumPump', 'e:altBracket', 'e:vBelt', 'e:altWire'],
@@ -428,7 +437,7 @@ export const LABELS = {
   gearbox: ['g:input', 'g:counter', 'g:main', 'g:sleeve34', 'g:fork34', 'g:lever', 'g:knob', 'g:case', 'g:fillPlug', 'g:drainPlug', 'g:breather', 'g:oil', 'g:adapter', 'transfer'],
   transfer: ['t:inputGear', 't:counterGear', 't:lowGear', 't:hlSleeve', 't:fwSleeve', 't:idlerGear', 't:frontFlange', 't:rearFlange', 't:lever', 't:knob', 't:fillPlug', 't:drainPlug', 't:breather', 'frontProp', 'rearProp'],
   props: ['p:rFlangeYoke1', 'p:uj1', 'p:iShaft', 'p:cbBearing', 'p:cbFlange', 'p:sleeveYoke', 'p:rShaft', 'p:uj3', 'p:fSleeveYoke', 'p:fShaft', 'p:fGuard', 'transfer'],
-  rearAxle: ['rearDiff', 'r:ring', 'r:pinion', 'r:spiderGears', 'r:sideGears', 'r:carrier', 'r:housing', 'r:fillPlug', 'r:drainPlug', 'r:breather', 'r:oil', 'leaf', 'p:uj3', 'p:sleeveYoke', 'p:cbBearing'],
+  rearAxle: ['rearDiff', 'r:ring', 'r:pinion', 'r:spiderGears', 'r:sideGears', 'r:carrier', 'r:housing', 'r:fillPlug', 'r:drainPlug', 'r:breather', 'r:oil', 'u:rMainLeaf', 'p:uj3', 'p:sleeveYoke', 'p:cbBearing'],
   frontAxle: ['frontDiff', 'f:ring', 'f:pinion', 'f:shaftL', 'cv', 'knuckle', 'hub', 'f:housing', 'f:fillPlug', 'f:breather', 'w:FL:knucklePlug', 'frontProp', 'tyre'],
   rearDiff: ['r:pinFlange', 'r:pinion', 'r:pinBearingF', 'r:spacer', 'r:ring', 'r:ringBolts', 'r:diffCase', 'r:sideGears', 'r:spiderGears', 'r:crossPin', 'r:sideBearings', 'r:adjNuts', 'r:bearingCaps', 'r:carrier'],
   frontDiff: ['f:pinFlange', 'f:pinion', 'f:pinBearingF', 'f:spacer', 'f:ring', 'f:ringBolts', 'f:diffCase', 'f:sideGears', 'f:spiderGears', 'f:crossPin', 'f:sideBearings', 'f:adjNuts', 'f:bearingCaps', 'f:carrier', 'f:shaftL', 'f:shaftR'],
@@ -439,6 +448,8 @@ export const LABELS = {
   dash: ['d:key', 'd:ignSwitch', 'd:speedo', 'd:tacho', 'd:fuelGauge', 'd:tempGauge', 'd:warnLamps', 'd:glowTimer', 'd:ipHarness', 'd:parkSwitch', 's:wheel', 'h:lever'],
   wiper: ['v:stalk', 'v:combSwitch', 'b:fuseWiper', 'v:motorWire', 'v:motor', 'v:crank', 'v:linkRod1', 'v:pivotL', 'v:armL', 'v:bladeL', 'v:washerTank', 'v:nozzles'],
   heater: ['i:ctrlPanel', 'i:fanSwitch', 'i:tempCable', 'i:inletBox', 'i:blowerMotor', 'i:resistor', 'i:heaterCore', 'i:mixDoor', 'i:modeDoors', 'i:defDuct', 'i:centerRegisters', 'i:footDucts'],
+  suspension: ['u:fMainLeaf', 'u:fLeaves', 'u:fHanger', 'u:fShackle', 'u:fUBolts', 'u:fShocks', 'u:fBumpStops', 'u:stabBar', 'u:stabLinks', 'u:rMainLeaf', 'u:rShackle', 'u:rShocks', 'u:rUBolts'],
+  brakes: ['k:brakePedal', 'k:booster', 'k:vacuumHose', 'e:vacuumPump', 'k:brakeMaster', 'k:brakeReservoir', 'k:frontTubes', 'k:frontHoses', 'w:FL:caliper', 'w:FL:disc', 'k:lspv', 'k:rearHose', 'k:axleTubes', 'w:RL:drum', 'w:RL:cylinder'],
   lights: ['a:lightStalk', 'b:fuseTail', 'a:flasher', 'a:hazardSwitch', 'b:headRelay', 'a:frontHarness', 'a:headlampL', 'a:frontTurnL', 'a:sideTurnL', 'a:rearHarness', 'a:rearLampL', 'a:licenceLamp'],
   wiring: ['e:battery', 'd:fusibleLink', 'e:fuseBox', 'b:headRelay', 'd:ipHarness', 'd:ignSwitch', 'e:altWire', 'e:stMagnetSwitch', 'e:glowPlugs', 'b:fuseTail', 'a:headlampL', 'a:rearLampL'],
   fuses: ['e:battery', 'd:fusibleLink', 'e:fuseBox', 'b:rbLid', 'b:rbLinkGen', 'b:rbLinkAm1', 'b:fuseHazHorn', 'b:fuseHeadL', 'b:headRelay', 'b:rbRelayC', 'e:glowRelay', 'd:starterRelay'],
@@ -637,6 +648,8 @@ export function makeConsoleFrame(ui, st) {
       hmode: d.hmode ?? 'FOOTDEF',
       inlet: d.inlet ?? 'FRESH',
       hv: st.truck.heaterState ? st.truck.heaterState() : null, // the heater's state (heater.js): the fan's step and speed, the levers, whether the motor runs
+      brakeOn: live ? !!live.overlays.brake : (pose.brake ?? 0) > 0.5, // the pedal: the FREN toggle on the page, the cycle's braking in the film
+      parkOn: live ? !!live.overlays.park : (pose.park ?? 0) > 0.5,
       light: d.light ?? 'OFF',
       beam: d.beam ?? 'LO',
       turn: d.turn ?? 'OFF',

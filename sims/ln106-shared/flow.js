@@ -8,7 +8,7 @@ import * as THREE from 'three';
 
 const V3 = THREE.Vector3;
 
-export const FLOW_COLORS = {fuel: '#f0b429', ret: '#c98a1c', coolant: '#1fbf7a', hot: '#ff7a3d', air: '#7cc4ff', gas: '#8d939b', oil: '#c9942b', elec: '#ffd23f'};
+export const FLOW_COLORS = {fuel: '#f0b429', ret: '#c98a1c', coolant: '#1fbf7a', hot: '#ff7a3d', air: '#7cc4ff', gas: '#8d939b', oil: '#c9942b', elec: '#ffd23f', brake: '#ff5c8a', vac: '#b7a6ff'};
 /** one shared material per fluid kind (M.flow<Kind>), bright, unlit, drawn over everything */
 export const flowMat = (M, kind) => {
   const key = `flow_${kind}`;
