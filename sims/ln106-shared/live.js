@@ -11,7 +11,7 @@ import {warmComposer} from 'teardown-kit/warm.js';
 import {CAMS, createConsole, CUTS, OVERLAYS, WHEELS} from './console.js';
 import {createDetail, DETAIL_CSS} from './detail.js';
 import {createMobile, MOBILE_CSS} from './mobile.js';
-import {anglesAt, camAt, CLOSE, D2R, describe, DURATION, isExploded, makeConsoleFrame, makeCursor, modPartAt, MODS, newAngles, partAt, poseAt, soloFor, ss, stepAngles, VIEW_FN, viewAt, wheelAt, withFree} from './film.js';
+import {anglesAt, camAt, CLOSE, D2R, describe, DURATION, isExploded, makeConsoleFrame, makeCursor, modPartAt, MODS, newAngles, partAt, poseAt, soloFor, ss, stepAngles, VIEW_FN, camTargetAt, viewAt, wheelAt, withFree} from './film.js';
 import {I18N, langFromBrowser, rememberLang, setLang, tx} from './i18n.js';
 import {cascade, cycleAt, GEARS, PLAY, RANGES, rpmOf, RPM_MAX, SHIFT, SPEC, speedOf, START} from './kin.js';
 import {createTruckStage} from './stage.js';
@@ -1234,7 +1234,7 @@ export function runLive() {
     } else {
       if (T - lastInput > IDLE && !detail.open) startTour();
       since = T - viewAt0;
-      tgt = VIEW_FN[view](since, wheel);
+      tgt = camTargetAt(view, since, wheel);
       tgt.az += off.az;
       tgt.el = clamp(tgt.el + off.el, -30, 80);
       tgt.d *= off.k;

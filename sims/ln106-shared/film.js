@@ -8,7 +8,7 @@ import {cascade, CYCLE_DUR, cycleAt, PARTS, phaseAt, PLAY, START, TICKS} from '.
 import {createTruckStage} from './stage.js';
 import {L} from './truck.js';
 import {WHEEL_PARTS} from './wheelend.js';
-import {SUSP_PARTS} from './suspension.js';
+import {REST_RISE, SUSP_PARTS} from './suspension.js';
 import {BRAKE_PARTS, BRAKE_KEYS} from './brakes.js';
 import {MAINT, MAINT_PARTS, MAINT_KEYS} from './maintenance.js';
 import {GEARBOX_PARTS} from './gearbox.js';
@@ -20,7 +20,7 @@ import {PEDAL_PARTS} from './pedals.js';
 import {STEERING_PARTS} from './steering.js';
 import {HANDBRAKE_PARTS} from './handbrake.js';
 import {FLUID_PARTS} from './fluids.js';
-import {ALT_PARTS, ENGINE_PARTS, STARTER_PARTS} from './engine.js';
+import {ALT_PARTS, ENGINE_PARTS, INJPUMP_PARTS, STARTER_PARTS} from './engine.js';
 import {EXHAUST_PARTS} from './exhaust.js';
 import {DASH_PARTS} from './dash.js';
 import {WIPER_PARTS} from './wiper.js';
@@ -37,6 +37,7 @@ export const MODS = {
   engine: {pre: 'e:', list: ENGINE_PARTS, ev: 'eexplode', pose: 'enExplode'},
   alternator: {pre: 'e:', list: ALT_PARTS, ev: 'aexplode', pose: 'alExplode', sub: 'engine'},
   starter: {pre: 'e:', list: STARTER_PARTS, ev: 'mexplode', pose: 'srExplode', sub: 'engine'},
+  injpump: {pre: 'e:', list: INJPUMP_PARTS, ev: 'ipexplode', pose: 'ipExplode', sub: 'engine'},
   clutch: {pre: 'c:', list: CLUTCH_PARTS, ev: 'cexplode', pose: 'clExplode'},
   pedals: {pre: 'k:', list: PEDAL_PARTS, ev: 'kexplode', pose: 'pdExplode'},
   gearbox: {pre: 'g:', list: GEARBOX_PARTS, ev: 'gexplode', pose: 'gbExplode'},
@@ -183,7 +184,7 @@ const DRIVE_SCRIPT = [
 ];
 export const SCRIPT = [...START_SCRIPT, ...DRIVE_SCRIPT.map((e) => ({...e, t: Math.round((e.t + START.dur) * 100) / 100}))];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'brakes', 'maintenance', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'wiring', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'suspension', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'injpump', 'clutch', 'pedals', 'steering', 'handbrake', 'brakes', 'maintenance', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'wiring', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'suspension', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
@@ -259,6 +260,7 @@ export const VIEW_SOLO = {
   engine: ['engine', 'clutch'],
   alternator: ['engine', 'clutch'],
   starter: ['engine', 'clutch'],
+  injpump: ['engine', 'fluids'],
   clutch: ['engine', 'clutch', 'pedals'],
   pedals: ['pedals', 'clutch', 'engine'],
   gearbox: ['gearbox'],
@@ -320,6 +322,7 @@ const VIEW_FN_MODEL = {
   under: (u) => ({tx: 0, ty: 0.45, tz: -0.1, az: 60 - 3 * u, el: -21, d: 6.2, sx: 0, sy: 0}),
   engine: (u) => ({tx: 0.0, ty: 0.78, tz: 1.3, az: 62 + 2.5 * u, el: 18, d: 2.7, sx: 0, sy: 10}), // from the left front: the intake side with the injection pump, pipes and nozzles, the timing covers and fan
   alternator: (u) => ({tx: 0.27, ty: 0.53, tz: 1.68, az: 24 + 10 * Math.sin(u / 5), el: -6, d: 0.7, sx: 0, sy: 0}), // from the right front, below the fan: the pulley, the frames and the vacuum pump behind
+  injpump: (u) => ({tx: -0.3, ty: 0.84, tz: 1.42, az: -45 + 8 * Math.sin(u / 5), el: 25, d: 0.6, sx: 0, sy: 0}), // from the left front, above the inner fender's air cleaner: the pump's body with its head and governor housing; in the x-ray the body is glass and the inside shows, set apart the body lifts and the inside fans out along the axis
   starter: (u) => ({tx: -0.18, ty: 0.49, tz: 0.92, az: -112 + 8 * Math.sin(u / 5), el: -10, d: 0.85, sx: 0, sy: 0}), // from the left, a little behind and below: the yoke and the magnet switch side by side, the pinion at the housing's boss
   clutch: (u) => ({tx: -0.16, ty: 0.68, tz: 0.88, az: -112 + 2.5 * u, el: 14, d: 2.4, sx: 0, sy: 10}), // from the left and behind: the housing flank, release cylinder, line and pedal
   pedals: (u) => ({tx: -0.38, ty: 0.88, tz: 0.92, az: -138 + 2 * u, el: 14, d: 1.7, sx: 0, sy: 10}), // from the driver's door: the pedals on their bracket, the booster and masters through the wall
@@ -365,7 +368,16 @@ export const VIEW_FN = Object.fromEntries(
 );
 export const soloFor = (view, sel = 'FL') => (view === 'wheel' ? [`w:${sel}`] : VIEW_SOLO[view] ?? null);
 /** close views look inside: the ghost body and the frame step back so the rails do not cross the mechanism */
-export const CLOSE = new Set(['engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'dash', 'heater', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'rearDiff', 'frontDiff', 'wheel']); // the wiper view stays wide: the ghost glass must show under the blades
+// the sprung mass rests REST_RISE above the drawn pose (suspension.js): a view aimed at something on the frame looks that
+// much higher; the whole-truck, axle, wheel and suspension views aim where they always did
+const UNSPRUNG_VIEWS = new Set(['hero', 'side', 'under', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'suspension', 'brakes', 'wheel', 'props']);
+export const camTargetAt = (v, u, wheel) => {
+  const t = VIEW_FN[v](u, wheel);
+  if (!UNSPRUNG_VIEWS.has(v)) t.ty += REST_RISE;
+  return t;
+};
+
+export const CLOSE = new Set(['engine', 'alternator', 'starter', 'injpump', 'clutch', 'pedals', 'steering', 'handbrake', 'dash', 'heater', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'frontAxle', 'rearDiff', 'frontDiff', 'wheel']); // the wiper view stays wide: the ghost glass must show under the blades
 const VIEWS = SCRIPT.filter((e) => e.view).map((e) => [e.t, e.view]);
 export const blend = (a, b, k, backOff = true) => {
   const o = {};
@@ -377,7 +389,7 @@ export const blend = (a, b, k, backOff = true) => {
 export const camAt = (t) => {
   let i = 0;
   while (i < VIEWS.length - 1 && VIEWS[i + 1][0] <= t) i++;
-  const view = (j, tt) => VIEW_FN[VIEWS[j][1]](tt - VIEWS[j][0], wheelAt(VIEWS[j][0] + 0.001));
+  const view = (j, tt) => camTargetAt(VIEWS[j][1], tt - VIEWS[j][0], wheelAt(VIEWS[j][0] + 0.001));
   const cur = view(i, t);
   if (i === 0) return cur;
   const k = ss(VIEWS[i][0], VIEWS[i][0] + 1.7, t);
@@ -437,6 +449,7 @@ export const LABELS = {
   engine: ['e:block', 'e:crankshaft', 'e:pistons', 'e:camshaft', 'e:injPump', 'e:nozzles', 'e:intakeManifold', 'e:timingCover1', 'e:fan', 'e:oilPan', 'e:dipstick', 'c:flywheel'],
   alternator: ['e:altPulley', 'e:altFan', 'e:altFrontFrame', 'e:altRotor', 'e:altStator', 'e:altRearFrame', 'e:altRectifier', 'e:altBrushes', 'e:altBrushCover', 'e:vacuumPump', 'e:altBracket', 'e:vBelt', 'e:altWire'],
   starter: ['e:stPinion', 'e:stClutch', 'e:stIdleGear', 'e:stDriveHousing', 'e:stArmature', 'e:stYoke', 'e:stBrushes', 'e:stEndCover', 'e:stMagnetSwitch', 'c:ringGear', 'e:battCables', 'd:stWire'],
+  injpump: ['e:injPumpPulley', 'e:ipShaft', 'e:ipVanePump', 'e:ipGovGears', 'e:ipFlyweights', 'e:ipLevers', 'e:ipGovCover', 'e:ipCamPlate', 'e:ipRollerRing', 'e:ipPlunger', 'e:ipControlCollar', 'e:ipDeliveryValves', 'e:ipTimer', 'e:ipACSD', 'e:fuelCutSolenoid'],
   clutch: ['c:flywheel', 'c:facings', 'c:pressurePlate', 'c:releaseBearing', 'c:fork', 'g:input', 'c:releaseCylinder', 'c:hose', 'c:masterCylinder', 'c:pedal'],
   pedals: ['c:pedal', 'k:brakePedal', 'k:accelPedal', 'k:pedalBracket', 'k:booster', 'k:brakeMaster', 'c:masterCylinder', 'k:accelLink', 'k:accelCable', 'k:vacuumHose', 'k:frontTubes', 'k:rearTube'],
   gearbox: ['g:input', 'g:counter', 'g:main', 'g:sleeve34', 'g:fork34', 'g:lever', 'g:knob', 'g:case', 'g:fillPlug', 'g:drainPlug', 'g:breather', 'g:oil', 'g:adapter', 'transfer'],

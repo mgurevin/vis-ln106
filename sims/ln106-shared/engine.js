@@ -147,8 +147,26 @@ export const ENGINE_PARTS = [
   ['sensorWires', 'Motor tesisatı: torpido duvarının üst kenarı boyunca sigorta kutusuna; müşir kablolarını toplar', "Engine harness along the firewall's top edge to the fuse box; gathers the sender wires"],
   ['fuseBox', 'Röle bloğu No.2 gövdesi ve çamurluk braketi (sağ çamurluk, akünün arkasında); sigortaları, eriyen bağlantıları ve röleleri SİGORTA listesinde', 'Relay block No.2 body & apron bracket (right apron, behind the battery); its fuses, links and relays in the FUSES list'],
   ['glowRelay', 'Kızdırma rölesi (sağ çamurluk, röle bloğunun iç yanında; 28610-54370 → -64110 → -67010 ya da 28610-54280 / -54300 ?) ve braketi', 'Glow relay (right apron inboard of the relay block; 28610-54370 → -64110 → -67010 or 28610-54280 / -54300 ?) & bracket'],
+  // the injection pump's inside (POMPA view): the Bosch VE / Denso 096000-352 layout after the Bosch VE technical instruction (1999) and the 2L/3L/5L repair manual
+  ['ipShaft', 'Pompa tahrik mili: kasnağa kamayla bağlı, besleme pompasını ve regülatör dişlisini döndürür, tırnaklarıyla kam plakasını sürer', 'Pump drive shaft: keyed to the pulley, turns the supply pump and the governor gear, drives the cam plate by its dogs'],
+  ['ipVanePump', 'Kanatlı besleme pompası: eksantrik halka içinde 4 kanatlı rotor, pompanın içini devirle artan basınçla doldurur', 'Vane supply pump: a 4-vane rotor in an eccentric ring, fills the pump at a pressure that rises with speed'],
+  ['ipPressureValve', 'Basınç kontrol valfi: besleme basıncını devire bağlı tutar, fazlasını emişe döker', 'Pressure control valve: holds the supply pressure to the speed, spills the surplus to the inlet'],
+  ['ipGovGears', 'Regülatör tahrik dişlileri: milden üstteki regülatör miline', 'Governor drive gear pair: from the shaft to the governor shaft above'],
+  ['ipFlyweights', 'Regülatör ağırlıkları (4) ve kayar kovan: devirle açılır, kovanı kollara iter', 'Governor flyweights (4) & sliding sleeve: spread with speed, push the sleeve against the levers'],
+  ['ipLevers', 'Regülatör kolları (marş, germe, ayar kolu; M2 pimi) ve yayları: gaz kolunun isteğini kontrol bileziğinin yerine çevirir', 'Governor levers (starting, tensioning, adjusting; pivot M2) & springs: turn the throttle lever\'s demand into the control collar\'s position'],
+  ['ipCamPlate', 'Kam plakası: 4 lobu makara halkasında yuvarlanır, her turda pistonu 4 kez iter; mille döner', 'Cam plate: its 4 lobes roll on the roller ring, stroke the plunger 4 times a turn; turns with the shaft'],
+  ['ipRollerRing', 'Makara halkası: 4 makarası dönmez, avans tertibatı halkayı çevirerek zamanı öne alır', 'Roller ring: 4 rollers, not turning; the timing device turns the ring to advance the timing'],
+  ['ipPlungerSprings', 'Piston geri getirme yayları (2): kam plakasını makaralara bastırır', 'Plunger return springs (2): hold the cam plate on the rollers'],
+  ['ipPlunger', 'Dağıtıcı piston: hem döner hem gidip gelir; emiş yarığı, dağıtıcı yarığı ve kesme deliği', 'Distributor plunger: turns and reciprocates; metering slot, distributor slot and cut-off bore'],
+  ['ipHeadBushing', 'Dağıtıcı baş burcu: pistonla alıştırılmış çift, dört çıkış kanalı', 'Distributor head bushing: lapped with the plunger, four outlet ports'],
+  ['ipControlCollar', 'Kontrol bileziği (boşaltma halkası): piston üstünde kayar, kesme deliğini açtığı an basma biter — yakıt miktarı', 'Control collar (spill ring): slides on the plunger; delivery ends the moment it uncovers the cut-off bore — the fuel quantity'],
+  ['ipDeliveryValves', 'Basma valfleri (4): çıkışları kapatır, geri çekme pistonuyla boru basıncını düşürür', 'Delivery valves (4): seal the outlets, their retraction piston drops the line pressure'],
+  ['ipTimer', 'Avans tertibatı: pompanın altında enine piston ve yayı; besleme basıncı devirle artınca kayar blok makara halkasını çevirir', 'Timing device: a transverse piston and spring under the pump; as the supply pressure rises with speed its sliding block turns the roller ring'],
+  ['ipGovCover', 'Regülatör kapağı ve taşma kısıcısı: fazla yakıt depoya döner', 'Governor cover & overflow restriction: the surplus fuel returns to the tank'],
+  ['ipACSD', 'Soğuk marş tertibatı (ACSD): soğutma suyuyla ısınan balmumu, kolu ve bilyeli pimi makara halkasını soğukta avansa çevirir; rölanti yükseltme kolu', 'Cold start device (ACSD): coolant-warmed wax, its lever and ball pin turn the roller ring toward advance when cold; the idle-up lever'],
 ];
 const rows = (keys) => keys.map((k) => ENGINE_PARTS.find((r) => r[0] === k));
+export const INJPUMP_PARTS = rows(['injPumpPulley', 'injPump', 'ipShaft', 'ipVanePump', 'ipPressureValve', 'ipGovGears', 'ipFlyweights', 'ipLevers', 'ipGovCover', 'ipCamPlate', 'ipRollerRing', 'ipPlungerSprings', 'ipPlunger', 'ipHeadBushing', 'ipControlCollar', 'ipDeliveryValves', 'ipTimer', 'ipACSD', 'fuelCutSolenoid']);
 /** the ALTERNATÖR view's list: the alternator pulley to brushes, the vacuum pump on its back, its bracket, belt and lead */
 export const ALT_PARTS = rows(['altPulley', 'altFan', 'altFrontFrame', 'altRotor', 'altStator', 'altRearFrame', 'altRectifier', 'altBrushes', 'altBrushCover', 'vacuumPump', 'altBracket', 'vBelt', 'altWire']);
 /** the MARŞ view's list: the starter pinion to end cover, its magnet switch and the battery cable that feeds it */
@@ -230,6 +248,7 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
   const trace = (pts, opts, on, sub) => live.push({f: eflows.add('elec', pts, opts), on, sub});
   let stAnim = null; // the starter's moving groups and its pinion's state, set where it is built
   let lastT = null;
+  const IP = {rot: [], rot2: [], stroke: [], weights: [], sleeve: null, sleeveZ: 0, ring: null, collar: null, collarZ: 0}; // the injection pump's moving inside
   /** a group at (x, y, z) that update() turns about z at `rate` times the crank */
   const spins = [];
   const spin = (parent, x, y, z, rate) => {
@@ -279,7 +298,7 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
   const ZV = 1.76; // the V-belt's plane (fan and alternator)
   const WP = {x: 0, y: 0.78}; // the water pump's axis: the fan turns on it
   const ALT = {x: 0.24, y: 0.72}; // the alternator's axis, right of the block's front corner and above the crank line (EPC belt diagram MAB777C: AL between the crank and the water pump on the right; the 3L front photographs: the belt climbs from the crank pulley to it)
-  const INJ = {x: -0.2, y: 0.8}; // the injection pump's axis, left
+  const INJ = {x: -0.215, y: 0.8}; // the injection pump's axis, left; the body (r 50) 6 mm off the block's left face (-0.159)
   const FAN_Z = 1.9;
   const valveZ = (i, k) => CZ[i] + (k ? -0.026 : 0.026); // k 0 intake (front), 1 exhaust (rear)
   const yRail = CY - 0.0585; // the block's pan rail (the gasket face)
@@ -688,14 +707,14 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     for (const [x, y] of [[-0.19, 0.915], [0.125, 0.915], [-0.05, 1.115], [0.09, 1.115]]) place(hexZ(c2, 0.0045, 0.006), x, y, ZC + 0.009);
     // the injection pump: body behind the timing case on the left, driven through the case by its pulley; stay to the block
     const ip = part('injPump', root, [-0.45, -0.05, 0], [INJ.x - 0.05, INJ.y, 1.42]);
-    place(add(ip, cylZ(0.05, 0.17, 0.05, 32), M.alu), INJ.x, INJ.y, 1.435); // the pump body, z 1.35..1.52
-    box(ip, 0.085, 0.085, 0.07, M.aluDark, INJ.x, INJ.y, 1.315); // the square distributor head at the rear (Denso VE 22100-54860 photos)
+    place(add(ip, cylZ(0.05, 0.17, 0.05, 32), HOUSE.box), INJ.x, INJ.y, 1.435); // the pump body, z 1.35..1.52 (a housing: glass in the x-ray, the inside shows)
+    box(ip, 0.085, 0.085, 0.07, HOUSE.box, INJ.x, INJ.y, 1.315); // the square distributor head at the rear (Denso VE 22100-54860 photos)
     CZ.forEach((zc, i) => {
       const a = ((i - 1.5) / 4) * Math.PI * 0.6;
       place(hexZ(ip, 0.0085, 0.016), INJ.x + 0.036 * Math.sin(a), INJ.y + 0.036 * Math.cos(a), 1.277); // the four delivery valve holders out of the head's rear face
     });
-    box(ip, 0.004, 0.05, 0.012, M.steelDark, INJ.x - 0.052, INJ.y + 0.09, 1.43); // the throttle lever on the governor housing's left face
-    box(ip, 0.1, 0.06, 0.08, M.alu, INJ.x, INJ.y + 0.07, 1.43); // the governor housing on top
+    box(ip, 0.004, 0.04, 0.012, M.steelDark, INJ.x - 0.047, INJ.y + 0.055, 1.43); // the throttle lever on the governor housing's left face
+    box(ip, 0.09, 0.06, 0.08, HOUSE.box, INJ.x, INJ.y + 0.055, 1.43); // the governor housing on top, under the manifold's log (y 0.9) and clear of the head's left face (-0.1565)
     place(add(ip, cylZ(0.03, 0.1, 0.03, 24), M.aluDark), INJ.x, INJ.y, ZF - 0.05); // the drive hub through to the case
     place(add(ip, cylZ(0.056, 0.012, 0.056, 32), M.aluDark), INJ.x, INJ.y, 1.526); // the mounting flange on the case
     for (const dx of [-0.046, 0.046]) {
@@ -705,7 +724,120 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     box(ip, 0.012, 0.13, 0.04, M.iron, -0.155, INJ.y - 0.095, 1.47); // the stay to the block's left face, ahead of the filter bracket
     bar(ip, [-0.16, INJ.y - 0.03, 1.47], [INJ.x - 0.03, INJ.y - 0.045, 1.47], 0.006, M.steelDark, 8);
     for (const [k, z] of [[0, 1.3], [1, 1.33]]) place(add(ip, cylX(0.009, 0.02, 12), M.brass), INJ.x - 0.056, INJ.y + 0.03 + 0.02 * k, z); // the inlet and overflow unions on the left face
-    box(ip, 0.03, 0.05, 0.004, M.steelDark, INJ.x + 0.035, INJ.y + 0.11, 1.44); // the throttle lever's stop plate
+    box(ip, 0.03, 0.04, 0.004, M.steelDark, INJ.x + 0.035, INJ.y + 0.075, 1.44); // the throttle lever's stop plate, up off the governor housing's right end
+    // ---- the pump's inside (Bosch VE technical instruction figs 4, 7 and 10; the 3L's Denso 096000-352): the drive end
+    // at the case (z 1.52), the distributor head at the rear (z 1.28–1.35), everything on the pump's axis; the body opens
+    // sideways with the POMPA view's set-apart, the pieces fan out along the axis
+    {
+      const X = INJ.x;
+      const Y = INJ.y;
+      const SUBK = 'injpump';
+      const EXV = [-0.45, -0.05, 0];
+      const P = (key, sx) => part(key, root, EXV, [X, Y, 1.42], SUBK, sx);
+      const rotG = (parent, z, list, y = Y) => {
+        const g = new THREE.Group();
+        g.position.set(X, y, z);
+        g.userData.z0 = z;
+        parent.add(g);
+        list.push(g);
+        return g;
+      };
+      const bodyP = byKey.injPump;
+      bodyP.sub = SUBK;
+      bodyP.sx = new V3(0, 0.19, 0.04); // the body (with its head, housing, flange and stay) lifts straight up, clear of the camera on the left
+      // the drive shaft, its dogs for the cam plate
+      const sh = P('ipShaft', [0, 0, 0.16]);
+      const shG = rotG(sh, 1.49, IP.rot);
+      place(add(shG, cylZ(0.009, 0.14, 0.009, 16), M.steel), 0, 0, 0);
+      box(shG, 0.03, 0.006, 0.01, M.steel, 0, 0, -0.066); // the dogs
+      // the vane supply pump: the eccentric ring stands, the rotor and vanes turn
+      const vp = P('ipVanePump', [0, 0, 0.11]);
+      place(add(vp, cylZ(0.027, 0.012, 0.027, 24), M.aluDark), X, Y + 0.004, 1.505); // the eccentric ring, 4 mm off the axis
+      const vpG = rotG(vp, 1.505, IP.rot);
+      place(add(vpG, cylZ(0.016, 0.013, 0.016, 16), M.steel), 0, 0, 0);
+      box(vpG, 0.004, 0.044, 0.011, M.steelDark, 0, 0, 0);
+      box(vpG, 0.044, 0.004, 0.011, M.steelDark, 0, 0, 0);
+      // the pressure control valve on the body's right flank
+      const pv = P('ipPressureValve', [0.04, 0.1, 0.04]);
+      place(add(pv, cylY(0.007, 0.024, 0.007, 12), M.brass), X + 0.015, Y + 0.058, 1.5); // on the body's top at the drive end, ahead of the governor housing
+      place(hexY(pv, 0.0065, 0.006), X + 0.015, Y + 0.073, 1.5);
+      // the governor's gear pair: the small gear on the shaft, the big one on the governor shaft above, geared up
+      const gg = P('ipGovGears', [0, 0.05, 0.07]);
+      add(rotG(gg, 1.472, IP.rot), gearGeo(16, 0.014, 0.008, 0.009, 0, 0.0007), M.gear);
+      add(rotG(gg, 1.472, IP.rot2, Y + 0.036), gearGeo(26, 0.022, 0.008, 0.005, 0, 0.0007), M.gear);
+      // the flyweights on the governor shaft, the sliding sleeve they push
+      const fw = P('ipFlyweights', [0, 0.13, 0.03]);
+      place(add(fw, cylZ(0.004, 0.08, 0.004, 10), M.steel), X, Y + 0.036, 1.437); // the governor shaft
+      const fwG = rotG(fw, 1.452, IP.rot2, Y + 0.036);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * 2 * Math.PI;
+        const m = box(fwG, 0.008, 0.012, 0.014, M.steelDark, 0.009 * Math.cos(a), 0.009 * Math.sin(a), 0);
+        m.rotation.z = a;
+        IP.weights.push({m, a});
+      }
+      IP.sleeve = place(add(fw, cylZ(0.0065, 0.014, 0.0065, 12), M.brass), X, Y + 0.036, 1.428);
+      IP.sleeveZ = 1.428;
+      // the levers from the sleeve down to the control collar, the pivot pin, the governor spring up to the control lever's shaft
+      const lv = P('ipLevers', [0, 0.1, -0.03]);
+      bar(lv, [X, Y + 0.052, 1.421], [X, Y + 0.008, 1.371], 0.003, M.steelDark, 8); // the tensioning and starting levers, read as one
+      bar(lv, [X - 0.004, Y + 0.036, 1.421], [X - 0.004, Y + 0.052, 1.421], 0.0025, M.steelDark, 8);
+      place(add(lv, cylX(0.003, 0.024, 8), M.steel), X, Y + 0.052, 1.421); // the pivot M2
+      bar(lv, [X, Y + 0.054, 1.421], [X, Y + 0.075, 1.432], 0.004, M.clSpring, 8); // the governor spring to the control lever shaft
+      // the governor cover with the overflow restriction, on the housing's top
+      const gc = P('ipGovCover', [0, 0.2, 0]);
+      box(gc, 0.08, 0.008, 0.07, M.alu, X, Y + 0.089, 1.43); // y 0.885..0.893, under the manifold's log
+      place(add(gc, cylX(0.006, 0.02, 10), M.brass), X - 0.045, Y + 0.085, 1.43); // the overflow union
+      // the roller ring (the rollers toward the drive end) and the cam plate riding it, its four lobes toward the rollers
+      const rr = P('ipRollerRing', [0, 0, 0.05]);
+      IP.ring = rotG(rr, 1.418, []);
+      place(add(IP.ring, cylZ(0.03, 0.006, 0.03, 24), M.aluDark), 0, 0, 0);
+      for (let i = 0; i < 4; i++) {
+        const a = ((i + 0.5) / 4) * 2 * Math.PI;
+        place(add(IP.ring, cylZ(0.004, 0.008, 0.004, 10), M.steelDark), 0.017 * Math.cos(a), 0.017 * Math.sin(a), -0.005);
+      }
+      const cp = P('ipCamPlate', [0, 0, 0.02]);
+      const cpG = rotG(cp, 1.404, IP.rot);
+      IP.stroke.push(cpG);
+      place(add(cpG, cylZ(0.024, 0.008, 0.024, 24), M.steel), 0, 0, 0);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * 2 * Math.PI;
+        place(add(cpG, cylZ(0.0055, 0.006, 0.0055, 10), M.steel), 0.017 * Math.cos(a), 0.017 * Math.sin(a), 0.006); // the lobes
+      }
+      // the plunger return springs beside the plunger
+      const ps = P('ipPlungerSprings', [0, -0.07, 0]);
+      for (const dx of [-0.016, 0.016]) place(add(ps, cylZ(0.006, 0.02, 0.006, 12), M.clSpring), X + dx, Y, 1.386);
+      // the plunger, turning and stroking, in the head's bushing; the control collar on it
+      const pl = P('ipPlunger', [0, 0, -0.06]);
+      const plG = rotG(pl, 1.36, IP.rot);
+      IP.stroke.push(plG);
+      place(add(plG, cylZ(0.005, 0.1, 0.005, 12), M.steel), 0, 0, 0);
+      box(plG, 0.011, 0.002, 0.012, M.steelDark, 0, 0, -0.03); // the distributor slot, read as a flat
+      const hb = P('ipHeadBushing', [0, 0, -0.11]);
+      place(add(hb, cylZ(0.009, 0.05, 0.009, 16), M.aluDark), X, Y, 1.325);
+      const cc = P('ipControlCollar', [0, 0.07, -0.04]);
+      IP.collar = place(add(cc, cylZ(0.01, 0.012, 0.01, 16), M.brass), X, Y, 1.376);
+      IP.collarZ = 1.376;
+      // the four delivery valves in their holders on the head's rear face
+      const dv = P('ipDeliveryValves', [0, 0, -0.17]);
+      CZ.forEach((zc, i) => {
+        const a = ((i - 1.5) / 4) * Math.PI * 0.6;
+        place(add(dv, cylZ(0.004, 0.03, 0.004, 10), M.steel), X + 0.036 * Math.sin(a), Y + 0.036 * Math.cos(a), 1.3);
+      });
+      // the timing device under the pump: the transverse piston, its spring, the sliding block's pin up to the roller ring
+      const tm = P('ipTimer', [0, -0.13, 0]);
+      box(tm, 0.07, 0.02, 0.026, M.aluDark, X, Y - 0.032, 1.41); // inside the body's bottom (r 50), over the oil cooler (top 0.756)
+      place(add(tm, cylX(0.008, 0.045, 12), M.steel), X - 0.01, Y - 0.032, 1.41);
+      place(add(tm, cylX(0.006, 0.02, 10), M.clSpring), X + 0.024, Y - 0.032, 1.41);
+      bar(tm, [X, Y - 0.032, 1.41], [X, Y - 0.028, 1.418], 0.003, M.steelDark, 8);
+      // the cold start device on the body's left flank: the wax capsule with its two coolant stubs, its lever to the roller ring
+      const ac = P('ipACSD', [-0.13, -0.03, 0.03]);
+      place(add(ac, cylX(0.014, 0.03, 14), M.aluDark), X - 0.062, Y - 0.012, 1.468);
+      for (const dz of [-0.009, 0.009]) place(add(ac, cylX(0.005, 0.02, 8), M.brass), X - 0.084, Y - 0.012, 1.468 + dz);
+      bar(ac, [X - 0.06, Y - 0.012, 1.455], [X - 0.03, Y - 0.006, 1.421], 0.003, M.steelDark, 8);
+      // the fuel through the pump: inlet union, vane pump, the body's chamber, the plunger, the head, out at a delivery valve
+      const a1 = ((0 - 1.5) / 4) * Math.PI * 0.6;
+      flows.add('fuel', [[X - 0.07, Y + 0.03, 1.3], [X - 0.04, Y + 0.025, 1.43], [X, Y + 0.004, 1.505], [X + 0.024, Y + 0.012, 1.45], [X + 0.012, Y + 0.006, 1.39], [X, Y, 1.34], [X + 0.036 * Math.sin(a1), Y + 0.036 * Math.cos(a1), 1.3], [X + 0.036 * Math.sin(a1), Y + 0.036 * Math.cos(a1), 1.27]], {n: 22, r: 0.0028, speed: 0.07});
+    }
     const ipp = part('injPumpPulley', root, [-0.35, 0, 0.5], [INJ.x, INJ.y + 0.05, ZB]);
     injG = spin(ipp, INJ.x, INJ.y, ZB, 0.5);
     add(injG, gearGeo(44, 0.07, 0.026, 0.04, 0, 0.0008), M.steel);
@@ -715,9 +847,9 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     const pp = part('injPipes', root, [-0.45, 0.35, 0], [-0.17, 1.03, 1.2]);
     CZ.forEach((zc, i) => {
       const a = ((i - 1.5) / 4) * Math.PI * 0.6; // the outlets fan out of the head's rear
-      const P0 = [INJ.x + 0.036 * Math.sin(a), INJ.y + 0.036 * Math.cos(a), 1.285];
+      const P0 = [INJ.x + 0.036 * Math.sin(a), INJ.y + 0.036 * Math.cos(a), 1.262]; // behind the holders, off the head's rear face
       const xr = -0.192 + 0.008 * i; // the four rise side by side between the manifold's log and the head, in the gap between runners 2 and 3
-      const PP = [P0, [INJ.x + 0.045 * Math.sin(a), INJ.y + 0.03 + 0.045 * Math.cos(a), 1.3], [xr, 0.925, 1.32], [xr, 0.985, 1.32], [-0.176, 1.012, zc - 0.02], [-0.166, 1.028, zc]];
+      const PP = [P0, [INJ.x + 0.05 * Math.sin(a), INJ.y + 0.03 + 0.05 * Math.cos(a), 1.248], [xr, 0.885, 1.3], [xr, 0.985, 1.32], [-0.176, 1.012, zc - 0.02], [-0.166, 1.028, zc]]; // out behind the head, over its top to the head's face under the manifold's log, up between runners 2 and 3
       tube(pp, PP, 0.003, M.steel, 6);
       flows.add('fuel', [[INJ.x, INJ.y, 1.3], ...PP, [-0.148, 1.0, zc], [-0.075, 0.9, zc], [-0.05, 0.885, zc]], {n: 9, r: 0.0032, speed: 0.3, phase: i * 0.25}); // pump head to the chamber
       place(hexZ(pp, 0.0055, 0.008), P0[0], P0[1], P0[2]); // the union at the head
@@ -1175,7 +1307,7 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
    */
   const update = (st) => {
     const k = smoother(st.explode ?? 0);
-    const ks = {alternator: smoother((st.sub && st.sub.alternator) || 0), starter: smoother((st.sub && st.sub.starter) || 0)};
+    const ks = {alternator: smoother((st.sub && st.sub.alternator) || 0), starter: smoother((st.sub && st.sub.starter) || 0), injpump: smoother((st.sub && st.sub.injpump) || 0)};
     for (const p of parts) {
       p.g.position.copy(p.base).addScaledVector(p.ex, k);
       if (p.sx) p.g.position.addScaledVector(p.sx, ks[p.sub] || 0);
@@ -1188,6 +1320,23 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     // turns, the pinion keeping the ring gear's teeth (118/9, the opposite sense); off START it springs back and stands
     const d = st.driver || {};
     const crank = !!d.crank || d.ign === 'START';
+    // the injection pump's inside: shaft, vane rotor, cam plate and plunger at half crank speed, the plunger stroked four
+    // times a turn by the cam plate's lobes (drawn 8 mm; the real lift is a few mm); the governor shaft geared up, its
+    // flyweights spreading with speed and pushing the sleeve; the roller ring turned by the timing device from ~300 pump
+    // rpm to ~12° cam; the control collar toward more fuel at the start and under load (a drawn proxy for the levers)
+    {
+      const phi = th * 0.5;
+      const rpm = d.rpm || 0;
+      const sp = Math.min(1, rpm / 4500);
+      for (const g of IP.rot) g.rotation.z = -phi;
+      for (const g of IP.rot2) g.rotation.z = phi * 1.6;
+      const lift = 0.004 * (1 - Math.cos(4 * phi));
+      for (const g of IP.stroke) g.position.z = g.userData.z0 - lift;
+      for (const w of IP.weights) w.m.position.set((0.009 + 0.007 * sp) * Math.cos(w.a), (0.009 + 0.007 * sp) * Math.sin(w.a), 0);
+      if (IP.sleeve) IP.sleeve.position.z = IP.sleeveZ - 0.006 * sp;
+      if (IP.ring) IP.ring.rotation.z = -0.21 * Math.min(1, Math.max(0, (rpm - 600) / 3400));
+      if (IP.collar) IP.collar.position.z = IP.collarZ + 0.004 * (crank ? 1 : 0.35 * (1 - sp));
+    }
     const dt = lastT == null ? 0.05 : Math.min(0.1, Math.max(0, t - lastT));
     lastT = t;
     const A = stAnim;

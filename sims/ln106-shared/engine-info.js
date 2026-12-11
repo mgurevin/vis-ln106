@@ -235,6 +235,87 @@ export const EN_INFO = {
     en: 'The VE distributor injection pump (Denso under Bosch licence) flanges to the timing case on the left of the engine: two studs and nuts through the flange\'s two slots (slackened to turn the pump for timing), the stay under the body braced to the block\'s left face. One plunger both pumps and turns: every revolution it meters high-pressure fuel to the four outlets in turn; the governor sets the quantity from the throttle lever, the timer the advance from speed. Fuel from the filter enters the union on its left face, the surplus returns to the tank from the overflow union (the fluids module brings its hoses here). The oil filter and cooler sit below it.',
     pn: v('22100-54850 → 54860 (hidrolik direksiyon / takometre alıcılı: 54870 / 54880 — bu araçta hidrolik direksiyon vardır; Hong Kong 5B030) · destek 22811-54041 → 54042 · filtre-pompa borusu 23811-54150 → 54151 · hortum 90447-14062 (L 530, sağdan direksiyon)', '22100-54850 → 54860 (with PS / tacho pick-up: 54870 / 54880 — this truck has power steering; Hong Kong 5B030) · stay 22811-54041 → 54042 · filter-to-pump pipe 23811-54150 → 54151 · hose 90447-14062 (L 530, RHD)'),
   },
+  // ---- the injection pump's inside (Bosch VE technical instruction, 4th ed. 1999; 2L/3L/5L repair manual RM520E; Denso test sheet 096000-352)
+  'e:ipShaft': {
+    tr: 'Tahrik mili kasnaktan kama ile döner (krank devrinin yarısı, tahrik tarafından bakınca saat yönünde); kanatlı besleme pompasının rotorunu taşır, regülatörü bir dişli çiftiyle çevirir ve ucundaki tırnaklar boyunduruk üzerinden kam plakasını sürer.',
+    en: 'The drive shaft is keyed to the pulley (half crank speed, clockwise from the drive end); it carries the vane supply pump\'s rotor, turns the governor through a gear pair and its end dogs drive the cam plate through the yoke.',
+    pn: v('pompa alt parçası; Toyota ayrı satmaz, Denso servis parçası (?)', 'a pump internal; not sold apart by Toyota, a Denso service part (?)'),
+  },
+  'e:ipVanePump': {
+    tr: 'Kanatlı besleme pompası: eksantrik halkanın içinde dönen rotorun dört kanadı yakıtı emer ve pompanın içine basar; basınç devirle yükselir ve avans tertibatını da sürer. Besleme basıncı Denso test fişinde 0,2 kgf/cm² giriş ile ölçülür.',
+    en: 'The vane supply pump: four vanes in a rotor turning inside the eccentric ring draw fuel in and press it into the pump\'s interior; the pressure rises with speed and also drives the timing device. The Denso test sheet feeds it at 0.2 kgf/cm².',
+    pn: v('pompa alt parçası (?)', 'a pump internal (?)'),
+  },
+  'e:ipPressureValve': {
+    tr: 'Basınç kontrol valfi: yaylı bir sürgü, iç basınç yükselince fazlasını besleme pompasının emişine geri bırakır; iç basınç böylece devire bağlı kalır.',
+    en: 'The pressure control valve: a spring-loaded spool that lets the surplus back to the supply pump\'s inlet as the interior pressure rises, so the pressure follows speed.',
+    pn: v('pompa alt parçası (?)', 'a pump internal (?)'),
+  },
+  'e:ipGovGears': {
+    tr: 'Tahrik milindeki küçük dişli üstteki regülatör milinin büyük dişlisini çevirir (regülatör mili hızlandırılır); ağırlıklar bu mile bağlıdır.',
+    en: 'The small gear on the drive shaft turns the larger one on the governor shaft above (the governor shaft runs faster); the flyweights sit on that shaft.',
+    pn: v('pompa alt parçası (?)', 'a pump internal (?)'),
+  },
+  'e:ipFlyweights': {
+    tr: 'Dört ağırlık devirle açılır ve kayar kovanı eksen boyunca kollara iter; regülatör yayları karşı koyar. Mekanik regülatör rölantiyi (6/7-9/7 d/dk... kılavuz: 650–750 d/dk M/T) ve en yüksek devri (yüksüz 4270–4530 GEN) böyle tutar.',
+    en: 'The four weights spread with speed and push the sliding sleeve along the shaft against the levers; the governor springs resist. That is how the mechanical governor holds idle (650–750 rpm M/T per the manual) and the maximum (4,270–4,530 rpm no-load, GEN).',
+    pn: v('pompa alt parçası (?) · rölanti 650–750, yüksüz en yüksek 4270–4530 d/dk (RM520E, GEN pazarı)', 'a pump internal (?) · idle 650–750, no-load maximum 4,270–4,530 rpm (RM520E, GEN market)'),
+  },
+  'e:ipLevers': {
+    tr: 'Marş kolu, germe kolu ve ayar kolu M2 pimi etrafında döner; gaz kolu milinin yayı bir yandan, kovan öte yandan iter, kolun ucundaki bilye kontrol bileziğini piston üstünde kaydırır. Rölanti vidası, en yüksek devir vidası ve tam yük vidası bu kolların yolunu sınırlar.',
+    en: 'The starting, tensioning and adjusting levers pivot on pin M2; the throttle shaft\'s spring pushes from one side, the sleeve from the other, and the ball at the lever\'s end slides the control collar on the plunger. The idle, maximum-speed and full-load screws limit the levers\' travel.',
+    pn: v('pompa alt parçası (?)', 'a pump internal (?)'),
+  },
+  'e:ipGovCover': {
+    tr: 'Regülatör kapağı yayları ve kolları örter; üstündeki taşma kısıcısı (küçük delikli rakor) pompanın içindeki fazla yakıtı dönüş borusuyla depoya bırakır — yakıt pompayı soğutur ve havasını alır.',
+    en: 'The governor cover closes over the springs and levers; the overflow restriction on it (a union with a small orifice) lets the surplus fuel in the pump back to the tank by the return line — the fuel cools and bleeds the pump.',
+    pn: v('pompa alt parçası (?) · dönüş hattı 23760-54030 sızdırma rayına', 'a pump internal (?) · the return line to the leak-off rail 23760-54030'),
+  },
+  'e:ipCamPlate': {
+    tr: 'Kam plakası mille birlikte döner ve dört lobu makara halkasının makaralarına tırmandıkça pistonu dağıtıcı başa doğru iter: her turda dört basma, silindir sırası 1-3-4-2. Piston strokunun ÜÖN\'deki kısmı ACSD\'li 3L\'de 0,54–0,66 mm ölçülür (zaman ayarı).',
+    en: 'The cam plate turns with the shaft and, as its four lobes climb the roller ring\'s rollers, pushes the plunger toward the distributor head: four deliveries a turn, firing order 1-3-4-2. The plunger\'s stroke at TDC is set to 0.54–0.66 mm on a 3L with the ACSD (the timing).',
+    pn: v('pompa alt parçası (?) · piston stroku ÜÖN 0,54–0,66 mm ACSD\'li, 0,84–0,96 mm ACSD\'siz (RM520E)', 'a pump internal (?) · plunger stroke at TDC 0.54–0.66 mm with ACSD, 0.84–0.96 mm without (RM520E)'),
+  },
+  'e:ipRollerRing': {
+    tr: 'Makara halkası gövdede dönmez; avans tertibatının kayar bloğu pimiyle halkayı birkaç derece çevirir ve lobların makaralara varma anı — basma başlangıcı — öne alınır.',
+    en: 'The roller ring does not turn with the shaft; the timing device\'s sliding block turns it a few degrees through its pin, so the moment the lobes meet the rollers — the start of delivery — comes earlier.',
+    pn: v('pompa alt parçası (?)', 'a pump internal (?)'),
+  },
+  'e:ipPlungerSprings': {
+    tr: 'İki geri getirme yayı kam plakasını makaralara bastırır ve pistonu geri çeker; lob geçince emiş stroku bunlarla olur.',
+    en: 'Two return springs hold the cam plate on the rollers and pull the plunger back; the filling stroke after each lobe is theirs.',
+    pn: v('pompa alt parçası (?)', 'a pump internal (?)'),
+  },
+  'e:ipPlunger': {
+    tr: 'Tek piston hem döner hem gidip gelir: geri giderken emiş yarığı doluş kanalıyla buluşur ve oda dolar; ileri giderken yarık kapanır, dağıtıcı yarığı dört çıkıştan birine denk gelir ve yakıt o basma valfinden boruya gider. Kesme deliği kontrol bileziğinin kenarını geçince basınç düşer ve basma biter.',
+    en: 'One plunger both turns and reciprocates: on the way back its metering slot meets the filling passage and the chamber fills; on the way forward the slot closes, the distributor slot lines up with one of the four outlets and the fuel goes through that delivery valve to its pipe. When the cut-off bore passes the control collar\'s edge the pressure collapses and delivery ends.',
+    pn: v('pompa alt parçası (?) · 3L pompası Denso VE4/10F1950RND352 (10 mm piston ?)', 'a pump internal (?) · the 3L pump is Denso VE4/10F1950RND352 (10 mm plunger ?)'),
+  },
+  'e:ipHeadBushing': {
+    tr: 'Dağıtıcı baş burcu pistonla alıştırılmış bir çifttir (ayrı değiştirilmez); doluş kanalı ve dört çıkış kanalı içindedir.',
+    en: 'The distributor head bushing is lapped with the plunger as a pair (never changed apart); the filling passage and the four outlet ports are in it.',
+    pn: v('pompa alt parçası (?)', 'a pump internal (?)'),
+  },
+  'e:ipControlCollar': {
+    tr: 'Kontrol bileziği pistonun üstünde kayar: kesme deliği bileziğin kenarını ne kadar geç geçerse o kadar çok yakıt basılır. Gaz pedalı kol milini, regülatör kolları da bileziği oynatır; marşta marş kolu bileziği fazla yakıta çeker.',
+    en: 'The control collar slides on the plunger: the later the cut-off bore passes its edge, the more fuel is delivered. The accelerator moves the lever shaft, the governor levers move the collar; at the start the starting lever pulls it to excess fuel.',
+    pn: v('pompa alt parçası (?)', 'a pump internal (?)'),
+  },
+  'e:ipDeliveryValves': {
+    tr: 'Dört basma valfi dağıtıcı başın çıkışlarını tutar: basma sırasında açılır, sonra kapanır ve geri çekme pistonu borudaki basıncı enjektörün kapanma basıncının altına indirir ki enjektör damlatmasın.',
+    en: 'The four delivery valves hold the distributor head\'s outlets: they open during delivery, then close, and their retraction piston drops the line pressure below the injector\'s closing pressure so the injector does not dribble.',
+    pn: v('pompa alt parçası (?) · boru somunları 24,5 N·m · enjektör açma basıncı yeni 151–159, kullanılmış 145–155 kgf/cm² (tractortechspecs, ?)', 'a pump internal (?) · pipe nuts 24.5 N·m · injector opening pressure new 151–159, used 145–155 kgf/cm² (tractortechspecs, ?)'),
+  },
+  'e:ipTimer': {
+    tr: 'Avans tertibatı pompanın altında enine yatar: besleme basıncı bir yanda pistonu yaya karşı iter, piston kayar bloğu ve pimiyle makara halkasını çevirir. Yaklaşık 300 pompa devrinden başlar, en çok ~12° kam (24° krank) öne alır.',
+    en: 'The timing device lies across the bottom of the pump: the supply pressure on one side pushes the piston against its spring, and the piston turns the roller ring through the sliding block and pin. It starts at about 300 pump rpm and advances up to ~12° cam (24° crank).',
+    pn: v('pompa alt parçası (?) · ~300 pompa d/dk\'dan, en çok ~12° kam (Bosch VE kılavuzu)', 'a pump internal (?) · from ~300 pump rpm, up to ~12° cam (Bosch VE instruction)'),
+  },
+  'e:ipACSD': {
+    tr: 'Soğuk marş tertibatı: soğutma suyu dolaşan balmumu kapsülü soğukken kısadır, kolu bilyeli pimle makara halkasını avansa çevirir ve rölanti yükseltme kolu gaz kolunu biraz açar; motor ısınınca balmumu uzar ve ikisi geri çekilir. Ayar: kol saat yönünün tersine ~20°, 8,5–10 mm plaka (RM520E).',
+    en: 'The cold start device: the coolant-warmed wax capsule is short when cold, its lever turns the roller ring to advance through the ball pin and the idle-up lever opens the throttle lever a little; as the engine warms the wax extends and both withdraw. Setting: lever ~20° counter-clockwise, 8.5–10 mm plate (RM520E).',
+    pn: v('pompa alt parçası (?) · 3L ACSD\'li ve ACSD\'siz gelir; LN106L hangisi ? · 2 hortum soğutma devresinden', 'a pump internal (?) · the 3L came with and without the ACSD; which for LN106L ? · two hoses off the coolant circuit'),
+  },
   'e:injPipes': {
     tr: 'Dört çelik enjeksiyon borusu pompanın dağıtıcı başındaki çıkışlardan kapağın üstünden enjektörlere gider; hepsi aynı uzunluktadır ki basınç dalgası her silindire aynı anda varsın. Lastikli kelepçeler ikişer ikişer titreşimini keser.',
     en: 'Four steel injection pipes run from the outlets on the pump\'s distributor head over the top of the head to the injectors; all are the same length so the pressure wave reaches every cylinder alike. Rubber-lined clamps hold them in pairs against vibration.',
