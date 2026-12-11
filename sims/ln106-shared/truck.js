@@ -21,7 +21,7 @@ import {buildAxle} from './axle.js';
 import {buildPedals} from './pedals.js';
 import {buildSteering} from './steering.js';
 import {buildHandbrake} from './handbrake.js';
-import {buildSuspension} from './suspension.js';
+import {buildSuspension, REST_RISE} from './suspension.js';
 import {buildFluids} from './fluids.js';
 import {buildEngine} from './engine.js';
 import {buildExhaust} from './exhaust.js';
@@ -539,7 +539,7 @@ export function buildTruck() {
     cRoll: 600,
     k: {f: 38000, r: 48000}, // N/m per spring (estimates)
     c: {f: 2100, r: 2400}, // N·s/m per shock (estimates, ζ ≈ 0.3)
-    gap: {f: 0.045, r: 0.055}, // the bumpers' clearance at ride height (estimates: the model's own frame sits closer over the front pack, see the display cap)
+    gap: {f: sux.gaps.f + REST_RISE, r: sux.gaps.r + REST_RISE}, // the bumpers' clearance at ride height: the model's own, the rails risen by REST_RISE over the drawn packs (~38 / ~64 mm; owners' anecdotes 50–55 mm, no stock figure found)
     kB: 5e6, // a bumper against the rail
     cB: 2e4,
     reb: 0.06, // the shocks' rebound limit from ride height
@@ -697,17 +697,17 @@ export function buildTruck() {
         SUSP.bumpAt = st.bumpAt;
       }
       const zg = dtS > 0 ? suspStep(st, dtS) : {f: 0, r: 0};
-      // the display's gain: the visitor's ×1/×2/×3, capped so that no pack bumper is shown pushed through the rail (the
-      // model's rails sit closer over the front pack than the truck's: see SP.gap) and fading as the truck comes apart
+      // the display's gain: the visitor's ×1/×2/×3, capped so that no pack bumper is shown pushed through the rail, and
+      // fading as the truck comes apart
       let gCap = SUSP.gain;
       for (const sp of SP.springs) {
         const d = SUSP.d[sp.key] ?? 0;
-        if (d > 0.001) gCap = Math.min(gCap, (SUX.su.gaps[sp.side] + 0.003) / d); // the rubber may squash 3 mm
+        if (d > 0.001) gCap = Math.min(gCap, (SP.gap[sp.side] + 0.003) / d); // the rubber may squash 3 mm
       }
       if (gCap < SUSP.gDisp) SUSP.gDisp = gCap; // the cap takes hold at once, and releases smoothly
       else SUSP.gDisp += (gCap - SUSP.gDisp) * (dtS > 0 ? 1 - Math.exp(-dtS / 0.15) : 0);
       const g = SUSP.gDisp * (1 - Math.min(1, ex));
-      root.position.y = -g * SUSP.h;
+      root.position.y = REST_RISE - g * SUSP.h; // the static rise over the drawn pose, then the heave
       root.rotation.x = g * SUSP.th;
       root.rotation.z = -g * SUSP.ph;
       root.updateMatrix();
@@ -715,13 +715,15 @@ export function buildTruck() {
       DMF.copy(DINV).multiply(TMP4.makeTranslation(0, g * zg.f, 0));
       DMR.copy(DINV).multiply(TMP4.makeTranslation(0, g * zg.r, 0));
       const dd = {};
+      const ddD = {}; // the deflection from the DRAWN pose: the rise less, so the packs arch at rest
       const sq = {};
       for (const sp of SP.springs) {
         dd[sp.key] = g * (SUSP.d[sp.key] ?? 0);
-        sq[sp.key] = Math.max(0, dd[sp.key] - SUX.su.gaps[sp.side]);
+        ddD[sp.key] = dd[sp.key] - REST_RISE;
+        sq[sp.key] = Math.max(0, dd[sp.key] - SP.gap[sp.side]);
       }
       const contact = [...SUSP.contact];
-      MOT = {dd, sq, D: (grp) => ({f: inFrameOf(DMF, grp), r: inFrameOf(DMR, grp)})};
+      MOT = {dd, ddD, sq, D: (grp) => ({f: inFrameOf(DMF, grp), r: inFrameOf(DMR, grp)})};
       for (const grp of [S.frontAxle]) pinTop(grp, DMF);
       for (const grp of [S.rearAxle]) pinTop(grp, DMR);
       for (const w of WH) pinWheel(w.g, w.front ? DMF : DMR);
@@ -740,7 +742,8 @@ export function buildTruck() {
         contact,
         bump: SUSP.bumpAt != null,
         gap: {f: Math.round(1000 * SP.gap.f), r: Math.round(1000 * SP.gap.r)},
-        gapModel: {f: Math.round(1000 * SUX.su.gaps.f), r: Math.round(1000 * SUX.su.gaps.r)},
+        gapModel: {f: Math.round(1000 * SP.gap.f), r: Math.round(1000 * SP.gap.r)},
+        rise: Math.round(1000 * REST_RISE), // the sprung mass's static rise over the drawn pose
       };
     }
 
@@ -755,7 +758,7 @@ export function buildTruck() {
     PDX.pd.update({brake: st.brake ?? 0, throttle, explode: Math.max(st.pdExplode ?? 0, st.brExplode ?? 0), engineOn: engineOn, D: MOT.D(S.pedals), ...FL});
 
     // ---- suspension: static springs, shocks and the bar; its own set-apart
-    SUX.su.update({explode: st.suExplode ?? 0, D: MOT.D(S.suspension), d: MOT.dd, bump: MOT.sq});
+    SUX.su.update({explode: st.suExplode ?? 0, D: MOT.D(S.suspension), d: MOT.ddD, bump: MOT.sq});
 
     // ---- steering, parking brake (the lever with st.park), fuel and cooling: static linkages, each with its own set-apart
     // ---- steering: the input turns the wheel, the column and the gear; the linkage solves the pitman arm, the drag

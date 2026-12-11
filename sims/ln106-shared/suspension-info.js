@@ -54,7 +54,7 @@ export const SU_INFO = {
   'u:fShocks': {
     tr: 'Ön amortisörler: çift etkili teleskopik; alt gözü destek oturağının kulağında (aksın altında), üst gözü şasi yanındaki brakette, aksın arkasında eğik dururlar. Yayın salınımını yağın orifislerden geçişiyle söndürürler; yay yükü taşır, amortisör taşımaz. Eğim açısı bulunamadı; model aksın hemen arkasına koyar.',
     en: 'Front shocks: double-acting telescopic; the lower eye on the support seat\'s ear (under the axle), the upper on the bracket on the rail\'s side, leaning behind the axle. They damp the spring\'s oscillation by forcing oil through orifices; the spring carries the load, the shock never does. The lean angle was not found; the model puts them just behind the axle.',
-    pn: v('48511-39665 → 48511-39666 (1996-07\'den) sağ=sol (doğrulandı) · alt göz 95 N·m, üst 25 N·m', '48511-39665 → 48511-39666 (from 1996-07) RH=LH (verified) · lower eye 95 N·m, upper 25 N·m'),
+    pn: v('48511-39665 → 48511-39666 (1996-07\'den) sağ=sol (doğrulandı) · alt göz 95 N·m, üst 25 N·m · KYB Excel-G; 1979–85 yaprak yaylı Pickup\'ın KYB 344054\'ü 425/260 mm (çapraz referans ?) · dinlenmede bağlantı mesafesi ~368 mm (2,5 inç kaldırılmış bir LN106\'nın 432 mm\'sinden türetildi ?)', '48511-39665 → 48511-39666 (from 1996-07) RH=LH (verified) · lower eye 95 N·m, upper 25 N·m · KYB Excel-G; the 1979–85 leaf-front Pickup\'s KYB 344054 is 425/260 mm (cross-reference ?) · ~368 mm mount to mount at rest (a 2.5 in lifted LN106\'s 432 mm less its lift, ?)'),
   },
   'u:fShockMounts': {
     tr: 'Amortisör üst braketleri: şasi kirişinin dışına cıvatalı braket ve pim tipi üst bağlantı; amortisörün üst gözü kauçuk yastıklar ve pullar arasında sıkılır. Yastık eskidiğinde takırtı buradan gelir.',
@@ -62,8 +62,8 @@ export const SU_INFO = {
     pn: v('braket 48501-35020 sağ / 48502-35020 sol · yastık 90948-01003 4× · pul No.1 90948-02131 4× · pul No.2 90948-02087 2× (doğrulandı)', 'bracket 48501-35020 RH / 48502-35020 LH · cushion 90948-01003 4× · retainer No.1 90948-02131 4× · retainer No.2 90948-02087 2× (verified)'),
   },
   'u:fBumpStops': {
-    tr: 'Takozlar: No.1 yay paketinin üstünde U cıvataların yanında duran uzun kauçuk blok (şasi kirişinin altına vurur), No.2 şasi kirişine amortisör braketinin yanında cıvatalı küçük tampon. Yay dibe vurduğunda aks şasiye değil takoza çarpar.',
-    en: 'Bump stops: No.1 is the tall rubber block on the pack beside the U-bolts (it strikes the rail\'s underside), No.2 a small bumper bolted to the rail near the shock bracket. When the spring bottoms the axle meets the stop, not the frame.',
+    tr: 'Takozlar: No.1 yay paketinin üstünde U cıvataların yanında duran uzun kauçuk blok (şasi kirişinin altına vurur), No.2 şasi kirişine amortisör braketinin yanında cıvatalı küçük tampon. Yay dibe vurduğunda aks şasiye değil takoza çarpar. No.1 plakasıyla yaklaşık 75 mm yüksektir (yedek parça ölçüsü, ?); kiriş altına boşluğu modelde ~38 mm — stok ölçü bulunamadı, bir sahibin kaldırılmış aracından türetilen ~100 mm yay üstü–kiriş altı mesafesi esas alındı (?).',
+    en: 'Bump stops: No.1 is the tall rubber block on the pack beside the U-bolts (it strikes the rail\'s underside), No.2 a small bumper bolted to the rail near the shock bracket. When the spring bottoms the axle meets the stop, not the frame. No.1 stands about 75 mm with its plate (an aftermarket copy\'s size, ?); its clearance under the rail is ~38 mm in the model — no stock figure was found, an owner\'s lifted-truck measurement gives ~100 mm from the spring top to the rail (derived, ?).',
     pn: v('No.1 48304-35100 sağ / 48304-35110 sol · No.2 48305-27010, 2× (doğrulandı)', 'No.1 48304-35100 RH / 48304-35110 LH · No.2 48305-27010, 2× (verified)'),
   },
   'u:tRod': {
@@ -132,8 +132,8 @@ export const SU_INFO = {
     pn: v('braket 48505-35040 sağ / 48506-35010 sol · pullar 90948-03020 (No.1/4) 2+2, 90948-03011 (No.2/3) 2+2 (doğrulandı)', 'bracket 48505-35040 RH / 48506-35010 LH · washers 90948-03020 (No.1/4) 2+2, 90948-03011 (No.2/3) 2+2 (verified)'),
   },
   'u:rBumpStops': {
-    tr: 'Arka takozlar: yay paketinin üstünde U cıvataların yanındaki uzun kauçuk tampon ve şasi tarafındaki U biçimli dayanak; yüklü kasada yay dibe vurduğunda aks bunlara dayanır. 1993 kılavuzu 4WD tamponunun U cıvatalarla birlikte söküldüğünü yazar.',
-    en: 'Rear bump stops: the tall rubber bumper on the pack beside the U-bolts and the U-shaped stopper on the frame side; with a loaded bed and the spring bottomed the axle rests on them. The 1993 manual removes the 4WD bumper with the U-bolts.',
+    tr: 'Arka takozlar: yay paketinin üstünde U cıvataların yanındaki uzun kauçuk tampon ve şasi tarafındaki U biçimli dayanak; yüklü kasada yay dibe vurduğunda aks bunlara dayanır. 1993 kılavuzu 4WD tamponunun U cıvatalarla birlikte söküldüğünü yazar. Tampon yaklaşık 90 mm yüksektir (yedek parça ölçüsü, ?); kiriş altına boşluğu modelde ~64 mm (?).',
+    en: 'Rear bump stops: the tall rubber bumper on the pack beside the U-bolts and the U-shaped stopper on the frame side; with a loaded bed and the spring bottomed the axle rests on them. The 1993 manual removes the 4WD bumper with the U-bolts. The bumper stands about 90 mm (an aftermarket copy\'s size, ?); its clearance under the rail is ~64 mm in the model (?).',
     pn: v('tampon 48306-35110, 2× · dayanak 48344-35020, 2× (doğrulandı)', 'bumper 48306-35110, 2× · stopper 48344-35020, 2× (verified)'),
   },
 };

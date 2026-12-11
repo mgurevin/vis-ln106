@@ -58,6 +58,13 @@ export const SUSP_PARTS = [
 export const SUSP_SPEC = {front: {leaves: 4, len: 1.2, camber: 0.012}, rear: {leaves: 6, len: 1.25, camber: 0.004}, leafT: 0.008, mainT: 0.016, width: 0.06};
 // the morph target's full deflection: the leaf's centre risen by this toward its eyes (the influence = deflection / CMAX)
 export const CMAX = 0.08;
+// the sprung mass's static rise over the drawn pose (truck.js lifts the moving root by this at rest, and the packs are drawn
+// that much more arched): the drawn rails sit low over the packs. No stock frame-to-axle figure was found; an owner's
+// 171 mm from the front spring's top to the rail with a 64–76 mm lift gives ~100 mm stock (derived, ?), the drawn 37 mm
+// plus this rise makes 117 mm, and the real-height pack stops (~75 / ~90 mm overall, aftermarket copies' sizes) then
+// clear the rails by ~38 / ~64 mm, inside the owners' 50–55 mm anecdotes. The roof ends up 1.87 m against the 1.805 m
+// spec: the ghost body's seat on the frame was never measured.
+export const REST_RISE = 0.08;
 
 /**
  * a leaf spring: a cambered band in the y-z plane (its eyes `camber` above the centre), `width` across x, thinning
@@ -238,13 +245,13 @@ export function buildSuspension({M, add, aoSkip, L}) {
     const d = new V3().subVectors(b, a);
     const len = d.length();
     const at = (t) => a.clone().addScaledVector(d, t / len).toArray();
-    const lb = Math.min(0.3, len * 0.55); // the body ends a little past half way, the rod runs on to just short of the upper eye
+    const lb = Math.min(0.3, (len + REST_RISE) * 0.55); // the body ends a little past half of the REST length (the drawn span plus the rise), the rod runs on to just short of the upper eye
     const lower = sub(P);
     const upper = sub(P);
     rod(lower, at(0.03), at(0.065), 0.016, M.suShock, 20);
     rod(lower, at(0.065), at(lb), 0.022, M.suShock, 24);
     rod(lower, at(lb - 0.01), at(lb + 0.04), 0.018, M.suShock, 20); // the dust cap
-    rod(upper, at(lb - 0.03), at(len - 0.025), 0.006, M.suRod, 12); // the rod, reaching into the body
+    rod(upper, at(lb - 0.12), at(len - 0.025), 0.006, M.suRod, 12); // the rod, reaching deep into the body so that it stays inside at rest and on rebound
     cylX(lower, 0.016, 0.03, a.x, a.y, a.z, M.rubber, 16); // the eye bushings
     cylX(upper, 0.016, 0.03, b.x, b.y, b.z, M.rubber, 16);
     SPANS.push({g: lower, a0: a, b0: b, side, anchorMoves: true});
@@ -266,7 +273,8 @@ export function buildSuspension({M, add, aoSkip, L}) {
   // on contact) and a small one on the frame
   const bumpOnPack = (P, x, yTop, z, h, side) => {
     box(P, 0.07, 0.006, 0.05, x, yTop + 0.003, z, M.frame);
-    const m = box(P, 0.055, h, 0.045, x, yTop + 0.006 + h / 2, z, M.rubber);
+    const m = place(add(P, new THREE.CylinderGeometry(0.021, 0.029, h, 4, 1), M.rubber), x, yTop + 0.006 + h / 2, z); // a tapered square block, wide at its plate (the RBI copies' shape)
+    m.rotation.y = Math.PI / 4;
     const gap = railBottomAt(z) - (yTop + 0.006 + h);
     BUMPS.push({m, yBase: yTop + 0.006, h, side, gap});
     gaps[side[0]] = gap;
@@ -307,10 +315,10 @@ export function buildSuspension({M, add, aoSkip, L}) {
       box(pe, 0.07, 0.017, 0.1, x, y + rTube + 0.0085, z, M.iron); // the perch, welded on the tube's top
       for (const dz of [-1, 1]) uBolt(ub, x, yTop + 0.012, ySeat - 0.012, z + dz * (rTube + 0.013)); // ahead of and behind the tube
       seatUnder(pl, x, sx, ySeat, z, z - 0.09);
-      shock(sh, [sx * 0.47, ySeat - 0.012, z - 0.09], [sx * 0.47, 0.69, z - 0.22], side); // from the seat's ear under the axle, steeply up behind it (ahead of the knuckle arm's tip) to the mount on the rail's side
-      box(sm, 0.012, 0.06, 0.05, sx * (railX + 0.041), 0.665, z - 0.22, M.frame); // the upper mount: a plate on the rail's side, under the brake tube on the rail's top edge
-      cylX(sm, 0.008, 0.07, sx * (railX + 0.07), 0.69, z - 0.22, M.frame, 12);
-      bumpOnPack(bsPack, x, yTop + 0.018, z, 0.006, side); // No.1 on the pack between the U-bolts: a low block, the rail is close over the front pack in this model
+      shock(sh, [sx * 0.47, ySeat - 0.012, z - 0.09], [sx * 0.47, 0.567, z - 0.22], side); // from the seat's ear under the axle, steeply up behind it (ahead of the knuckle arm's tip) to the pin on the rail's side: ~368 mm mount to mount at rest (a 2.5 in lifted LN106's 432 mm less its lift, ?), inside KYB 344054's 260–425 mm
+      box(sm, 0.012, 0.06, 0.05, sx * (railX + 0.041), 0.567, z - 0.22, M.frame); // the upper mount: a plate on the rail's side, its lower half
+      cylX(sm, 0.008, 0.07, sx * (railX + 0.07), 0.567, z - 0.22, M.frame, 12);
+      bumpOnPack(bsPack, x, yTop + 0.018, z, 0.056, side); // No.1 48304-35100/35110 on the pack between the U-bolts, ~75 mm overall with its plate (roughtrax); it meets the rail REST_RISE above the drawn one
       bumpOnFrame(bs, x, z - 0.3); // No.2 on the rail behind the shock bracket, clear of the tie rod ends' swing
     }
     // the torque rod: one, from a bracket on the axle housing's top just inboard of the left spring back and up to a
@@ -369,11 +377,11 @@ export function buildSuspension({M, add, aoSkip, L}) {
       box(seat, 0.07, 0.012, 0.1, x, y + rTube + 0.006, z, M.iron); // the seat, welded on the tube's top
       for (const dz of [-1, 1]) uBolt(ub, x, yTop + 0.012, yUnder - 0.012, z + dz * (rTube + 0.013));
       seatUnder(pl, x, s, yUnder, z, z - 0.11);
-      const yM = railBottomAt(z - 0.3) + 0.085; // the mount on the raised rail's side
+      const yM = railBottomAt(z - 0.3) + 0.035; // the mount low on the raised rail's side: ~445 mm eye to eye at rest, inside a 321–515 mm rear shock (KYB 344428 of the US Pickup, cross-reference ?)
       shock(sh, [s * 0.47, yUnder - 0.012, z - 0.11], [s * 0.47, yM, z - 0.3], side);
       box(sm, 0.012, 0.05, 0.05, s * (railX + 0.041), yM, z - 0.3, M.frame); // the upper mount: a plate on the rail's side
       cylX(sm, 0.008, 0.07, s * (railX + 0.07), yM, z - 0.3, M.frame, 12); // its bolt through the shock's eye
-      bumpOnPack(bsPack, x, yTop + 0.018, z, Math.max(0.012, railBottomAt(z) - yTop - 0.065), side); // the spring bumper by the U-bolts, 40 mm under the raised rail
+      bumpOnPack(bsPack, x, yTop + 0.018, z, 0.084, side); // the spring bumper 48306-35110 by the U-bolts, ~90 mm overall (roughtrax / RBI T284X20E)
       bumpOnFrame(bs, x, z + 0.31); // the frame-side stopper, on the flat rail just ahead of the kick-up
     }
   }

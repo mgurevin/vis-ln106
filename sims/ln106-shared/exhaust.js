@@ -162,8 +162,9 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
   const FP = [F0, [0.25, 0.7, 1.1], [0.3, 0.56, 1.0], [0.32, 0.45, 0.85], [0.31, 0.41, 0.62], [0.3, 0.41, 0.3], [0.29, 0.42, 0.0], [0.3, 0.45, -0.05]]; // down the right of the housing, along the gearbox
   const XO = [[0.3, 0.45, -0.05], [0.3, 0.46, -0.19], [0.22, 0.53, -0.3], [0.15, 0.6, -0.4], [-0.05, 0.64, -0.46], [XL, 0.5, -0.52], FJ]; // outboard of the transfer's front output boss, behind it over the propshaft, to the flange
   const FX = [[0.22, 0.53, -0.3], [0.15, 0.6, -0.4], [0.0, 0.64, -0.455]]; // the braided flex section in the cross run
-  // over the axle inboard of the left spring, then down and out UNDER the spring's rear half (the pack sits on the axle, 26 mm under the rail: no room above it)
-  const TP = [[XL, MY, MZ1 - 0.02], [XL - 0.05, MY + 0.02, MZ1 - 0.12], [-0.3, 0.52, L.ZR - 0.02], [-0.34, 0.46, L.ZR - 0.22], [-0.41, 0.39, L.ZR - 0.4], [-0.49, 0.385, L.ZR - 0.54], [XT, 0.4, ZT]];
+  // over the axle inboard of the left spring, then down and out UNDER the spring's rear half; the pack rides the axle,
+  // REST_RISE (suspension.js) under the drawn rail at rest, so the dip is drawn that much lower than the rail would suggest
+  const TP = [[XL, MY, MZ1 - 0.02], [XL - 0.05, MY + 0.02, MZ1 - 0.12], [-0.3, 0.52, L.ZR - 0.02], [-0.34, 0.4, L.ZR - 0.22], [-0.41, 0.315, L.ZR - 0.4], [-0.49, 0.31, L.ZR - 0.54], [XT, 0.34, ZT]];
   {
     const fp = part('frontPipe', root, [0.4, -0.25, 0], [0.3, 0.55, 1.0]);
     tube(fp, FP, R, M.exPipe);
