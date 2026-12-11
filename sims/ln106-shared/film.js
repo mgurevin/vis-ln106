@@ -25,6 +25,7 @@ import {EXHAUST_PARTS} from './exhaust.js';
 import {DASH_PARTS} from './dash.js';
 import {WIPER_PARTS} from './wiper.js';
 import {HEATER_PARTS} from './heater.js';
+import {BODY_PARTS} from './body.js';
 import {LIGHT_PARTS} from './lights.js';
 import {FUSEBOX_PARTS} from './fusebox.js';
 import {ELEC_VIEWS, FUSE_PARTS, WIRING_PARTS} from './electrical.js';
@@ -57,6 +58,7 @@ export const MODS = {
   lights: {pre: 'a:', list: LIGHT_PARTS, ev: 'aexplode', pose: 'ltExplode'},
   fusebox: {pre: 'b:', list: FUSEBOX_PARTS, ev: 'bexplode', pose: 'fbExplode'},
   heater: {pre: 'i:', list: HEATER_PARTS, ev: 'iexplode', pose: 'hvExplode'},
+  panels: {pre: 'o:', list: BODY_PARTS, ev: 'oexplode', pose: 'bdExplode'},
   // the whole electrical system: a list of full keys across the modules (no set-apart of its own)
   wiring: {pre: '', list: WIRING_PARTS, ev: 'wrexplode', pose: 'wrExplode', keys: WIRING_PARTS.map(([k]) => k)},
   // the battery-to-fuses chain across the modules, with the blocks opened: relay block No.2 (SİGORTA) and junction block No.1 (BLOK); both set the b: parts apart
@@ -184,7 +186,7 @@ const DRIVE_SCRIPT = [
 ];
 export const SCRIPT = [...START_SCRIPT, ...DRIVE_SCRIPT.map((e) => ({...e, t: Math.round((e.t + START.dur) * 100) / 100}))];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'injpump', 'clutch', 'pedals', 'steering', 'handbrake', 'brakes', 'maintenance', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'wiring', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'suspension', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'panels', 'engine', 'alternator', 'starter', 'injpump', 'clutch', 'pedals', 'steering', 'handbrake', 'brakes', 'maintenance', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'wiring', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'suspension', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
@@ -278,6 +280,7 @@ export const VIEW_SOLO = {
   wiper: ['wiper', 'dash', 'steering'],
   lights: ['lights', 'dash', 'steering', 'wiper'],
   heater: ['heater', 'dash', 'steering', 'pedals', 'wiper'],
+  panels: ['panels', 'lights', 'frame'], // the lamps sit in the panels' openings; the rails stay as a ghost under the mounts
   suspension: ['suspension', 'frontAxle', 'rearAxle', 'frame'],
   brakes: ['pedals', 'engine', 'frontAxle', 'rearAxle', 'suspension', 'w:FL', 'w:FR', 'w:RL', 'w:RR', 'frame'],
   maintenance: null, // the whole truck: the service points are everywhere
@@ -339,6 +342,7 @@ const VIEW_FN_MODEL = {
   exhaust: (u) => ({tx: -0.05, ty: 0.45, tz: -0.1, az: -118 + 2 * u, el: 9, d: 6.0, sx: 0, sy: 6}), // the left flank, low: air cleaner and hose above, the centre pipe, muffler and tail pipe along the left rail
   wiper: (u) => ({tx: -0.05, ty: 1.3, tz: 0.75, az: 24 - 2 * u, el: 26, d: 3.0, sx: 0, sy: 2}), // from ahead and above, a little to the left: the arms on the glass, the motor and rods under the cowl, the stalk on the column behind
   dash: (u) => ({tx: -0.45, ty: 1.12, tz: 0.62, az: -165 + 1.5 * u, el: 13, d: 1.2, sx: 0, sy: 0}),
+  panels: (u) => ({tx: 0, ty: 0.95, tz: -0.2, az: -40 + 2 * u, el: 16, d: 7.4, sx: 0, sy: 10}), // the whole truck from the driver's front quarter, as the owner's photos
   heater: (u) => ({tx: 0.32, ty: 1.0, tz: 0.72, az: 198 + 2 * u, el: 12, d: 1.65, sx: 0, sy: 0}), // from the passenger seat: the control panel face on, the blower nearest, the heater unit behind the centre stack
   suspension: (u) => ({tx: 0, ty: 0.42, tz: 0.05, az: 62 - 2 * u, el: 7, d: 5.4, sx: 0, sy: 8}), // low from the left front: both leaf packs, the shocks and the bar under the frame
   brakes: (u) => ({tx: -0.05, ty: 0.5, tz: 0.3, az: 80 - 2 * u, el: 5, d: 5.8, sx: 0, sy: 8}), // from the left: the pedal box through the wall, the tubes along the left rail to both axles
@@ -465,6 +469,7 @@ export const LABELS = {
   exhaust: ['x:airInlet', 'x:airCleaner', 'x:airHose', 'e:intakeManifold', 'e:exhaustManifold', 'x:frontPipe', 'x:crossover', 'x:muffler', 'x:tailPipe', 'x:hangers', 'x:heatShields'],
   dash: ['d:key', 'd:ignSwitch', 'd:speedo', 'd:tacho', 'd:fuelGauge', 'd:tempGauge', 'd:warnLamps', 'd:glowTimer', 'd:ipHarness', 'd:parkSwitch', 's:wheel', 'h:lever'],
   wiper: ['v:stalk', 'v:combSwitch', 'b:fuseWiper', 'v:motorWire', 'v:motor', 'v:crank', 'v:linkRod1', 'v:pivotL', 'v:armL', 'v:bladeL', 'v:washerTank', 'v:nozzles'],
+  panels: ['o:hood', 'o:grille', 'o:frontBumper', 'o:fenderL', 'o:apronL', 'o:cowl', 'o:windshield', 'o:roof', 'o:doorFL', 'o:doorRL', 'o:pillars', 'o:rockers', 'o:mirrors', 'o:cabMounts', 'o:backPanel', 'o:headerBoard', 'o:bedSideL', 'o:wheelHouses', 'o:tailgate', 'o:rearBumper', 'o:mudguards', 'o:bedMounts'],
   heater: ['i:ctrlPanel', 'i:fanSwitch', 'i:tempCable', 'i:inletBox', 'i:blowerMotor', 'i:resistor', 'i:heaterCore', 'i:mixDoor', 'i:modeDoors', 'i:defDuct', 'i:centerRegisters', 'i:footDucts'],
   suspension: ['u:fMainLeaf', 'u:fLeaves', 'u:fHanger', 'u:fShackle', 'u:fUBolts', 'u:fPlate', 'u:fShocks', 'u:fBumpStops', 'u:tRod', 'u:rMainLeaf', 'u:rShackle', 'u:rShocks', 'u:rUBolts'],
   brakes: ['k:brakePedal', 'k:booster', 'k:vacuumHose', 'e:vacuumPump', 'k:brakeMaster', 'k:brakeReservoir', 'k:frontTubes', 'k:frontHoses', 'w:FL:caliper', 'w:FL:disc', 'k:lspv', 'k:rearHose', 'k:axleTubes', 'w:RL:drum', 'w:RL:cylinder'],

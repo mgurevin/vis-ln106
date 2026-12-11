@@ -29,7 +29,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 const PLAYS = [1 / 40, 1 / 20, 1 / 10, 1 / 5, 1 / 2, 1];
 const playText = (p) => (p >= 1 ? tx('1× HIZ', '1× SPEED') : tx(`1 / ${Math.round(1 / p)} HIZ`, `1 / ${Math.round(1 / p)} SPEED`));
-const ALL_SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'suspension', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
+const ALL_SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'panels', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'suspension', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
 
 const CSS = (top) => `
 html,body{background:#eceef0;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
@@ -145,7 +145,7 @@ export function runLive() {
   let camTgt = null; // the camera target the last frame headed to, for the pan and zoom maths
   const cam = {...VIEW_FN.hero(0)};
   let cut = 'solid';
-  const look = {glass: 0, explode: 0, body: 1, fade: 0, wide: 1, wexplode: 0, brake: 0, park: 0, flow: 1, eflow: 0, only: 0, lid: 0, mod: Object.fromEntries(Object.keys(MODS).map((k) => [k, 0]))};
+  const look = {glass: 0, explode: 0, body: 1, panels: 0, fade: 0, wide: 1, wexplode: 0, brake: 0, park: 0, flow: 1, eflow: 0, only: 0, lid: 0, mod: Object.fromEntries(Object.keys(MODS).map((k) => [k, 0]))};
   let onlyKeys = WIRING_KEYS; // the set the ghost-fade keeps solid: the TESİSAT view's parts, or the SİGORTA/BLOK views' battery-to-fuses chain
   const ov = {labels: 1, body: 1, frame: 1, isolate: 0, charts: 1, brake: 0, park: 0, flow: 1, schematic: 0};
   let wheel = 'FL'; // the picked wheel end
@@ -1275,6 +1275,7 @@ export function runLive() {
       // the yellow current particles only in the electrical views or while an electrical part is picked
       look.eflow += ((ELEC_VIEWS.has(view) || selected.some(isElecKey) ? 1 : 0) - look.eflow) * k;
       look.body += ((ov.body ? 1 : 0) - look.body) * k;
+      look.panels += ((view === 'panels' ? 1 : 0) - look.panels) * (1 - Math.exp(-dt / 0.4)); // the body panels only in the KAPORTA view
       look.fade += ((ov.isolate ? 1 : 0) - look.fade) * k;
       const onlySet = view === 'wiring' ? WIRING_KEYS : view === 'fuses' || view === 'junction' ? FUSE_KEYS : null;
       if (onlySet) onlyKeys = onlySet;
@@ -1291,6 +1292,7 @@ export function runLive() {
         clutch: d.clutch,
         glass: look.glass,
         body: 0.85 * look.body * (0.3 + 0.7 * look.wide),
+        panels: look.panels,
         frame: ov.frame * (0.22 + 0.78 * look.wide),
         solo: solo || (look.fade > 0.01 && soloFor(view, wheel) ? soloFor(view, wheel) : null),
         fade: look.fade,

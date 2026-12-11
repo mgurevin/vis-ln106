@@ -240,7 +240,7 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
   const RY0 = 0.535;
   const RY1 = 1.01;
   const RC = new V3(0, (RY0 + RY1) / 2, RZ);
-  const neck = new V3(-0.2, RY1 + 0.087, RZ); // the filler neck's top, the neck standing on the top tank
+  const neck = new V3(-0.2, RY1 + 0.07, RZ); // the filler neck's top, the short neck standing on the top tank (the cap's top 1.092 under the hood line 1.115, body.js)
   const RT = new V3(-0.45, 0.835, 1.98); // the reserve tank's centre, its bottom just above the steering gear's bracket on the rail
   const fanY = fanYIn ?? L.crankY + 0.08; // the fan's axis (the water pump's)
   {
@@ -260,9 +260,9 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
     place(add(co, cylY(0.036, 0.085, 0.036, 24), M.coolant, false), RT.x, RT.y - 0.03, RT.z); // in the reserve tank
     noPick(co);
     const rc = part('radCap', root, [0, 0.4, 0.5], [neck.x, neck.y + 0.03, neck.z]);
-    place(add(rc, cylY(0.022, 0.03, 0.022, 24), HOUSE.radiator), neck.x, neck.y - 0.015, neck.z); // the filler neck
+    place(add(rc, cylY(0.022, 0.015, 0.022, 24), HOUSE.radiator), neck.x, neck.y - 0.0075, neck.z); // the filler neck
     place(add(rc, cylY(0.03, 0.012, 0.03, 24), M.steel), neck.x, neck.y + 0.006, neck.z); // the cap
-    place(add(rc, cylY(0.005, 0.03, 0.005, 10), HOUSE.radiator), neck.x - 0.03, neck.y - 0.012, neck.z).rotation.z = Math.PI / 2; // the overflow nipple
+    place(add(rc, cylY(0.005, 0.03, 0.005, 10), HOUSE.radiator), neck.x - 0.03, neck.y, neck.z).rotation.z = Math.PI / 2; // the overflow nipple
     // the water outlet on the head's left front corner: the thermostat housing (16333) on a gasket, the wax thermostat in it, the
     // outlet cap (16331) on two studs with the upper hose stub out of the housing's left face, the by-pass nipple under it (EPC
     // MAB775J for the -9408 builds; the 8/1994 change moved the thermostat to the pump inlet). It stands outboard of the timing
@@ -316,9 +316,9 @@ export function buildFluids({M, HOUSE, add, L, aoSkip = null, pump = {inlet: [-0
     box(rv, 0.106, 0.012, 0.116, M.kFrame, RT.x, RT.y + 0.02, RT.z); // the sheet bracket's band round it
     bar(rv, [RT.x + 0.045, RT.y + 0.02, RT.z], [-RW / 2 - 0.02, RT.y + 0.02, RZ], 0.006, M.kFrame, 8); // to the radiator's side column
     const rh = part('reserveHose', root, [-0.3, 0.5, 0.3], [-0.35, 0.98, 2.0]);
-    tube(rh, [[neck.x - 0.045, neck.y - 0.012, neck.z], [-0.36, 1.03, 2.0], [-0.44, 0.995, RT.z], [RT.x, RT.y + 0.125, RT.z]], 0.006, M.kHose, 6);
-    tube(rh, [[RT.x + 0.025, RT.y + 0.12, RT.z], [RT.x + 0.06, RT.y + 0.05, RT.z], [RT.x + 0.065, RT.y - 0.14, RT.z]], 0.005, M.kHose, 6); // the breather hose, hanging
-    clamp(rh, [neck.x - 0.044, neck.y - 0.012, neck.z], [1, 0, 0], 0.006);
+    tube(rh, [[neck.x - 0.045, neck.y, neck.z], [-0.33, 1.06, 2.03], [-0.36, 1.03, 2.0], [-0.44, 0.995, RT.z], [RT.x, RT.y + 0.125, RT.z]], 0.006, M.kHose, 6);
+    tube(rh, [[RT.x + 0.025, RT.y + 0.12, RT.z], [RT.x + 0.06, RT.y + 0.05, RT.z], [RT.x + 0.065, RT.y - 0.11, RT.z]], 0.005, M.kHose, 6); // the breather hose, hanging (its end above the radiator support's lower member, body.js)
+    clamp(rh, [neck.x - 0.044, neck.y, neck.z], [1, 0, 0], 0.006);
     clamp(rh, [RT.x, RT.y + 0.123, RT.z], [0, 1, 0], 0.006);
     flows.add('coolant', [[US[0] - 0.012, US[1], US[2]], UH[1], UH[2], UH[3], UH[4], [-0.12, 0.86, RZ - 0.005], [-0.2, 0.62, RZ - 0.005], ...LH, PI, [-0.2, 0.615, TI[2]], [-0.14, 0.66, TI[2]], [-0.03, 0.76, 1.65], [0.0, 0.78, 1.6], [0.09, 0.78, 1.4], [0.06, 0.9, 1.22], [-0.02, 0.96, 1.3], [0.08, 0.93, 1.5]], {n: 90, r: 0.0055, speed: 0.09, closed: true});
     flows.add('coolant', [[BP0[0] - 0.01, BP0[1], BP0[2]], ...BP, [TI[0], TI[1], TI[2]]], {n: 12, r: 0.0045, speed: 0.07}); // the by-pass

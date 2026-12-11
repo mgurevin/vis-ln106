@@ -29,7 +29,7 @@ import {LIGHT_PARTS, LIGHT_TXT, TURN_TXT, BEAM_TXT} from './lights.js';
 import {FUSE_PARTS, WIRING_PARTS} from './electrical.js';
 
 export const C = {ink: '#16181b', mute: '#8b8f95', faint: '#c9ccd0', line: '#e1e3e6', panel: 'rgba(248,248,249,.94)', red: '#d6182b', blue: '#3d8fe0', grey: '#9ba0a6', green: '#2fa36b'};
-export const CAMS = ['hero', 'side', 'under', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'suspension', 'pedals', 'steering', 'handbrake', 'brakes', 'maintenance', 'fluids', 'exhaust', 'dash', 'alternator', 'starter', 'injpump', 'wiper', 'lights', 'heater', 'wiring', 'fuses', 'junction'];
+export const CAMS = ['hero', 'side', 'under', 'panels', 'engine', 'clutch', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'suspension', 'pedals', 'steering', 'handbrake', 'brakes', 'maintenance', 'fluids', 'exhaust', 'dash', 'alternator', 'starter', 'injpump', 'wiper', 'lights', 'heater', 'wiring', 'fuses', 'junction'];
 export const CAM_TXT = {
   hero: ['GENEL', 'HERO'],
   side: ['YAN', 'SIDE'],
@@ -58,6 +58,7 @@ export const CAM_TXT = {
   injpump: ['POMPA', 'INJ PUMP'],
   wiper: ['SİLECEK', 'WIPER'],
   heater: ['KALORİFER', 'HEATER'],
+  panels: ['KAPORTA', 'BODY'],
   suspension: ['SÜSPANSİYON', 'SUSPENSION'],
   brakes: ['FRENLER', 'BRAKES'],
   maintenance: ['BAKIM', 'SERVICE'],

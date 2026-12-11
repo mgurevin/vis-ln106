@@ -258,7 +258,7 @@ export function buildPedals({M, HOUSE, add, aoSkip = null, L, pump, vacRoute = n
     const route = vacRoute || [[pump.x - 0.1, pump.y - 0.04, pump.z + 0.02], [pump.x - 0.08, pump.y - 0.12, pump.z + 0.085]];
     const P1 = route[route.length - 1];
     ROUTES.vh = [P0, [xBrake - 0.01, yMc + 0.16, zBoost + 0.1], [xBrake - 0.05, yMc + 0.17, zBoost + 0.16], [-0.5, 1.1, 1.22], [-0.6, 1.08, 1.4], [VT[0], VT[1] + 0.094, VT[2]]]; // up off the booster's seam, over the air cleaner's cap, down to the tank's top port
-    ROUTES.vh2 = [[VT[0] + 0.051, VT[1] + 0.02, VT[2]], [-0.47, 1.0, 1.45], [-0.3, 1.13, 1.36], ...route.slice(1)]; // from its side port over the cam cover to the pump
+    ROUTES.vh2 = [[VT[0] + 0.051, VT[1] + 0.02, VT[2]], [-0.47, 1.0, 1.45], [-0.3, 1.1, 1.36], ...route.slice(1)]; // from its side port over the cam cover to the pump
     add(vh, tube(ROUTES.vh, 0.006), M.kHose);
     add(vh, tube(ROUTES.vh2, 0.006), M.kHose);
     place(add(vh, ringZ(0.006, 0.009, 0.008), M.steelDark), P0[0], P0[1], P0[2]).rotation.x = Math.PI / 2; // the hose clips
@@ -305,7 +305,7 @@ export function buildPedals({M, HOUSE, add, aoSkip = null, L, pump, vacRoute = n
       tube(ROUTES.ft2, 0.0025),
       M.steel,
     ); // No.2 down the rails' inner faces and under the front crossmember (below the fan shroud and the radiator's outlet) to the right bracket
-    for (const [x, y, z] of [[-railX, railTop + 0.007, 1.6], [-railX, railTop + 0.007, 1.85], [0, 0.475, zX - 0.041], [railX, railTop + 0.007, 1.85], [railX, railTop + 0.007, 1.6], [-railX + 0.012, railTop + 0.007, 0.4], [-railX + 0.012, railTop + 0.007, -0.4], [-railX + 0.012, railTop + 0.007, -0.9]]) clamp(ft, x, y, z); // the clamps round the tubes on the rails' tops and under the crossmember
+    for (const [x, y, z] of [[-railX, railTop + 0.007, 1.6], [-railX, railTop + 0.007, 1.85], [0, 0.475, zX - 0.041], [railX, railTop + 0.007, 1.85], [railX, railTop + 0.007, 1.6], [-railX + 0.048, railTop - 0.025, 0.4], [-railX + 0.048, railTop - 0.025, -0.4], [-railX + 0.048, railTop - 0.025, -0.8]]) clamp(ft, x, y, z); // the rear tube's clips on the rail's inner web // the clamps round the tubes on the rails' tops and under the crossmember
     const fh = part('frontHoses', root, [-0.1, -0.3, 0], [-railX - 0.1, railTop - 0.12, 1.37]);
     for (const [s, B] of [[-1, BL], [1, BR]]) {
       place(add(fh, new THREE.BoxGeometry(0.004, 0.034, 0.03), M.steelDark), B[0] + s * 0.003, B[1], B[2]); // the frame bracket
@@ -339,7 +339,7 @@ export function buildPedals({M, HOUSE, add, aoSkip = null, L, pump, vacRoute = n
     const V = [-railX + 0.062, railTopAt(zV) - 0.065, zV]; // the valve body's centre, on the rail's ramp up to the axle
     const inlet = [V[0], V[1] + 0.05, V[2] + 0.01];
     const outlet = [V[0], V[1] - 0.05, V[2] + 0.02];
-    ROUTES.rt1 = [rOut, [xOut - 0.02, yMc - 0.09, zMc + 0.055], [-railX - 0.04, 0.8, zMc + 0.06], [-railX - 0.015, railTop + 0.03, 1.15], [-railX + 0.012, railTop + 0.007, 1.09], [-railX + 0.012, railTop + 0.007, 0.9], [-railX + 0.012, railTop + 0.007, 0.0], [-railX + 0.012, railTop + 0.007, -1.0], [-railX + 0.012, railTop + 0.007, L.kick ? L.kick.z0 : -1.12], [-railX + 0.012, railTopAt(zV - 0.03) + 0.007, zV - 0.03], [-railX + 0.034, railTopAt(zV) + 0.004, zV - 0.006], inlet];
+    ROUTES.rt1 = [rOut, [xOut - 0.02, yMc - 0.09, zMc + 0.055], [-railX - 0.04, 0.8, zMc + 0.06], [-railX - 0.015, railTop + 0.03, 1.15], [-railX + 0.03, railTop + 0.012, 1.1], [-railX + 0.048, railTop - 0.025, 1.04], [-railX + 0.048, railTop - 0.025, 0.0], [-railX + 0.048, railTop - 0.025, -1.0], [-railX + 0.048, railTop - 0.025, -1.08], [-railX + 0.058, railTop + 0.065, -1.15], [V[0], V[1] + 0.083, V[2] + 0.005], inlet]; // along the rail's inner web (the cab and bed mounts sit on its top), over the crossmembers, up over the LSPV into its inlet
     add(rt, tube(ROUTES.rt1, 0.0025), M.steel); // No.1-3: master to the LSPV
     const HB = [-0.25, L.railY - 0.042, L.cbZ - 0.44]; // the rear hose bracket under the crossmember at z −1.1
     ROUTES.rt4 = [outlet, [V[0] + 0.02, V[1] - 0.07, zV + 0.06], [HB[0] - 0.03, HB[1] + 0.002, HB[2] - 0.035], HB];

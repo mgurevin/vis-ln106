@@ -29,6 +29,7 @@ import {buildDash} from './dash.js';
 import {buildWiper} from './wiper.js';
 import {buildLights} from './lights.js';
 import {buildHeater} from './heater.js';
+import {buildBody} from './body.js';
 import {buildFuseBox} from './fusebox.js';
 
 const V3 = THREE.Vector3;
@@ -245,7 +246,7 @@ export function buildTruck() {
   const pedals = (S.pedals = new THREE.Group());
   root.add(pedals);
   // the vacuum hose crosses over the cam cover to the vacuum pump on the alternator's back, right and low
-  const pdx = buildPedals({aoSkip, M, HOUSE, add, L, pump: {x: -0.215, y: L.crankY + 0.2, z: 1.42}, vacRoute: [[-0.3, 1.16, 1.2], [-0.12, 1.15, 1.42], [0.12, 1.08, 1.5], [0.24, 0.97, 1.52], [0.31, 0.86, 1.5], [0.34, 0.78, 1.52], enx.vacPort], xClutch: -0.53, yPivot: L.crankY + 0.5, zPivot: L.blockRear - 0.145, zWall: L.blockRear - 0.07});
+  const pdx = buildPedals({aoSkip, M, HOUSE, add, L, pump: {x: -0.215, y: L.crankY + 0.2, z: 1.42}, vacRoute: [[-0.3, 1.16, 1.2], [-0.12, 1.11, 1.42], [0.12, 1.095, 1.5], [0.24, 0.99, 1.52], [0.31, 0.86, 1.5], [0.34, 0.78, 1.52], enx.vacPort], xClutch: -0.53, yPivot: L.crankY + 0.5, zPivot: L.blockRear - 0.145, zWall: L.blockRear - 0.07});
   pedals.add(pdx.root);
   const PDX = {pd: pdx};
   anchor(pedals, 'pedals', -0.4, L.crankY + 0.5, L.blockRear - 0.1);
@@ -407,6 +408,14 @@ export function buildTruck() {
   const HVX = {hv: hvx};
   anchor(heater, 'heater', 0.3, 1.0, 0.75);
 
+  // ============================================================ the body panels (body.js): shown in the KAPORTA view only, the ghost shell fades out as they fade in
+  const panels = (S.panels = new THREE.Group());
+  root.add(panels);
+  const bdx = buildBody({M, add, aoSkip, L});
+  panels.add(bdx.root);
+  const BDX = {bd: bdx};
+  anchor(panels, 'panels', 0, 1.2, 0);
+
   // ============================================================ wheel ends: wheel, hub, bearings, brake, lock, axle end
   const wheels = (S.wheels = new THREE.Group());
   root.add(wheels);
@@ -483,7 +492,7 @@ export function buildTruck() {
   );
   root.traverse((m) => m.isMesh && (m.userData.mat0 = m.material));
   const ghosted = new Set();
-  const SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'suspension', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
+  const SUBS = ['engine', 'clutch', 'pedals', 'steering', 'handbrake', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'panels', 'gearbox', 'transfer', 'rearProp', 'rearAxle', 'frontProp', 'frontAxle', 'suspension', 'w:FL', 'w:FR', 'w:RL', 'w:RR'];
   // the power-flow glow: an emissive tint on every turning member of the active path (set per frame)
   const flowMats = [M.gear, M.steel, M.steelDark, M.brass];
   const base = new Map(flowMats.map((m) => [m, m.emissive.clone()]));
@@ -782,6 +791,7 @@ export function buildTruck() {
     WPX.wp.update({driver: st.driver, explode: st.wpExplode ?? 0, ...FL});
     // ---- heater: the control, doors, wheel and air from the driver's fan, temperature, mode and inlet; the illumination from the lights; the live wires' traces
     HVX.hv.update({driver: st.driver, explode: st.hvExplode ?? 0, lights: LS, coolant: COOL.c, ...FL});
+    BDX.bd.update({explode: st.bdExplode ?? 0, show: st.panels ?? 0});
 
     // ---- gearbox: shafts and gears from the cascade; sleeves, forks, shafts and the lever from the gear and the shift
     GBX.gb.update({angles: A, gear: st.gear, shift: st.driver ? st.driver.shift : null, explode: st.gbExplode ?? 0});
@@ -825,10 +835,11 @@ export function buildTruck() {
       m.needsUpdate = m.userData.wasGlass !== m.transparent;
       m.userData.wasGlass = m.transparent;
     }
-    ghostMat.uniforms.uA.value = (st.body ?? 0) * 0.7;
-    S.body.userData.edgeMat.opacity = (st.body ?? 0) * 0.55;
-    for (const o of S.body.children) o.userData.on = (st.body ?? 0) > 0.01;
-    S.body.visible = (st.body ?? 0) > 0.01;
+    const bodyA = (st.body ?? 0) * (1 - Math.min(1, Math.max(0, st.panels ?? 0))); // the shell steps aside for the panels
+    ghostMat.uniforms.uA.value = bodyA * 0.7;
+    S.body.userData.edgeMat.opacity = bodyA * 0.55;
+    for (const o of S.body.children) o.userData.on = bodyA > 0.01;
+    S.body.visible = bodyA > 0.01;
     const fo = st.frame ?? 1;
     S.frame.visible = fo > 0.01;
     for (const m of flowMats) m.emissive.copy(base.get(m));

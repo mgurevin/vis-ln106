@@ -381,8 +381,8 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
   const STOP_WIRE = [STOP0, [-0.46, 1.14, 0.9], [-0.55, 1.135, 0.875], [-0.62, 1.11, 0.86], [J.x, J.y, J.z]]; // over the clutch pedal's boss
   const PK = new V3(-0.178, 0.955, 0.7); // the parking brake switch beside the handle's guide tube (handbrake.js)
   const PARK_WIRE = [[PK.x - 0.006, PK.y + 0.006, PK.z], [-0.2, 0.99, 0.72], [-0.3, 1.1, 0.72], [-0.45, 1.19, 0.72], [-0.6, 1.14, 0.76], [J.x, J.y, J.z]];
-  const VS = new V3(-0.385, 1.115, 1.14); // the vacuum warning switch on the booster's hose (pedals.js), ahead of the wiper's left pivot
-  const VAC_WIRE = [[VS.x, VS.y + 0.018, VS.z], [-0.4, 1.145, 1.07], [-0.44, 1.14, 1.04], [-0.49, 1.115, 1.0], [-0.5, 1.108, 0.965]]; // round the front of the wiper's left pivot
+  const VS = new V3(-0.385, 1.103, 1.14); // the vacuum warning switch (its body under the cowl top at 1.136, body.js) on the booster's hose (pedals.js), ahead of the wiper's left pivot
+  const VAC_WIRE = [[VS.x, VS.y + 0.018, VS.z], [-0.4, 1.128, 1.07], [-0.44, 1.125, 1.04], [-0.49, 1.11, 1.0], [-0.5, 1.105, 0.965]]; // round the front of the wiper's left pivot, under the cowl top (body.js 1.136)
   {
     const fw = part('fuelSenderWire', root, [0.3, 0.3, 0], [XR, 0.7, 0.2]);
     tube(fw, FUEL_WIRE, 0.003, M.enWire, 6);
