@@ -282,20 +282,22 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
   const INJ = {x: -0.2, y: 0.8}; // the injection pump's axis, left
   const FAN_Z = 1.9;
   const valveZ = (i, k) => CZ[i] + (k ? -0.026 : 0.026); // k 0 intake (front), 1 exhaust (rear)
-  const yPanB = CY - 0.2; // the pan's bottom face
+  const yRail = CY - 0.0585; // the block's pan rail (the gasket face)
+  const yPanB = CY - 0.168; // the pan's bottom face: 110 mm under the rail, so the deep sump clears the tie rod running under it 13 mm (0.419) with the suspension's travel
 
   // ============================================================ the pan, strainer, drain, oil
   {
     const op = part('oilPan', root, [0, -0.5, 0], [0.15, yPanB + 0.07, 1.12]);
     // the 4WD pan (12101-54133 photos): the deep sump at the rear, z 1.07..1.25, its front wall sloping at 45° up to the shallow
     // front section (floor y 0.49); the right side is cut back over the front differential's carrier and nose (x ≤ 0.07 behind z 1.17)
-    prismX(op, [[1.07, yPanB + 0.1415], [1.07, yPanB], [1.25, yPanB], [1.34, yPanB + 0.09], [1.57, yPanB + 0.09], [1.57, yPanB + 0.1415]], -0.13, 0.07, HOUSE.block);
-    box(op, 0.06, 0.14, 0.1, HOUSE.block, 0.1, yPanB + 0.07, 1.12); // the sump's right strip, z 1.07..1.17 only
-    box(op, 0.01, 0.05, 0.23, HOUSE.block, 0.075, yPanB + 0.115, 1.455); // the shallow section's right lip
-    box(op, 0.3, 0.003, 0.52, M.enGasket, 0, yPanB + 0.1415, 1.32); // its gasket on the block's rail
-    for (const z of [1.1, 1.2, 1.32, 1.44, 1.54]) for (const sx of [-1, 1]) place(hexY(op, 0.005, 0.006), sx * 0.148, yPanB + 0.137, z); // the flange bolts
+    const yShallow = 0.49; // the shallow front section's floor, over the front differential
+    prismX(op, [[1.07, yRail], [1.07, yPanB], [1.25, yPanB], [1.25 + (yShallow - yPanB), yShallow], [1.57, yShallow], [1.57, yRail]], -0.13, 0.07, HOUSE.block);
+    box(op, 0.06, yRail - yPanB, 0.1, HOUSE.block, 0.1, (yRail + yPanB) / 2, 1.12); // the sump's right strip, z 1.07..1.17 only
+    box(op, 0.01, 0.05, 0.23, HOUSE.block, 0.075, yShallow + 0.025, 1.455); // the shallow section's right lip
+    box(op, 0.3, 0.003, 0.52, M.enGasket, 0, yRail, 1.32); // its gasket on the block's rail
+    for (const z of [1.1, 1.2, 1.32, 1.44, 1.54]) for (const sx of [-1, 1]) place(hexY(op, 0.005, 0.006), sx * 0.148, yRail - 0.0045, z); // the flange bolts
     const os = part('oilStrainer', root, [0, -0.3, 0], [0, yPanB + 0.05, 1.12]);
-    tube(os, [[0, CY - 0.07, ZF - 0.03], [0, 0.505, 1.45], [0, 0.47, 1.28], [0, yPanB + 0.035, 1.17]], 0.011, M.steel, 10); // the pick-up pipe (15104-54130): from the pump's suction port at the front of the block back along the pan's floor to the sump
+    tube(os, [[0, CY - 0.07, ZF - 0.03], [0, 0.505, 1.45], [0, 0.502, 1.32], [0, yPanB + 0.035, 1.17]], 0.011, M.steel, 10); // the pick-up pipe (15104-54130): from the pump's suction port at the front of the block back along the pan's floor to the sump
     box(os, 0.05, 0.004, 0.03, M.steel, 0, CY - 0.065, ZF - 0.03); // its two-stud flange at the suction port
     for (const dx of [-0.018, 0.018]) place(add(os, cylY(0.003, 0.012), M.steel), dx, CY - 0.06, ZF - 0.03);
     box(os, 0.07, 0.02, 0.06, M.steel, 0, yPanB + 0.02, 1.16); // the flat screen box down in the sump
@@ -304,8 +306,8 @@ export function buildEngine({M, HOUSE, add, gearGeo, aoSkip, L, E, cylZ: CZ, dec
     place(hexY(dr, 0.0085, 0.012), -0.07, yPanB - 0.006, 1.12);
     place(add(dr, cylY(0.012, 0.002), M.brass), -0.07, yPanB - 0.001, 1.12);
     const eo = part('engineOil', root, [0, -0.42, 0], [0, yPanB + 0.04, 1.12]);
-    box(eo, 0.25, 0.075, 0.09, M.oil, 0, yPanB + 0.042, 1.12, false); // the oil lies in the sump, below the shallow section's floor
-    box(eo, 0.19, 0.075, 0.07, M.oil, -0.03, yPanB + 0.042, 1.2, false);
+    box(eo, 0.25, 0.05, 0.09, M.oil, 0, yPanB + 0.03, 1.12, false); // the oil lies in the sump, below the shallow section's floor
+    box(eo, 0.19, 0.05, 0.07, M.oil, -0.03, yPanB + 0.03, 1.2, false);
     noPick(eo);
   }
 

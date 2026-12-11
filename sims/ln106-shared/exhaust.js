@@ -223,10 +223,19 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
     hanger([0.3, 0.41, 0.3], L.railX - 0.035); // the front pipe's bracket beside the gearbox
     const hs = part('heatShields', root, [0, 0.5, 0], [XL, 0.56, -0.85]);
     box(hs, 0.26, 0.003, MZ0 - MZ1 + 0.08, M.exShield, XL, MY + 0.11, (MZ0 + MZ1) / 2); // over the muffler, under the floor
-    const fs = add(hs, new THREE.CylinderGeometry(R + 0.014, R + 0.014, 0.42, 16, 1, true, 0, Math.PI), M.exShield, false);
-    fs.position.set(0.31, 0.47, 0.88);
-    fs.rotation.x = -Math.PI / 2;
-    fs.rotation.z = Math.PI / 2; // the front pipe's insulator No.1, open toward the frame
+    // the front pipe's insulator No.1: two stamped half shells following the pipe's slope down the right of the clutch housing
+    // (FP[1]..FP[2]..FP[3]), round its inboard side, open toward the frame, 11 mm off the pipe (the housing's flange passes 13 mm inboard)
+    for (const [A, B] of [[FP[1], FP[2]], [FP[2], FP[3]]]) {
+      const fa = new THREE.Vector3(...A);
+      const fb = new THREE.Vector3(...B);
+      const len = fa.distanceTo(fb) + 0.02;
+      const fsG = new THREE.CylinderGeometry(R + 0.011, R + 0.011, len, 16, 1, true, 0, Math.PI);
+      fsG.rotateY(Math.PI); // the covered half on −x (inboard)
+      const fs = add(hs, fsG, M.exShield, false);
+      fs.position.copy(fa).add(fb).multiplyScalar(0.5);
+      fs.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), fb.clone().sub(fa).normalize());
+      fs.translateX(0.004); // a touch outboard of the pipe's axis, clear of the housing's flange
+    }
   }
 
   for (const p of parts) {
