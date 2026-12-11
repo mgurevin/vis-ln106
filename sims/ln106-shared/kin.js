@@ -31,6 +31,11 @@ export const SPEC = {
   steer: {rMin: 6.4, ratio: 20.5, trapezoid: {a: 0.075, b: 0.2}},
   mass: 1580,
   gvm: 2730,
+  // load scenarios (truck.js suspStep): a bed load at the bed's centre, a trailer's tongue load on the tow ball; the
+  // presets the page offers (kg) and where they act (metres, sprung frame)
+  // the LN106R 3L 4×4 dual cab per the Australian Redbook-derived listings: kerb 1565 kg, GVM 2730, payload 1165, GCM 4230,
+  // towing 1500 kg braked / 600 unbraked; the ball load 150 kg is the 10 % rule (the Hayman Reese bar's own rating is 180)
+  load: {bed: [300, 500], tongue: 150, tow: {braked: 1500, unbraked: 600, ball: 150}, payload: 1165, at: {bed: {z: -1.7, y: 0.95}, tongue: {z: -2.72, y: 0.55}}},
   eta: 0.9, // driveline efficiency used for the wheel torque readout
 };
 export const GEARS = ['R', 'N', 1, 2, 3, 4, 5];

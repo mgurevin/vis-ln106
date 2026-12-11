@@ -338,7 +338,7 @@ export function createConsole(app) {
   group(tx('KATMANLAR', 'OVERLAYS'), OVERLAYS, OV_TXT);
 
   // ------------------------------------------------------------ drive cycle
-  add(`<div class="pn" style="left:430px;top:752px;width:740px;height:108px"></div>`);
+  add(`<div class="pn" style="left:430px;top:752px;width:740px;height:114px"></div>`);
   add(`<div class="cp" style="position:absolute;left:445px;top:763px;font-weight:700">${tx('SÜRÜŞ DÖNGÜSÜ', 'DRIVE CYCLE')}</div>`);
   add(`<div class="cp mu" style="position:absolute;left:560px;top:763px;font-weight:500">${tx('KONTAK, MARŞ, KALKIŞ, 1-2-3 KAVİS, 4, POYRA, 4H, FREN, 4L TAM DÖNÜŞ', 'KEY, START, LAUNCH, 1-2-3 CURVE, 4, HUBS, 4H, BRAKE, 4L FULL LOCK')}</div>`);
   const phaseTr = add(`<div style="position:absolute;left:445px;top:781px;width:500px;font-size:15px;font-weight:700;letter-spacing:-.1px;color:${C.red};white-space:nowrap"></div>`);
@@ -348,8 +348,14 @@ export function createConsole(app) {
   const tlTicks = add(`<div style="position:absolute;left:0;top:0"></div>`);
   const tlFill = add(`<div style="position:absolute;left:${TL.x}px;top:826px;height:3px;background:${C.red}"></div>`);
   const tlKnob = add(`<div style="position:absolute;top:820px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:#fff;border:2px solid ${C.red};box-sizing:border-box"></div>`);
-  const tlTime = add(`<div class="cp mu" style="position:absolute;left:446px;top:838px;font-size:8.4px;font-weight:500;font-family:'JetBrains Mono',monospace"></div>`);
-  const tlHint = add(`<div class="cp mu" style="position:absolute;right:${1600 - 946}px;top:838px;font-size:7.8px;font-weight:500"></div>`);
+  const tlTime = add(`<div class="cp mu" style="position:absolute;left:446px;top:834px;font-size:8.4px;font-weight:500;font-family:'JetBrains Mono',monospace"></div>`);
+  const tlHint = add(`<div class="cp mu" style="position:absolute;right:${1600 - 946}px;top:834px;font-size:7.8px;font-weight:500"></div>`);
+  // the suspension's inputs (truck.js suspStep): a road bump under both wheels, the left or the right one only (the axle
+  // rolls about the other wheel's contact), then the load carried: empty, a bed load, a trailer's tongue load (kin.js SPEC.load)
+  add(`<div class="cp mu" style="position:absolute;left:446px;top:850px;font-size:7.8px;font-weight:500">${tx('SÜSPANSİYON', 'SUSPENSION')}</div>`);
+  for (const [i, k, a, b] of [[0, 'bumpBoth', 'TÜMSEK', 'BUMP'], [1, 'bumpL', 'SOL TEKER', 'LEFT WHEEL'], [2, 'bumpR', 'SAĞ TEKER', 'RIGHT WHEEL']]) btn[k] = add(`<div class="tb" style="left:${518 + i * 60}px;top:846px;width:56px;height:17px;padding:0;font-size:7px;letter-spacing:.3px">${tx(a, b)}</div>`);
+  add(`<div class="cp mu" style="position:absolute;left:708px;top:850px;font-size:7.8px;font-weight:500">${tx('YÜK', 'LOAD')}</div>`);
+  for (const [i, k, a, b, w] of [[0, 'load_empty', 'BOŞ', 'EMPTY', 34], [1, 'load_bed300', '300 KG', '300 KG', 40], [2, 'load_bed500', '500 KG', '500 KG', 40], [3, 'load_trailer', 'RÖMORK', 'TRAILER', 48]]) btn[k] = add(`<div class="tb" style="left:${[736, 774, 818, 862][i]}px;top:846px;width:${w}px;height:17px;padding:0;font-size:7px;letter-spacing:.3px">${tx(a, b)}</div>`);
   add(`<div style="position:absolute;left:968px;top:770px;width:1px;height:76px;background:${C.line}"></div>`);
   add(`<div class="cp mu" style="position:absolute;left:986px;top:770px;font-size:7.8px;font-weight:500">${tx('TEKERLEK TORKU', 'WHEEL TORQUE')}</div>`);
   const wtBig = add(`<div style="position:absolute;left:985px;top:783px;font-size:26px;font-weight:800;letter-spacing:-1.2px;line-height:1;color:${C.ink}"></div>`);
@@ -569,6 +575,7 @@ export function createConsole(app) {
         btn.hvTemp.textContent = tx(...(TEMP_TXT[s.temp] || TEMP_TXT.HOT));
         btn.hvMode.textContent = tx(...(HMODE_TXT[s.hmode] || HMODE_TXT.FOOTDEF));
         btn.hvInlet.textContent = tx(...(INLET_TXT[s.inlet] || INLET_TXT.FRESH));
+      for (const k of ['empty', 'bed300', 'bed500', 'trailer']) btn[`load_${k}`].classList.toggle('on', (s.loadK || 'empty') === k);
         onBtn('hvTemp', hvOn, s.temp === 'COLD' ? C.ink : C.red);
         onBtn('hvMode', hvOn, C.red);
         onBtn('hvInlet', hvOn, C.red);
@@ -650,8 +657,12 @@ export function createConsole(app) {
             const roll = Math.abs(u.roll) < 0.05 ? '' : ` · ${tx('YATIŞ', 'ROLL')} ${u.roll > 0 ? tx('SAĞA', 'RIGHT') : tx('SOLA', 'LEFT')} ${Math.abs(u.roll).toFixed(1)}°`;
             const contact = u.contact.length ? ` · ${tx('TAKOZ TEMAS', 'BUMPER CONTACT')}: ${u.contact.map((k) => names[k]).join(', ')}` : '';
             const bump = u.bump ? ` · ${tx('TÜMSEK', 'BUMP')}` : '';
+            const ld = u.load || {};
+            const loadTxt = ld.bed ? ` · ${tx('KASADA', 'BED LOAD')} ${ld.bed} KG` : ld.tongue ? ` · ${tx('RÖMORK TOP YÜKÜ', 'TRAILER BALL LOAD')} ${ld.tongue} KG` : '';
+            const ar = u.axleRoll || {f: 0, r: 0};
+            const axle = Math.abs(ar.f) > 0.05 || Math.abs(ar.r) > 0.05 ? ` · ${tx('AKS EĞİMİ', 'AXLE TILT')} ${tx('Ö', 'F')} ${ar.f.toFixed(1)}° / ${tx('A', 'R')} ${ar.r.toFixed(1)}°` : '';
             const gain = u.gain > 1 || u.shown < 0.95 ? ` · ${tx('GÖSTERİM', 'DISPLAY')} ×${u.shown < 0.95 ? u.shown.toFixed(1) : u.gain}` : '';
-            partsSub.textContent = `${tx('ÖN', 'F')} ${mm(u.fL)}/${mm(u.fR)} · ${tx('ARKA', 'R')} ${mm(u.rL)}/${mm(u.rR)} mm · ${pitch} ${Math.abs(u.pitch).toFixed(1)}°${roll}${contact}${bump}${gain} · ${tx('YAY SABİTLERİ TAHMİNİ', 'SPRING RATES ESTIMATED')}`;
+            partsSub.textContent = `${tx('ÖN', 'F')} ${mm(u.fL)}/${mm(u.fR)} · ${tx('ARKA', 'R')} ${mm(u.rL)}/${mm(u.rR)} mm · ${pitch} ${Math.abs(u.pitch).toFixed(1)}°${roll}${contact}${bump}${loadTxt}${axle}${gain} · ${tx('YAY SABİTLERİ SATIŞ SONRASI EŞDEĞERİ ?', 'SPRING RATES: AFTERMARKET EQUIVALENTS ?')}`;
           } else {
             partsSub.textContent = `${tx('ÖN', 'FRONT')} ${SUSP_SPEC.front.leaves + 1} ${tx('YAPRAK', 'LEAVES')} · ${tx('ARKA', 'REAR')} ${SUSP_SPEC.rear.leaves + 1} ${tx('YAPRAK', 'LEAVES')} · ${tx('VİRAJ DEMİRİ YOK', 'NO STABILIZER BAR')}`;
           }

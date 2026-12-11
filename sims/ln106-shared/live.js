@@ -454,6 +454,10 @@ export function runLive() {
     buildUI();
     if (detail && detail.open) detail.refresh(selected);
   };
+  // the load presets (kin.js SPEC.load): the key, the bed load and the tongue load in kg
+  const LOADS = ['empty', ...SPEC.load.bed.map((kg) => `bed${kg}`), 'trailer'];
+  const loadOf = (k) => (!k || k === 'empty' ? {bed: 0, tongue: 0} : k === 'trailer' ? {bed: 0, tongue: SPEC.load.tongue} : {bed: +k.slice(3), tongue: 0});
+
   const mobAct = {
     touch: () => (lastInput = T),
     setView: (k) => {
@@ -476,9 +480,17 @@ export function runLive() {
       takeOver();
       paused = !paused;
     },
-    bump: () => {
+    bump: (side = 'both') => {
       takeOver();
-      ov.bumpAt = T; // a road bump under the front axle, then the rear
+      ov.bumpAt = T; // a road bump under the front axle, then the rear: both wheels, or the left or the right one only
+      ov.bumpSide = side;
+    },
+    bumpL: () => mobAct.bump('L'),
+    bumpR: () => mobAct.bump('R'),
+    load: (k) => {
+      // the load scenarios: empty, a bed load (kg), a trailer's tongue load on the tow ball (kin.js SPEC.load)
+      takeOver();
+      ov.load = k == null ? LOADS[(LOADS.indexOf(ov.load || 'empty') + 1) % LOADS.length] : k;
     },
     suspGain: () => {
       takeOver();
@@ -679,6 +691,16 @@ export function runLive() {
         goManual();
         pulseBtn(`ign${k}`);
         setIgn(k);
+      });
+    for (const [k, side] of [['bumpBoth', 'both'], ['bumpL', 'L'], ['bumpR', 'R']])
+      ui.btn[k].addEventListener('click', () => {
+        pulseBtn(k);
+        mobAct.bump(side);
+      });
+    for (const k of LOADS)
+      ui.btn[`load_${k}`].addEventListener('click', () => {
+        pulseBtn(`load_${k}`);
+        mobAct.load(k);
       });
     for (const [k, v] of [['steerL', -1], ['steerC', 0], ['steerR', 1]])
       ui.btn[k].addEventListener('click', () => {
@@ -968,6 +990,13 @@ export function runLive() {
     } else if (key === '-' || key === '_') {
       takeOver();
       ov.bumpAt = T; // a road bump under the front axle, then the rear
+      ov.bumpSide = 'both';
+    } else if (key === '(' || key === ')') {
+      takeOver();
+      ov.bumpAt = T; // a single wheel's bump: the left ( or the right ) wheels, front then rear
+      ov.bumpSide = key === '(' ? 'L' : 'R';
+    } else if (key === '&') {
+      mobAct.load();
     } else if (key === 'b') {
       takeOver();
       ov.brake = ov.brake ? 0 : 1;
@@ -1312,6 +1341,8 @@ export function runLive() {
         steer: d.steer ?? 0,
         suspGain: ov.suspGain || 1,
         bumpAt: ov.bumpAt ?? null,
+        bumpSide: ov.bumpSide || 'both',
+        load: loadOf(ov.load),
         driver: d,
         only: look.only > 0.01 ? onlyKeys : null, // the TESİSAT view keeps the electrical parts solid, the SİGORTA/BLOK views the battery-to-fuses chain; the rest fades
         onlyK: look.only,
@@ -1352,6 +1383,7 @@ export function runLive() {
             paused,
             sound: snd.on(),
             suspGain: ov.suspGain || 1,
+            loadK: ov.load || 'empty',
             cut,
             lowBlocked: !auto && lowBlocked(),
             scale,

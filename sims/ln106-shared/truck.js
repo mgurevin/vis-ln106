@@ -546,13 +546,19 @@ export function buildTruck() {
     hRoll: 0.3, // the CG above the springs' roll axis (estimate: the roll centre near the spring eyes, ~0.42 m up)
     kRoll: 15000, // N·m/rad the leaf packs' own roll stiffness beyond their vertical rates (clamped leaves twist; estimate)
     cRoll: 600,
-    k: {f: 38000, r: 48000}, // N/m per spring (estimates)
+    // N/m per spring: no Toyota rate is published; the 'stock weight' aftermarket replacements for this chassis give the
+    // front ≈ 254 lbf/in (OME CS009FA) and the rear a two-stage pack, ≈ 217 lbf/in on the main leaves and ≈ 388 lbf/in
+    // once the overload leaves bear (OME CS009R, 4+2) — taken as the stock pack's shape, marked ? on the cards
+    k: {f: 44000, r: 40000},
+    k2: {r: {k: 28000, at: 0.04}}, // the rear's second stage: the extra rate past 40 mm of compression (estimate)
     c: {f: 2100, r: 2400}, // N·s/m per shock (estimates, ζ ≈ 0.3)
     gap: {f: sux.gaps.f + REST_RISE, r: sux.gaps.r + REST_RISE}, // the bumpers' clearance at ride height: the model's own, the rails risen by REST_RISE over the drawn packs (~38 / ~64 mm; owners' anecdotes 50–55 mm, no stock figure found)
     kB: 5e6, // a bumper against the rail
     cB: 2e4,
-    reb: 0.06, // the shocks' rebound limit from ride height
-    bump: {h: 0.04, dur: 0.25}, // the road bump: a half-sine, 40 mm over a quarter second at the front, then the rear
+    reb: {f: 0.09, r: 0.115}, // the shocks' rebound limit from ride height: the droop left in the stock-length shocks' strokes (KYB 344054 165 mm / 344254 211 mm, estimates)
+    bump: {h: 0.04, dur: 0.25}, // the road bump: a half-sine, 40 mm over a quarter second at the front, then the rear; both wheels or one side
+    bump1: {h: 0.08, dur: 0.35}, // a single wheel's bump: 80 mm, the axle rolling about the other wheel's contact
+    loads: SPEC.load.at, // where a bed load and a trailer's tongue load act
     springs: [
       {key: 'fL', z: L.ZF, x: -L.railX, side: 'f'},
       {key: 'fR', z: L.ZF, x: L.railX, side: 'f'},
@@ -560,7 +566,9 @@ export function buildTruck() {
       {key: 'rR', z: L.ZR, x: L.railX, side: 'r'},
     ],
   };
-  const SUSP = {h: 0, th: 0, ph: 0, vh: 0, vth: 0, vph: 0, lastT: null, lastV: null, ax: 0, ay: 0, gain: 1, gDisp: 1, bumpAt: null, d: {}, sq: {}, contact: new Set(), forced: null, out: null};
+  const SUSP = {h: 0, th: 0, ph: 0, vh: 0, vth: 0, vph: 0, lastT: null, lastV: null, ax: 0, ay: 0, gain: 1, gDisp: 1, bumpAt: null, bumpSide: 'both', load: {bed: 0, tongue: 0}, road: {fL: 0, fR: 0, rL: 0, rR: 0}, axle: {f: 0, r: 0}, d: {}, sq: {}, contact: new Set(), forced: null, out: null};
+  const AXM = new THREE.Matrix4();
+  const TMP5 = new THREE.Matrix4();
   const DINV = new THREE.Matrix4();
   const DMF = new THREE.Matrix4();
   const DMR = new THREE.Matrix4();
@@ -583,52 +591,81 @@ export function buildTruck() {
       SUSP.ax = SUSP.forced.ax ?? SUSP.ax;
       SUSP.ay = SUSP.forced.ay ?? SUSP.ay;
     }
-    const Mpitch = -SP.mS * SUSP.ax * SP.hcg;
-    const Mroll = -SP.mS * SUSP.ay * SP.hRoll;
-    // the road: a bump under the front axle at bumpAt, under the rear one wheelbase later
-    const zg = {f: 0, r: 0};
-    const vzg = {f: 0, r: 0};
+    // the loads carried: a bed load and a trailer's tongue load (kg) add their weight and their pitching moment about the
+    // springs' rest (the kerb load is already balanced in d = 0), and their mass to the sprung mass
+    const ld = st.load || {};
+    const mB = Math.max(0, ld.bed || 0);
+    const mT = Math.max(0, ld.tongue || 0);
+    SUSP.load = {bed: mB, tongue: mT};
+    const mS = SP.mS + mB + mT;
+    const Iy = SP.Iy + mB * SP.loads.bed.z * SP.loads.bed.z + mT * SP.loads.tongue.z * SP.loads.tongue.z;
+    const WL = 9.81 * (mB + mT);
+    const Mpitch = -mS * SUSP.ax * SP.hcg + 9.81 * (mB * SP.loads.bed.z + mT * SP.loads.tongue.z);
+    const Mroll = -mS * SUSP.ay * SP.hRoll;
+    // the road under each wheel: a bump under the front axle at bumpAt, under the rear one wheelbase later; both wheels
+    // of the axle, or only the left or the right (a single wheel's bump, taller)
+    const zw = {fL: 0, fR: 0, rL: 0, rR: 0};
+    const vzw = {fL: 0, fR: 0, rL: 0, rR: 0};
     if (SUSP.bumpAt != null) {
+      const one = SUSP.bumpSide === 'L' || SUSP.bumpSide === 'R';
+      const B = one ? SP.bump1 : SP.bump;
       const lag = Math.max(0.2, Math.min(1.2, SPEC.wheelbase / Math.max(2.5, Math.abs(v))));
       for (const [side, t0] of [['f', SUSP.bumpAt], ['r', SUSP.bumpAt + lag]]) {
-        const u = ((st.time ?? 0) - t0) / SP.bump.dur;
+        const u = ((st.time ?? 0) - t0) / B.dur;
         if (u > 0 && u < 1) {
-          zg[side] = SP.bump.h * Math.sin(Math.PI * u);
-          vzg[side] = ((SP.bump.h * Math.PI) / SP.bump.dur) * Math.cos(Math.PI * u);
+          for (const s of ['L', 'R']) {
+            if (one && SUSP.bumpSide !== s) continue;
+            zw[side + s] = B.h * Math.sin(Math.PI * u);
+            vzw[side + s] = ((B.h * Math.PI) / B.dur) * Math.cos(Math.PI * u);
+          }
         }
       }
-      if ((st.time ?? 0) - SUSP.bumpAt > 1.6 + SP.bump.dur) SUSP.bumpAt = null;
+      if ((st.time ?? 0) - SUSP.bumpAt > 1.6 + B.dur) SUSP.bumpAt = null;
+    }
+    SUSP.road = zw;
+    // each live axle is a rigid beam on its two wheels: under a spring at x it sits at the wheels' mean height, tilted
+    // by their difference over the track (x − = left, the wheels at ±half)
+    const roadAt = (sp, w) => {
+      const hL = w[sp.side + 'L'];
+      const hR = w[sp.side + 'R'];
+      const half = sp.side === 'f' ? L.XF : L.XR;
+      return (hL + hR) / 2 - ((sp.x / half) * (hL - hR)) / 2;
+    };
+    for (const side of ['f', 'r']) {
+      const half = side === 'f' ? L.XF : L.XR;
+      SUSP.axle[side] = Math.asin(Math.max(-1, Math.min(1, (zw[side + 'L'] - zw[side + 'R']) / (2 * half)))); // + right down
     }
     const n = Math.max(1, Math.ceil(dtAll / 0.002));
     const dt = dtAll / n;
     SUSP.contact.clear();
     for (let i = 0; i < n; i++) {
-      let Fz = 0;
+      let Fz = WL; // the load's weight presses the body down (+h)
       let My = Mpitch;
       let Mx = Mroll - SP.kRoll * SUSP.ph - SP.cRoll * SUSP.vph;
       for (const sp of SP.springs) {
-        const d = SUSP.h + sp.z * SUSP.th + sp.x * SUSP.ph + zg[sp.side];
-        const vd = SUSP.vh + sp.z * SUSP.vth + sp.x * SUSP.vph + vzg[sp.side];
+        const d = SUSP.h + sp.z * SUSP.th + sp.x * SUSP.ph + roadAt(sp, zw);
+        const vd = SUSP.vh + sp.z * SUSP.vth + sp.x * SUSP.vph + roadAt(sp, vzw);
         let F = SP.k[sp.side] * d + SP.c[sp.side] * vd;
+        if (SP.k2[sp.side] && d > SP.k2[sp.side].at) F += SP.k2[sp.side].k * (d - SP.k2[sp.side].at); // the overload leaves bear
         const gap = SP.gap[sp.side]; // the bumper meets the rail
         if (d > gap) {
           F += SP.kB * (d - gap) + (vd > 0 ? SP.cB * vd : 0);
           SUSP.contact.add(sp.key);
         }
-        if (d < -SP.reb) F += SP.kB * (d + SP.reb) + (vd < 0 ? SP.cB * vd : 0); // the shock tops out
+        if (d < -SP.reb[sp.side]) F += SP.kB * (d + SP.reb[sp.side]) + (vd < 0 ? SP.cB * vd : 0); // the shock tops out
         Fz -= F;
         My -= F * sp.z;
         Mx -= F * sp.x;
         SUSP.d[sp.key] = d;
       }
-      SUSP.vh += (Fz / SP.mS) * dt;
-      SUSP.vth += (My / SP.Iy) * dt;
+      SUSP.vh += (Fz / mS) * dt;
+      SUSP.vth += (My / Iy) * dt;
       SUSP.vph += (Mx / SP.Ix) * dt;
       SUSP.h += SUSP.vh * dt;
       SUSP.th += SUSP.vth * dt;
       SUSP.ph += SUSP.vph * dt;
     }
-    return zg;
+    return zw;
   };
   /** a subsystem group straight under the moving root, pinned to the ground: its matrix = Dm·(its own pose) */
   const pinTop = (grp, Dm) => {
@@ -704,8 +741,9 @@ export function buildTruck() {
       if (st.bumpAt != null && st.bumpAt !== SUSP.bumpSeen) {
         SUSP.bumpSeen = st.bumpAt;
         SUSP.bumpAt = st.bumpAt;
+        SUSP.bumpSide = st.bumpSide || 'both';
       }
-      const zg = dtS > 0 ? suspStep(st, dtS) : {f: 0, r: 0};
+      const zw = dtS > 0 ? suspStep(st, dtS) : SUSP.road;
       // the display's gain: the visitor's ×1/×2/×3, capped so that no pack bumper is shown pushed through the rail, and
       // fading as the truck comes apart
       let gCap = SUSP.gain;
@@ -721,8 +759,13 @@ export function buildTruck() {
       root.rotation.z = -g * SUSP.ph;
       root.updateMatrix();
       DINV.copy(root.matrix).invert();
-      DMF.copy(DINV).multiply(TMP4.makeTranslation(0, g * zg.f, 0));
-      DMR.copy(DINV).multiply(TMP4.makeTranslation(0, g * zg.r, 0));
+      // each axle rises by its wheels' mean and rolls about its centre by their difference over the track (the mirror in
+      // x reverses a z-rotation's sense, as for the body's roll)
+      for (const [side, Dm, zA] of [['f', DMF, L.ZF], ['r', DMR, L.ZR]]) {
+        const hc = (g * (zw[side + 'L'] + zw[side + 'R'])) / 2;
+        AXM.makeTranslation(0, L.TR + hc, zA).multiply(TMP4.makeRotationZ(-g * SUSP.axle[side])).multiply(TMP5.makeTranslation(0, -L.TR, -zA));
+        Dm.copy(DINV).multiply(AXM);
+      }
       const dd = {};
       const ddD = {}; // the deflection from the DRAWN pose: the rise less, so the packs arch at rest
       const sq = {};
@@ -750,6 +793,10 @@ export function buildTruck() {
         shown: +SUSP.gDisp.toFixed(2), // the gain actually drawn (capped by the model's bumper clearance)
         contact,
         bump: SUSP.bumpAt != null,
+        bumpSide: SUSP.bumpSide,
+        road: {fL: Math.round(1000 * zw.fL), fR: Math.round(1000 * zw.fR), rL: Math.round(1000 * zw.rL), rR: Math.round(1000 * zw.rR)},
+        axleRoll: {f: +((SUSP.axle.f * 180) / Math.PI).toFixed(2), r: +((SUSP.axle.r * 180) / Math.PI).toFixed(2)},
+        load: {...SUSP.load},
         gap: {f: Math.round(1000 * SP.gap.f), r: Math.round(1000 * SP.gap.r)},
         gapModel: {f: Math.round(1000 * SP.gap.f), r: Math.round(1000 * SP.gap.r)},
         rise: Math.round(1000 * REST_RISE), // the sprung mass's static rise over the drawn pose
