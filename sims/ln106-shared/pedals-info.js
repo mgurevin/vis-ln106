@@ -47,9 +47,14 @@ export const PD_INFO = {
     pn: v('44610-3D120 → 3D121 (LN100/106/107, sağdan direksiyon satırı ?) · çek valf No.1 44730-60050 · çap ve tek/çift diyafram bulunamadı', '44610-3D120 → 3D121 (LN100/106/107, RHD row ?) · check valve No.1 44730-60050 · diameter and single/tandem not found'),
   },
   'k:vacuumHose': {
-    tr: 'Vakum hortumu takviyenin çek valfinden motorun sol yanı boyunca alternatörün arkasındaki vakum pompasına gider; kelepçelerle tutulur. Çatlak bir hortum pedalı sertleştirir.',
-    en: 'The vacuum hose runs from the booster\'s check valve along the engine\'s left side to the vacuum pump behind the alternator, held by clips. A cracked hose makes the pedal hard.',
+    tr: 'İki vakum hortumu: takviyenin çek valfinden hava filtresinin üzerinden sol davlumbazdaki vakum deposuna, depodan motor kapağı üzerinden alternatörün arkasındaki vakum pompasına; kelepçelerle tutulur. Çatlak bir hortum pedalı sertleştirir.',
+    en: 'Two vacuum hoses: from the booster\'s check valve over the air cleaner to the vacuum tank on the left apron, and from the tank over the cam cover to the vacuum pump behind the alternator, held by clips. A cracked hose makes the pedal hard.',
     pn: v('bağlantıdan çek valfe hortum 44773-35500 · pompa bağlantısı 90405-09150 (doğrulandı) · EPC vakum deposu 44704-35070 da listeler (modelde yok)', 'union-to-check-valve hose 44773-35500 · pump union 90405-09150 (verified) · the EPC also lists vacuum reservoir 44704-35070 (not modelled)'),
+  },
+  'k:vacuumTank': {
+    tr: 'Vakum deposu dizelde pompanın ürettiği vakumu biriktirir: motor çalışırken depo dolar, art arda birkaç frende takviyenin boşalttığı havayı pompa yetişmeden depo karşılar. Üst ağzı takviyeye, yan ağzı pompaya gider. EPC\'de listelidir; aracın üstündeki yeri bulunamadı, modeldeki yer (sol davlumbaz, hava filtresi ile hidrolik deposu arasında) varsayımdır.',
+    en: 'On the diesel the vacuum tank stores what the pump draws: it fills while the engine runs and covers a few quick brake applications before the pump catches up. Its top port goes to the booster, the side port to the pump. The EPC lists it; where it sits on the LN106 was not found, so the model\'s place (left apron between the air cleaner and the PS reservoir) is an assumption.',
+    pn: v('vakum deposu 44704-35070 (EPC satırı) · yeri doğrulanmadı ?', 'vacuum tank 44704-35070 (EPC row) · location unconfirmed ?'),
   },
   'k:brakeMaster': {
     tr: 'Tandem ana silindir takviyenin önüne cıvatalıdır: iki piston arka arkaya iki ayrı devreyi (ön, arka) basar; biri kaçırırsa öteki fren yapmayı sürdürür. Çıkışlar sol yanındadır.',

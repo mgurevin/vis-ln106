@@ -18,7 +18,7 @@ const pick = (pre, list, keys, tag = null) =>
 
 // full key, Turkish name, English name
 export const BRAKE_PARTS = [
-  ...pick('k:', PEDAL_PARTS, ['brakePedal', 'brakeSpring', 'stopSwitch', 'boosterRod', 'booster', 'vacuumHose']),
+  ...pick('k:', PEDAL_PARTS, ['brakePedal', 'brakeSpring', 'stopSwitch', 'boosterRod', 'booster', 'vacuumHose', 'vacuumTank']),
   ...pick('e:', ENGINE_PARTS, ['vacuumPump']),
   ...pick('k:', PEDAL_PARTS, ['brakeMaster', 'brakeReservoir', 'frontTubes', 'frontHoses', 'caliperTubes']),
   ...pick('w:FL:', WHEEL_PARTS.front, ['disc', 'pads', 'padPins', 'caliper', 'calSeals', 'calBolts'], ['Sol ön', 'Left front']),

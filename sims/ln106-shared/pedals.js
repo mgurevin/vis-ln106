@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import {cylX, cylY, cylZ, helixY, ringZ, smoother} from './gearbox.js';
 import {flowSet} from './flow.js';
+import {aim, pin} from './motion.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -29,7 +30,8 @@ export const PEDAL_PARTS = [
   ['stopSwitch', 'Fren lambası müşiri', 'Stop lamp switch'],
   ['boosterRod', 'Takviye itme çubuğu, çatalı, pimi ve körüğü', 'Booster operating rod, clevis, pin & boot'],
   ['booster', 'Fren takviyesi (vakum servo) ve çek valfi', 'Brake booster (vacuum servo) & check valve'],
-  ['vacuumHose', 'Vakum hortumu: takviyeden motor kapağı üzerinden vakum pompasına', 'Vacuum hose: booster over the cam cover to the vacuum pump'],
+  ['vacuumHose', 'Vakum hortumları: takviyeden depoya, depodan motor kapağı üzerinden vakum pompasına', 'Vacuum hoses: booster to the tank, tank over the cam cover to the vacuum pump'],
+  ['vacuumTank', 'Vakum deposu (sol davlumbaz, hava filtresi ile hidrolik deposu arasında: yeri ?) ve kelepçe braketi', 'Vacuum tank (left apron between the air cleaner and the PS reservoir: location ?) & strap bracket'],
   ['brakeMaster', 'Fren merkezi (tandem ana silindir)', 'Brake master cylinder (tandem)'],
   ['brakeReservoir', 'Fren hidrolik deposu ve seviye müşirli kapağı', 'Brake fluid reservoir & level-switch cap'],
   ['frontTubes', 'Ön fren boruları ve 3 yollu bağlantılar: merkezden şasi üzerinden ön hortum braketlerine', 'Front brake tubes & 3-ways: master to the frame hose brackets'],
@@ -72,6 +74,14 @@ export function buildPedals({M, HOUSE, add, aoSkip = null, L, pump, vacRoute = n
   const parts = [];
   const byKey = {};
   const ROUTES = {}; // the tubes' and hoses' centrelines, for the traces
+  // the motion's registers (motion.js): groups pinned to an axle, spans reaching from the frame to an axle
+  const PINS = {f: [], r: []};
+  const SPANS = []; // {g, a0 (the frame end), b0 (the axle end), side}
+  const sub = (parent) => {
+    const g = new THREE.Group();
+    parent.add(g);
+    return g;
+  };
   const part = (key, parent, ex, at = [0, 0, 0]) => {
     const g = new THREE.Group();
     parent.add(g);
@@ -109,6 +119,7 @@ export function buildPedals({M, HOUSE, add, aoSkip = null, L, pump, vacRoute = n
 
   const railX = L.railX;
   const railTop = L.railY + 0.075;
+  const railTopAt = (z) => (L.railYAt ? L.railYAt(z) : L.railY) + 0.075; // the rails rise over the rear axle
   const yMc = yPivot - 0.13; // the booster's and the master cylinders' axis, the pedals' clevises: the 9" booster's rim then clears the cowl harness and the wiper pivot's crank
   const yTunnel = L.crankY ?? 0.6;
   const rTunnel = 0.25;
@@ -231,12 +242,25 @@ export function buildPedals({M, HOUSE, add, aoSkip = null, L, pump, vacRoute = n
     place(add(bs, new THREE.BoxGeometry(0.07, 0.07, 0.008), M.steelDark), xBrake, yMc, zBoost + 0.148); // the master cylinder's seat
     for (const dy of [-0.025, 0.025]) place(add(bs, cylZ(0.0045, 0.02), M.steel), xBrake, yMc + dy, zBoost + 0.16); // the master's studs
     place(add(bs, cylY(0.009, 0.022), M.gbPlastic), xBrake, yMc + 0.123, zBoost + 0.075); // the check valve on top
+    // the vacuum tank: a canister standing on the left apron between the air cleaner and the power steering reservoir
+    // (the EPC lists 44704-35070; where it sits on the LN106 was not found, so the place is the model's), the hose
+    // from the booster's check valve over the air cleaner to its top port, a second from its side port to the pump
+    const VT = [-0.6, 0.88, 1.48];
+    const vt = part('vacuumTank', root, [-0.3, 0.35, 0.2], [VT[0], VT[1] + 0.12, VT[2]]);
+    place(add(vt, cylY(0.04, 0.16, 0.04, 28), M.steelDark), VT[0], VT[1], VT[2]);
+    for (const dy of [-0.08, 0.08]) place(add(vt, cylY(0.034, 0.006, 0.034, 28), M.steelDark), VT[0], VT[1] + dy, VT[2]); // the domed ends' rims
+    place(add(vt, cylY(0.006, 0.014, 0.006, 10), M.steelDark), VT[0], VT[1] + 0.087, VT[2]); // the top port, to the booster
+    place(add(vt, cylX(0.006, 0.014, 10), M.steelDark), VT[0] + 0.044, VT[1] + 0.02, VT[2]); // the side port, to the pump
+    place(add(vt, new THREE.BoxGeometry(0.004, 0.1, 0.03), M.kFrame), VT[0] - 0.044, VT[1] - 0.02, VT[2]); // the strap bracket's leg on the apron
+    place(add(vt, ringZ(0.04, 0.046, 0.016), M.kFrame), VT[0], VT[1] - 0.03, VT[2]).rotation.x = Math.PI / 2; // the strap round the canister
     const vh = part('vacuumHose', root, [-0.3, 0.3, 0.3], [-0.1, 1.17, 1.3]);
     const P0 = [xBrake, yMc + 0.135, zBoost + 0.075];
     const route = vacRoute || [[pump.x - 0.1, pump.y - 0.04, pump.z + 0.02], [pump.x - 0.08, pump.y - 0.12, pump.z + 0.085]];
     const P1 = route[route.length - 1];
-    ROUTES.vh = [P0, [xBrake + 0.01, yMc + 0.13, zBoost + 0.2], ...route];
+    ROUTES.vh = [P0, [xBrake - 0.01, yMc + 0.16, zBoost + 0.1], [xBrake - 0.05, yMc + 0.17, zBoost + 0.16], [-0.5, 1.1, 1.22], [-0.6, 1.08, 1.4], [VT[0], VT[1] + 0.094, VT[2]]]; // up off the booster's seam, over the air cleaner's cap, down to the tank's top port
+    ROUTES.vh2 = [[VT[0] + 0.051, VT[1] + 0.02, VT[2]], [-0.47, 1.0, 1.45], [-0.3, 1.13, 1.36], ...route.slice(1)]; // from its side port over the cam cover to the pump
     add(vh, tube(ROUTES.vh, 0.006), M.kHose);
+    add(vh, tube(ROUTES.vh2, 0.006), M.kHose);
     place(add(vh, ringZ(0.006, 0.009, 0.008), M.steelDark), P0[0], P0[1], P0[2]).rotation.x = Math.PI / 2; // the hose clips
     place(add(vh, ringZ(0.006, 0.009, 0.008), M.steelDark), P1[0], P1[1] + 0.006, P1[2]).rotation.x = Math.PI / 2;
   }
@@ -287,13 +311,18 @@ export function buildPedals({M, HOUSE, add, aoSkip = null, L, pump, vacRoute = n
       place(add(fh, new THREE.BoxGeometry(0.004, 0.034, 0.03), M.steelDark), B[0] + s * 0.003, B[1], B[2]); // the frame bracket
       place(hex(fh, 0.007, 0.012, 'x'), B[0] + s * 0.01, B[1], B[2]); // the hose end on it
       const A = [s * (railX + 0.056), L.TR + 0.06, L.ZF - 0.02]; // the bracket on the axle tube's top, between the U-bolt and the housing's end flange
-      place(add(fh, new THREE.BoxGeometry(0.024, 0.004, 0.03), M.steelDark), A[0], A[1] - 0.004, A[2]);
-      place(add(fh, new THREE.BoxGeometry(0.004, 0.013, 0.03), M.steelDark), A[0] - s * 0.01, A[1] - 0.0125, A[2]); // the bracket's tab, standing on the tube's top
-      place(hex(fh, 0.007, 0.012, 'y'), A[0], A[1] + 0.004, A[2]);
+      const fhA = sub(fh); // the axle bracket rides the front axle
+      PINS.f.push(fhA);
+      place(add(fhA, new THREE.BoxGeometry(0.024, 0.004, 0.03), M.steelDark), A[0], A[1] - 0.004, A[2]);
+      place(add(fhA, new THREE.BoxGeometry(0.004, 0.013, 0.03), M.steelDark), A[0] - s * 0.01, A[1] - 0.0125, A[2]); // the bracket's tab, standing on the tube's top
+      place(hex(fhA, 0.007, 0.012, 'y'), A[0], A[1] + 0.004, A[2]);
       ROUTES[s < 0 ? 'fhL' : 'fhR'] = [[B[0] + s * 0.016, B[1], B[2]], [s * (railX + 0.049), 0.6, 1.345], [s * (railX + 0.05), 0.5, 1.34], [s * (railX + 0.052), L.TR + 0.088, 1.342], [s * (railX + 0.06), L.TR + 0.085, 1.375], [A[0], A[1] + 0.02, A[2]]];
-      add(fh, tube(ROUTES[s < 0 ? 'fhL' : 'fhR'], 0.0055), M.kHose); // straight down behind the spring plate, between the U-bolt and the shock's lower eye, then forward under the plate to the bracket
+      const fhS = sub(fh); // the hose: from the frame bracket (its anchor) to the axle bracket, stretching with the travel
+      add(fhS, tube(ROUTES[s < 0 ? 'fhL' : 'fhR'], 0.0055), M.kHose); // straight down behind the spring plate, between the U-bolt and the shock's lower eye, then forward under the plate to the bracket
+      SPANS.push({g: fhS, a0: new V3(...ROUTES[s < 0 ? 'fhL' : 'fhR'][0]), b0: new V3(...ROUTES[s < 0 ? 'fhL' : 'fhR'].at(-1)), side: 'f'});
     }
     const ct = part('caliperTubes', root, [0, -0.3, 0.1], [-railX - 0.18, L.TR + 0.07, L.ZF - 0.1]);
+    PINS.f.push(ct); // on the axle: the tubes ride with it
     for (const s of [-1, 1]) {
       const A = [s * (railX + 0.056), L.TR + 0.054, L.ZF - 0.02];
       const C = [s * (L.XF - 0.094), L.TR + 0.03, L.ZF - 0.12]; // the caliper's inboard half, its inner face
@@ -307,10 +336,10 @@ export function buildPedals({M, HOUSE, add, aoSkip = null, L, pump, vacRoute = n
   {
     const rt = part('rearTube', root, [-0.2, -0.2, 0], [-railX, railTop + 0.01, -0.6]);
     const zV = L.ZR + 0.22; // the LSPV, on the left rail's inner face ahead of the axle
-    const V = [-railX + 0.062, L.railY + 0.01, zV]; // the valve body's centre
+    const V = [-railX + 0.062, railTopAt(zV) - 0.065, zV]; // the valve body's centre, on the rail's ramp up to the axle
     const inlet = [V[0], V[1] + 0.05, V[2] + 0.01];
     const outlet = [V[0], V[1] - 0.05, V[2] + 0.02];
-    ROUTES.rt1 = [rOut, [xOut - 0.02, yMc - 0.09, zMc + 0.055], [-railX - 0.04, 0.8, zMc + 0.06], [-railX - 0.015, railTop + 0.03, 1.15], [-railX + 0.012, railTop + 0.007, 1.09], [-railX + 0.012, railTop + 0.007, 0.9], [-railX + 0.012, railTop + 0.007, 0.0], [-railX + 0.012, railTop + 0.007, -1.0], [-railX + 0.012, railTop + 0.007, zV - 0.03], [-railX + 0.04, railTop - 0.005, zV], inlet];
+    ROUTES.rt1 = [rOut, [xOut - 0.02, yMc - 0.09, zMc + 0.055], [-railX - 0.04, 0.8, zMc + 0.06], [-railX - 0.015, railTop + 0.03, 1.15], [-railX + 0.012, railTop + 0.007, 1.09], [-railX + 0.012, railTop + 0.007, 0.9], [-railX + 0.012, railTop + 0.007, 0.0], [-railX + 0.012, railTop + 0.007, -1.0], [-railX + 0.012, railTop + 0.007, L.kick ? L.kick.z0 : -1.12], [-railX + 0.012, railTopAt(zV - 0.03) + 0.007, zV - 0.03], [-railX + 0.034, railTopAt(zV) + 0.004, zV - 0.006], inlet];
     add(rt, tube(ROUTES.rt1, 0.0025), M.steel); // No.1-3: master to the LSPV
     const HB = [-0.25, L.railY - 0.042, L.cbZ - 0.44]; // the rear hose bracket under the crossmember at z −1.1
     ROUTES.rt4 = [outlet, [V[0] + 0.02, V[1] - 0.07, zV + 0.06], [HB[0] - 0.03, HB[1] + 0.002, HB[2] - 0.035], HB];
@@ -329,13 +358,17 @@ export function buildPedals({M, HOUSE, add, aoSkip = null, L, pump, vacRoute = n
     place(add(ls, cylX(0.006, 0.014), M.steel), pivot[0], pivot[1], pivot[2]); // the lever's pin
     bar(ls, pivot, tip, 0.005, M.steelDark); // the lever
     const AB = [V[0], L.TR + 0.042, L.ZR + 0.012]; // the bracket on the axle tube
-    place(add(ls, new THREE.BoxGeometry(0.03, 0.03, 0.004), M.steelDark), AB[0], AB[1] + 0.01, AB[2]);
-    place(add(ls, new THREE.BoxGeometry(0.03, 0.004, 0.03), M.steelDark), AB[0], AB[1] - 0.003, AB[2] + 0.013);
+    const lsAB = sub(ls); // the axle bracket rides the rear axle
+    PINS.r.push(lsAB);
+    place(add(lsAB, new THREE.BoxGeometry(0.03, 0.03, 0.004), M.steelDark), AB[0], AB[1] + 0.01, AB[2]);
+    place(add(lsAB, new THREE.BoxGeometry(0.03, 0.004, 0.03), M.steelDark), AB[0], AB[1] - 0.003, AB[2] + 0.013);
     const sTop = [tip[0], tip[1] - 0.012, tip[2] - 0.006];
     const sBot = [AB[0], AB[1] + 0.03, AB[2] - 0.006];
-    spring(ls, sTop, sBot, 0.009, 0.0015, 11);
+    const lsS = sub(ls); // the spring and its shackles: from the lever's tip to the axle bracket, stretching with the travel (the valve reads it)
+    SPANS.push({g: lsS, a0: new V3(...sTop), b0: new V3(...sBot), side: 'r'});
+    spring(lsS, sTop, sBot, 0.009, 0.0015, 11);
     for (const [p, q] of [[tip, sTop], [[AB[0], AB[1] + 0.02, AB[2]], sBot]]) {
-      const ring = add(ls, new THREE.TorusGeometry(0.007, 0.0015, 6, 18), M.steel); // the shackles at both ends
+      const ring = add(lsS, new THREE.TorusGeometry(0.007, 0.0015, 6, 18), M.steel); // the shackles at both ends
       ring.position.set((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2);
       ring.rotation.y = Math.PI / 2;
     }
@@ -344,9 +377,14 @@ export function buildPedals({M, HOUSE, add, aoSkip = null, L, pump, vacRoute = n
     place(hex(rh, 0.007, 0.012, 'y'), HB[0], HB[1] - 0.006, HB[2]);
     const T = [-0.3, L.TR + 0.046, L.ZR - 0.02]; // the tee on the axle tube's top
     ROUTES.rh = [[HB[0], HB[1] - 0.012, HB[2]], [HB[0] - 0.02, HB[1] - 0.09, HB[2] - 0.1], [T[0] + 0.01, T[1] + 0.025, T[2] + 0.08], [T[0], T[1] + 0.012, T[2]]];
-    add(rh, tube(ROUTES.rh, 0.0055), M.kHose); // drops early, under the tail pipe's run over the axle
-    place(hex(rh, 0.007, 0.012, 'y'), T[0], T[1] + 0.012, T[2]);
+    const rhS = sub(rh); // the hose: from the crossmember bracket (its anchor) to the tee on the axle, stretching with the travel
+    add(rhS, tube(ROUTES.rh, 0.0055), M.kHose); // drops early, under the tail pipe's run over the axle
+    SPANS.push({g: rhS, a0: new V3(...ROUTES.rh[0]), b0: new V3(...ROUTES.rh.at(-1)), side: 'r'});
+    const rhT = sub(rh); // its end on the tee rides the rear axle
+    PINS.r.push(rhT);
+    place(hex(rhT, 0.007, 0.012, 'y'), T[0], T[1] + 0.012, T[2]);
     const at = part('axleTubes', root, [0, 0.25, -0.25], [0.2, L.TR + 0.15, L.ZR - 0.1]);
+    PINS.r.push(at); // on the axle: the tee and tubes ride with it
     place(add(at, new THREE.BoxGeometry(0.03, 0.016, 0.022), M.steelDark), T[0], T[1], T[2]); // the tee
     const zA = L.ZR - 0.085; // behind the axle tubes, clear of the rear U-bolts' legs (the springs sit on the tubes)
     const yA = L.TR + 0.02;
@@ -451,7 +489,8 @@ export function buildPedals({M, HOUSE, add, aoSkip = null, L, pump, vacRoute = n
   bf([...ROUTES.ft0, ...ROUTES.ft2.slice(1), ...ROUTES.fhR.slice(1), ...ROUTES.ctR.slice(1)], 64);
   bf([...ROUTES.rt1, ...ROUTES.rt4, ...ROUTES.rh.slice(1), ...ROUTES.atL.slice(1)], 72);
   bf([...ROUTES.rt1, ...ROUTES.rt4, ...ROUTES.rh.slice(1), ...ROUTES.atR.slice(1)], 84);
-  const vacF = flows.add('vac', ROUTES.vh, {n: 16, r: 0.0038, speed: 0.22});
+  const vacF = flows.add('vac', ROUTES.vh, {n: 12, r: 0.0038, speed: 0.22});
+  const vacF2 = flows.add('vac', ROUTES.vh2, {n: 14, r: 0.0038, speed: 0.22});
 
   const explodeK = (p, ex) => {
     const far = Math.min(1, p.ex.length() / 0.4);
@@ -460,17 +499,24 @@ export function buildPedals({M, HOUSE, add, aoSkip = null, L, pump, vacRoute = n
   const yTipA = yCr + 0.05;
 
   /** st: {brake 0..1, throttle 0..1, explode 0..1, engineOn, flow 0..1, time, k} */
+  const tmpB = new V3();
   const update = (st) => {
     const ex = st.explode ?? 0;
     for (const p of parts) {
       tmp.copy(p.ex);
       p.g.position.copy(p.base).addScaledVector(tmp, explodeK(p, ex));
     }
+    // the motion (st.D: D⁻¹ per axle in this frame, motion.js): what bolts to an axle rides it, the hoses and the LSPV spring stretch to it
+    if (st.D) {
+      for (const side of ['f', 'r']) for (const g of PINS[side]) pin(g, st.D[side], root);
+      for (const sp of SPANS) aim(sp.g, sp.a0, sp.b0, sp.a0, tmpB.copy(sp.b0).applyMatrix4(st.D[sp.side]), true);
+    }
     const b = clamp01(st.brake ?? 0);
     pedalB.rotation.x = -0.3 * b;
     const fl = st.flow ?? 0;
     for (const f of brakeF) f.update(st.time ?? 0, b > 0.05 ? fl : 0, 0.6 + b);
     vacF.update(st.time ?? 0, st.engineOn ? fl : 0, st.k ?? 1);
+    vacF2.update(st.time ?? 0, st.engineOn ? fl : 0, st.k ?? 1);
     rodB.position.z = 0.1 * Math.sin(0.3 * b); // the clevis, 100 mm below the pivot, goes forward into the booster
     const t = clamp01(st.throttle ?? 0);
     pedalA.rotation.x = -0.35 * t;

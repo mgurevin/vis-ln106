@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import {cylX, cylY, cylZ, helixY, ringZ, smoother} from './gearbox.js';
 import {STARTER} from './engine.js';
+import {flowSet} from './flow.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -69,7 +70,7 @@ const tube = (pts, r, seg = 8) => new THREE.TubeGeometry(new THREE.CatmullRomCur
  * rear face where the flywheel bolts on; zRear: the housing's rear face (the gearbox case's front); rFront / rRear:
  * the housing's radii at those faces. Returns {root, parts, byKey, update}.
  */
-export function buildClutch({M, HOUSE, gearGeo, add, zFace, zRear, rFront = 0.21, rRear = 0.12}) {
+export function buildClutch({M, HOUSE, gearGeo, add, aoSkip = null, zFace, zRear, rFront = 0.21, rRear = 0.12}) {
   const names = Object.fromEntries(CLUTCH_PARTS.map(([k, tr, en]) => [k, {tr, en}]));
   M.gbGasket ||= new THREE.MeshStandardMaterial({color: '#b9a57c', roughness: 0.95, metalness: 0});
   M.gbSeal ||= new THREE.MeshStandardMaterial({color: '#4b3331', roughness: 0.85, metalness: 0.05});
@@ -268,6 +269,8 @@ export function buildClutch({M, HOUSE, gearGeo, add, zFace, zRear, rFront = 0.21
   // ============================================================ hydraulics: release cylinder, tubes, hose, master cylinder, reservoir
   const xPed0 = -0.53; // the pedal and master cylinder line (LHD: left of the steering column, pedals.js puts the brake at −0.37)
   const yMc0 = 0.4; // the master cylinder's axis, on the firewall
+  const flows = flowSet(root, M, aoSkip);
+  const CLF = [];
   const rodG = new THREE.Group();
   {
     const rc = part('releaseCylinder', root, [-0.3, -0.1, 0], [xSide - 0.02, yCyl - 0.02, zCyl]);
@@ -296,10 +299,16 @@ export function buildClutch({M, HOUSE, gearGeo, add, zFace, zRear, rFront = 0.21
     for (const [p, dir] of [[J, 1], [B, -1]]) place(add(hz, cylZ(0.008, 0.012, 0.008, 6), M.steelDark), p[0] + dir * 0.006, p[1], p[2]).rotation.y = Math.PI / 2; // the end fittings
     place(add(hz, new THREE.BoxGeometry(0.03, 0.004, 0.03), M.steelDark), B[0], B[1] - 0.004, B[2]); // the bracket on the rail's top
     const tb = part('tube', root, [-0.3, 0.25, 0], [-0.37, 0.25, zF - 0.02]);
-    add(tb, tube([[xSide, yCyl + 0.031, zCyl + 0.02], [xSide - 0.01, 0.06, zCyl + 0.02], [xSide - 0.03, 0.09, zCyl + 0.02], J], 0.0025), M.steel); // No.2, on the housing
+    const HZ = [J, [xSide - 0.05, 0.14, zCyl + 0.03], [-0.36, 0.12, zCyl + 0.025], B];
+    const T2 = [[xSide, yCyl + 0.031, zCyl + 0.02], [xSide - 0.01, 0.06, zCyl + 0.02], [xSide - 0.03, 0.09, zCyl + 0.02], J];
+    add(tb, tube(T2, 0.0025), M.steel); // No.2, on the housing
     const zW = zF - 0.07; // the firewall
-    add(tb, tube([B, [B[0] - 0.02, 0.1, B[2] - 0.01], [-0.47, 0.17, zW + 0.03], [xPed0 + 0.02, 0.3, zW + 0.025], [xPed0, yMc0 - 0.06, zW + 0.025], [xPed0, yMc0 - 0.026, zW + 0.025]], 0.0025), M.steel); // No.1, up the firewall to the master's outlet
+    const T1 = [B, [B[0] - 0.02, 0.1, B[2] - 0.01], [-0.47, 0.17, zW + 0.03], [xPed0 + 0.02, 0.3, zW + 0.025], [xPed0, yMc0 - 0.06, zW + 0.025], [xPed0, yMc0 - 0.026, zW + 0.025]];
+    add(tb, tube(T1, 0.0025), M.steel); // No.1, up the firewall to the master's outlet
     for (const [x, y, z] of [[xSide - 0.018, 0.075, zCyl], [-0.47, 0.17, zW + 0.03], [xPed0 + 0.02, 0.3, zW + 0.025]]) place(add(tb, new THREE.BoxGeometry(0.012, 0.012, 0.004), M.steelDark), x, y, z); // the clamps
+    // the fluid (AKIŞ): from the master cylinder's outlet down tube No.1, the hose and tube No.2 to the release
+    // cylinder, creeping while the pedal is down (it carries the pressure)
+    CLF.push(flows.add('brake', [...[...T1].reverse(), ...[...HZ].reverse().slice(1), ...[...T2].reverse().slice(1)], {n: 40, r: 0.0042, speed: 0.05}));
   }
   const xPed = xPed0;
   const yMc = yMc0;
@@ -391,6 +400,7 @@ export function buildClutch({M, HOUSE, gearGeo, add, zFace, zRear, rFront = 0.21
     rodG.position.z = zCyl - 0.033 - travel * ((xPivot - xSide) / 0.08); // the fork's outer end, by its lever ratio
     pedalG.rotation.x = -0.4 * rel;
     mcRod.position.z = zWall + 0.1 * Math.sin(0.4 * rel); // the clevis, 100 mm below the pivot
+    for (const f of CLF) f.update(st.time ?? 0, (st.flow ?? 0) * (rel > 0.04 ? 1 : 0) * (1 - Math.min(1, ex)), (st.k ?? 1) * (0.5 + rel));
   };
   return {root, parts, byKey, fly, cover, disc, update};
 }

@@ -204,7 +204,9 @@ export function buildLights({M, add, aoSkip, L}) {
   const LIC_C = [0, LIC[1] + 0.02, LIC[2] + 0.02];
   const FG_L = [-0.7, 0.99, 1.95]; // the front ground bolts on the aprons (EB on the left; the right is the model's)
   const FG_R = [0.7, 0.99, 1.95];
-  const RG = [-0.44, 0.67, -2.32]; // the rear ground bolt on the left rail's rear end (not verified)
+  const dyAt = (z) => (L.railYAt ? L.railYAt(z) - L.railY : 0); // the rails' rise over the rear axle
+  const up = (p) => [p[0], p[1] + dyAt(p[2]), p[2]]; // a point clipped to the rail, lifted with it
+  const RG = up([-0.44, 0.67, -2.32]); // the rear ground bolt on the left rail's rear end (not verified)
   // the harness runs: the engine room main wire's lamp branch from relay block No.2 forward along the right apron,
   // across the front panel's top to the left, back along the left apron to the cowl grommet; the junction to the
   // grommet inside the cowl; the main wire's branch along the firewall to the relay block (dash.js draws it); the
@@ -222,16 +224,16 @@ export function buildLights({M, add, aoSkip, L}) {
   const SIDE_LW = [[-0.715, 0.965, 1.88], [-0.78, 0.955, 1.7], SL_C];
   const SIDE_RW = [[0.715, 0.965, 1.88], [0.78, 0.955, 1.7], SR_C];
   const KG_W = [J.toArray(), [-0.728, 1.0, 0.81], [-0.74, 0.88, 0.82], KG];
-  const REAR = [J.toArray(), [-0.73, 1.0, 0.78], [-0.75, 0.72, 0.78], [-0.77, 0.6, 0.6], [-0.77, 0.585, 0.0], [-0.77, 0.585, -0.75], [-0.6, 0.6, -0.85], [-0.435, 0.675, -0.92], [-0.435, 0.675, -1.3], [-0.435, 0.675, -1.8], [-0.435, 0.675, -2.3], [-0.5, 0.74, -2.4], [-0.66, 0.88, -2.44], RL_C];
-  const REAR_X = [[-0.435, 0.675, -2.3], [-0.3, 0.68, -2.4], [0.3, 0.68, -2.4], [0.435, 0.675, -2.3], [0.5, 0.74, -2.4], [0.66, 0.88, -2.44], RR_C];
-  const LIC_W = [[-0.3, 0.68, -2.4], [-0.15, 0.66, -2.52], LIC_C];
+  const REAR = [J.toArray(), [-0.73, 1.0, 0.78], [-0.75, 0.72, 0.78], [-0.77, 0.6, 0.6], [-0.77, 0.585, 0.0], [-0.77, 0.585, -0.75], [-0.6, 0.6, -0.85], [-0.435, 0.675, -0.92], [-0.435, 0.675, -1.1], up([-0.435, 0.68, -1.24]), up([-0.435, 0.685, -1.38]), up([-0.435, 0.685, -1.8]), up([-0.435, 0.685, -2.3]), up([-0.5, 0.75, -2.4]), [-0.66, 0.92, -2.44], RL_C];
+  const REAR_X = [up([-0.435, 0.685, -2.3]), up([-0.3, 0.68, -2.4]), up([0.3, 0.68, -2.4]), up([0.435, 0.675, -2.3]), up([0.5, 0.74, -2.4]), [0.66, 0.92, -2.44], RR_C];
+  const LIC_W = [up([-0.3, 0.68, -2.4]), up([-0.15, 0.66, -2.52]), LIC_C];
   const GND_CL = [CL_C, [-0.73, 0.93, 2.0], FG_L];
   const GND_TL = [TL_C, [-0.64, 0.6, 2.1], [-0.7, 0.9, 2.0], FG_L];
   const GND_CR = [CR_C, [0.73, 0.93, 2.0], FG_R];
   const GND_TR = [TR_C, [0.64, 0.6, 2.1], [0.7, 0.9, 2.0], FG_R];
-  const GND_RL = [RL_C, [-0.6, 0.8, -2.4], RG];
-  const GND_RR = [RR_C, [0.6, 0.8, -2.42], [0, 0.69, -2.38], RG];
-  const GND_LIC = [LIC_C, [-0.2, 0.64, -2.5], [-0.4, 0.72, -2.38], RG];
+  const GND_RL = [RL_C, up([-0.6, 0.8, -2.4]), RG];
+  const GND_RR = [RR_C, up([0.6, 0.8, -2.42]), up([0, 0.69, -2.38]), RG];
+  const GND_LIC = [LIC_C, up([-0.2, 0.64, -2.5]), up([-0.4, 0.72, -2.38]), RG];
   // the stop lamp switch's lead (dash.js draws the switch wires to the junction; the trace runs it as the STOP circuit)
   const STOP_W = [J.toArray(), [-0.62, 1.1, 0.86], [-0.46, 1.13, 0.9], STOP0];
 
@@ -396,7 +398,7 @@ export function buildLights({M, add, aoSkip, L}) {
     tube(rh, REAR_X, 0.005);
     tube(rh, LIC_W, 0.003);
     for (const c of [RL_C, RR_C, LIC_C]) box(rh, 0.016, 0.012, 0.012, M.enBatt, ...c);
-    for (const z of [-1.1, -1.5, -1.9]) ringAt(rh, [-0.435, 0.675, z], [0, 0, 1], 0.0075, 0.004, 0.002, M.kFrame); // the rail clips
+    for (const z of [-1.1, -1.5, -1.9]) ringAt(rh, up([-0.435, z < -1.2 ? 0.685 : 0.675, z]), [0, 0, 1], 0.0075, 0.004, 0.002, M.kFrame); // the rail clips
     box(rh, 0.02, 0.012, 0.03, M.gbPlastic, -0.6, 0.6, -0.85); // the floor grommet
   }
   const rearLamp = (key, sx, turnMat) => {

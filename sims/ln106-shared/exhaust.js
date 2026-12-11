@@ -209,8 +209,9 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
     for (const [dx, dz] of [[-0.035, 0.02], [0.035, 0.02], [0, -0.028]]) place(hexY(cl, 0.007, 0.006), F0[0] + dx, F0[1] - 0.009, F0[2] + dz); // the manifold flange nuts on the three studs
     // the hangers: a rubber ring between a bracket on the frame and a pin on the pipe
     const hg = part('hangers', root, [0, -0.65, 0], [XL, 0.5, -0.6]);
-    const hanger = (p, railX) => {
-      box(hg, 0.006, 0.05, 0.025, M.kFrame, railX, p[1] + 0.075, p[2]); // the bracket off the rail
+    const hanger = (p, railX, yRB = null) => {
+      const h = yRB == null ? 0.05 : yRB - (p[1] + 0.05) + 0.004; // the bracket off the rail (up to the raised rail's underside at the tail)
+      box(hg, 0.006, h, 0.025, M.kFrame, railX, p[1] + 0.05 + h / 2, p[2]);
       bar(hg, [railX, p[1] + 0.05, p[2]], [p[0] + (railX > p[0] ? 0.03 : -0.03), p[1] + 0.05, p[2]], 0.005, M.kFrame, 8);
       const ring = add(hg, new THREE.TorusGeometry(0.02, 0.007, 8, 20), M.rubber);
       ring.position.set(p[0] + (railX > p[0] ? 0.03 : -0.03), p[1] + 0.03, p[2]);
@@ -218,7 +219,7 @@ export function buildExhaust({M, HOUSE, add, aoSkip, L, flange = [0.225, 0.775, 
     };
     hanger([XL, MY, -0.62], -L.railX + 0.035); // the tail pipe assembly's front hanger, behind the flange
     hanger([XL, MY, MZ1 - 0.06], -L.railX + 0.035); // behind the muffler
-    hanger([-0.5, 0.385, L.ZR - 0.56], -L.railX + 0.035); // at the tail pipe, past the spring
+    hanger([-0.5, 0.385, L.ZR - 0.56], -L.railX + 0.035, (L.railYAt ? L.railYAt(L.ZR - 0.56) : L.railY) - 0.075); // at the tail pipe, past the spring, off the raised rail
     hanger([0.3, 0.41, 0.3], L.railX - 0.035); // the front pipe's bracket beside the gearbox
     const hs = part('heatShields', root, [0, 0.5, 0], [XL, 0.56, -0.85]);
     box(hs, 0.26, 0.003, MZ0 - MZ1 + 0.08, M.exShield, XL, MY + 0.11, (MZ0 + MZ1) / 2); // over the muffler, under the floor

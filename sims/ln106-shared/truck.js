@@ -11,6 +11,7 @@
 // the front; film.js mirrors the cameras the same way. Everything in the code stays in the vehicle frame.
 import * as THREE from 'three';
 import {SPEC, turnOf} from './kin.js';
+import {inFrameOf} from './motion.js';
 import {buildWheelEnd} from './wheelend.js';
 import {buildGearbox} from './gearbox.js';
 import {buildTransfer} from './transfer.js';
@@ -65,6 +66,11 @@ export const L = {
   fFlangeZ: SPEC.wheelbase / 2 - 0.3, // the front pinion's companion flange face (the pinion points rearward)
   tcCounter: {x: -0.06, y: 0.555},
 };
+// the rails rise over the rear axle: flat from the nose to z0, a straight ramp to z1, dy higher from there to the tail
+// (the LN106 frame's step over the axle; the figures are the model's)
+L.kick = {z0: -1.12, z1: -1.36, dy: 0.07};
+/** the rail's centre height at z */
+L.railYAt = (z) => L.railY + L.kick.dy * Math.min(1, Math.max(0, (L.kick.z0 - z) / (L.kick.z0 - L.kick.z1)));
 const GB = SPEC.gearbox;
 const TC = SPEC.transfer;
 // gear pitch radii from tooth counts and the centre distance
@@ -126,8 +132,10 @@ function tubeBetween(a, b, r, mat, seg = 24, r2 = r) {
 }
 
 export function buildTruck() {
-  const root = new THREE.Group();
-  root.scale.x = -1; // the vehicle frame (x right) into three.js's world (see the header)
+  const outer = new THREE.Group();
+  outer.scale.x = -1; // the vehicle frame (x right) into three.js's world (see the header)
+  const root = new THREE.Group(); // the sprung mass: heaves, pitches and rolls on the springs (see the suspension motion in update)
+  outer.add(root);
   const M = {
     iron: new THREE.MeshStandardMaterial({color: '#3b3e44', roughness: 0.62, metalness: 0.35}),
     alu: new THREE.MeshStandardMaterial({color: '#c6c9ce', roughness: 0.48, metalness: 0.7, envMapIntensity: 0.6}),
@@ -190,13 +198,19 @@ export function buildTruck() {
   const frame = (S.frame = new THREE.Group());
   root.add(frame);
   {
-    const railLen = 4.5;
+    // each rail: flat from the nose to the kick-up, a straight ramp, then the raised run over the rear axle to the tail
+    const zNose = 2.05;
+    const zTail = -2.45;
+    const {z0, z1, dy} = L.kick;
     for (const sx of [-1, 1]) {
-      const r = add(frame, new THREE.BoxGeometry(0.07, 0.15, railLen), M.frame);
-      r.position.set(sx * L.railX, L.railY, -0.2);
+      add(frame, new THREE.BoxGeometry(0.07, 0.15, zNose - z0), M.frame).position.set(sx * L.railX, L.railY, (zNose + z0) / 2);
+      const ramp = add(frame, new THREE.BoxGeometry(0.07, 0.15, Math.hypot(z0 - z1, dy) + 0.03), M.frame);
+      ramp.position.set(sx * L.railX, L.railY + dy / 2, (z0 + z1) / 2);
+      ramp.rotation.x = Math.atan2(dy, z0 - z1);
+      add(frame, new THREE.BoxGeometry(0.07, 0.15, z1 - zTail), M.frame).position.set(sx * L.railX, L.railY + dy, (z1 + zTail) / 2);
     }
     // No.1 under the radiator (dropped under the shroud), the gearbox mount member behind the transfer, the centre bearing's, three under the bed; none under the clutch: the solid front axle needs the room
-    for (const [z, y] of [[2.0, 0.34], [-0.32, 0.46], [L.cbZ, 0.59], [-1.1, 0.59], [-1.9, 0.59], [-2.42, 0.59]]) {
+    for (const [z, y] of [[2.0, 0.34], [-0.32, 0.46], [L.cbZ, 0.59], [-1.1, L.railYAt(-1.1)], [-1.9, L.railYAt(-1.9)], [-2.42, L.railYAt(-2.42)]]) {
       const c = add(frame, new THREE.BoxGeometry(2 * L.railX - 0.06, 0.06, 0.07), M.frame);
       c.position.set(0, y, z);
     }
@@ -221,7 +235,7 @@ export function buildTruck() {
   // ============================================================ clutch and housing (clutch.js: every part, flywheel to pedal)
   const clutch = (S.clutch = new THREE.Group());
   root.add(clutch);
-  const clx = buildClutch({M, HOUSE, gearGeo, add, zFace: L.blockRear, zRear: L.bellRear});
+  const clx = buildClutch({M, HOUSE, gearGeo, add, aoSkip, zFace: L.blockRear, zRear: L.bellRear});
   clx.root.position.set(0, L.crankY, 0);
   clutch.add(clx.root);
   const CLX = {cl: clx};
@@ -324,7 +338,7 @@ export function buildTruck() {
   // ============================================================ steering (steering.js: wheel to tie rod, pump to gear, speedometer cable)
   const steering = (S.steering = new THREE.Group());
   root.add(steering);
-  const stx = buildSteering({M, HOUSE, add, L, speedo: {x: 0, y: L.crankY + 0.115, z: -0.18}, pulley: {x: 0, y: L.crankY, z: L.blockFront + 0.115, r: 0.08}}); // the crank pulley's rear groove
+  const stx = buildSteering({M, HOUSE, add, aoSkip, L, speedo: {x: 0, y: L.crankY + 0.115, z: -0.18}, pulley: {x: 0, y: L.crankY, z: L.blockFront + 0.115, r: 0.08}}); // the crank pulley's rear groove
   steering.add(stx.root);
   const STX = {st: stx};
   anchor(steering, 'steering', -0.45, 1.0, 0.6);
@@ -507,6 +521,120 @@ export function buildTruck() {
   // the steering linkage's last solve: the knuckle angles (dL, dR, + right), the pitman arm's swing, the steering
   // wheel's angle and the turn geometry — read by the console's readouts
   const LINK = {dL: 0, dR: 0, alpha: 0, wheel: 0, turn: turnOf(0)};
+  // the coolant: a first-order warm-up toward the thermostat's ~86 °C while the engine runs (quicker at revs), a
+  // slow cool-down once it stops; the heater's air and the gauge read it (the time constants are the model's)
+  const COOL = {c: 20, lastT: null};
+  // ---- the suspension motion: the sprung mass on four leaf springs, three degrees of freedom (heave h, pitch th
+  // nose-down +, roll ph right-down +); each spring's deflection d = h + z·th + x·ph + the road under its axle.
+  // Loads: the body's inertia under acceleration (dive/squat: −m·ax·hcg) and in a corner (roll: −m·v²κ·hRoll), the
+  // bumpers as stiff springs past their gap, a rebound limit for the shocks. The rates are ESTIMATES (tahmini): no
+  // Toyota spring rate for the LN106 was found; a loaded 2.8 t pickup's leaf springs at ~1.8 Hz heave
+  const SP = {
+    mS: SPEC.mass - 300, // the sprung mass: the kerb mass less two live axles with wheels (estimate)
+    Iy: 1500, // pitch inertia kg·m² (estimate)
+    Ix: 420, // roll inertia (estimate)
+    hcg: 0.72, // the centre of gravity's height (estimate)
+    hRoll: 0.3, // the CG above the springs' roll axis (estimate: the roll centre near the spring eyes, ~0.42 m up)
+    kRoll: 15000, // N·m/rad the leaf packs' own roll stiffness beyond their vertical rates (clamped leaves twist; estimate)
+    cRoll: 600,
+    k: {f: 38000, r: 48000}, // N/m per spring (estimates)
+    c: {f: 2100, r: 2400}, // N·s/m per shock (estimates, ζ ≈ 0.3)
+    gap: {f: 0.045, r: 0.055}, // the bumpers' clearance at ride height (estimates: the model's own frame sits closer over the front pack, see the display cap)
+    kB: 5e6, // a bumper against the rail
+    cB: 2e4,
+    reb: 0.06, // the shocks' rebound limit from ride height
+    bump: {h: 0.04, dur: 0.25}, // the road bump: a half-sine, 40 mm over a quarter second at the front, then the rear
+    springs: [
+      {key: 'fL', z: L.ZF, x: -L.railX, side: 'f'},
+      {key: 'fR', z: L.ZF, x: L.railX, side: 'f'},
+      {key: 'rL', z: L.ZR, x: -L.railX, side: 'r'},
+      {key: 'rR', z: L.ZR, x: L.railX, side: 'r'},
+    ],
+  };
+  const SUSP = {h: 0, th: 0, ph: 0, vh: 0, vth: 0, vph: 0, lastT: null, lastV: null, ax: 0, ay: 0, gain: 1, gDisp: 1, bumpAt: null, d: {}, sq: {}, contact: new Set(), forced: null, out: null};
+  const DINV = new THREE.Matrix4();
+  const DMF = new THREE.Matrix4();
+  const DMR = new THREE.Matrix4();
+  const TMP4 = new THREE.Matrix4();
+  const suspStep = (st, dtAll) => {
+    const gain = SUSP.gain;
+    const v = ((st.driver && st.driver.kmh) || 0) / 3.6;
+    // the longitudinal acceleration from the speed, smoothed; the pedal brakes the truck at up to 0.45 g when the page
+    // holds the speed itself
+    let axNow = SUSP.lastV == null || dtAll <= 0 ? 0 : (v - SUSP.lastV) / dtAll;
+    SUSP.lastV = v;
+    const brake = st.brake ?? 0;
+    if (brake > 0.1 && Math.abs(v) > 0.3) axNow = v > 0 ? Math.min(axNow, -4.4 * brake) : Math.max(axNow, 4.4 * brake);
+    axNow = Math.max(-6, Math.min(6, axNow));
+    SUSP.ax += (axNow - SUSP.ax) * (1 - Math.exp(-dtAll / 0.12));
+    const kappa = LINK.turn ? LINK.turn.kappa || 0 : 0; // + right
+    SUSP.ay = Math.max(-6, Math.min(6, v * v * kappa));
+    if (SUSP.forced) {
+      // a held load (the page's checks, a demonstration): the accelerations given, not the drive's
+      SUSP.ax = SUSP.forced.ax ?? SUSP.ax;
+      SUSP.ay = SUSP.forced.ay ?? SUSP.ay;
+    }
+    const Mpitch = -SP.mS * SUSP.ax * SP.hcg;
+    const Mroll = -SP.mS * SUSP.ay * SP.hRoll;
+    // the road: a bump under the front axle at bumpAt, under the rear one wheelbase later
+    const zg = {f: 0, r: 0};
+    const vzg = {f: 0, r: 0};
+    if (SUSP.bumpAt != null) {
+      const lag = Math.max(0.2, Math.min(1.2, SPEC.wheelbase / Math.max(2.5, Math.abs(v))));
+      for (const [side, t0] of [['f', SUSP.bumpAt], ['r', SUSP.bumpAt + lag]]) {
+        const u = ((st.time ?? 0) - t0) / SP.bump.dur;
+        if (u > 0 && u < 1) {
+          zg[side] = SP.bump.h * Math.sin(Math.PI * u);
+          vzg[side] = ((SP.bump.h * Math.PI) / SP.bump.dur) * Math.cos(Math.PI * u);
+        }
+      }
+      if ((st.time ?? 0) - SUSP.bumpAt > 1.6 + SP.bump.dur) SUSP.bumpAt = null;
+    }
+    const n = Math.max(1, Math.ceil(dtAll / 0.002));
+    const dt = dtAll / n;
+    SUSP.contact.clear();
+    for (let i = 0; i < n; i++) {
+      let Fz = 0;
+      let My = Mpitch;
+      let Mx = Mroll - SP.kRoll * SUSP.ph - SP.cRoll * SUSP.vph;
+      for (const sp of SP.springs) {
+        const d = SUSP.h + sp.z * SUSP.th + sp.x * SUSP.ph + zg[sp.side];
+        const vd = SUSP.vh + sp.z * SUSP.vth + sp.x * SUSP.vph + vzg[sp.side];
+        let F = SP.k[sp.side] * d + SP.c[sp.side] * vd;
+        const gap = SP.gap[sp.side]; // the bumper meets the rail
+        if (d > gap) {
+          F += SP.kB * (d - gap) + (vd > 0 ? SP.cB * vd : 0);
+          SUSP.contact.add(sp.key);
+        }
+        if (d < -SP.reb) F += SP.kB * (d + SP.reb) + (vd < 0 ? SP.cB * vd : 0); // the shock tops out
+        Fz -= F;
+        My -= F * sp.z;
+        Mx -= F * sp.x;
+        SUSP.d[sp.key] = d;
+      }
+      SUSP.vh += (Fz / SP.mS) * dt;
+      SUSP.vth += (My / SP.Iy) * dt;
+      SUSP.vph += (Mx / SP.Ix) * dt;
+      SUSP.h += SUSP.vh * dt;
+      SUSP.th += SUSP.vth * dt;
+      SUSP.ph += SUSP.vph * dt;
+    }
+    return zg;
+  };
+  /** a subsystem group straight under the moving root, pinned to the ground: its matrix = Dm·(its own pose) */
+  const pinTop = (grp, Dm) => {
+    grp.updateMatrix();
+    grp.matrixAutoUpdate = false;
+    grp.matrix.premultiply(Dm);
+    grp.matrixWorldNeedsUpdate = true;
+  };
+  /** a wheel end under S.wheels (which never moves itself): the same */
+  const pinWheel = (g, Dm) => {
+    g.updateMatrix();
+    g.matrixAutoUpdate = false;
+    g.matrix.premultiply(Dm);
+    g.matrixWorldNeedsUpdate = true;
+  };
   const update = (st) => {
     for (const m of ghosted) m.material = m.userData.mat0;
     ghosted.clear();
@@ -549,29 +677,95 @@ export function buildTruck() {
     // eflow: the same overlay for the electric traces, which the page gates to the electrical views (st.eflow 0..1)
     const engineOn = !!(st.driver ? (st.driver.engineOn ?? true) : true) && rpm > 0;
     const FL = {flow: st.flow ?? 0, eflow: (st.flow ?? 0) * (st.eflow ?? 1), time: st.time ?? 0, k: 0.45 + (0.55 * rpm) / 3000};
+    {
+      const tNow = st.time ?? 0;
+      const dtC = COOL.lastT == null ? 0 : Math.min(0.1, Math.max(0, tNow - COOL.lastT));
+      COOL.lastT = tNow;
+      const tauC = engineOn ? 300 * Math.sqrt(1000 / Math.max(900, rpm)) : 1500;
+      COOL.c += ((engineOn ? 86 : 20) - COOL.c) * (1 - Math.exp(-dtC / tauC));
+    }
+
+    // ---- the suspension motion: step the sprung mass, pose the moving group, pin the axles and wheels to the ground
+    let MOT;
+    {
+      const tNow = st.time ?? 0;
+      const dtS = SUSP.lastT == null ? 0 : Math.min(0.05, Math.max(0, tNow - SUSP.lastT));
+      SUSP.lastT = tNow;
+      if (st.suspGain) SUSP.gain = st.suspGain;
+      if (st.bumpAt != null && st.bumpAt !== SUSP.bumpSeen) {
+        SUSP.bumpSeen = st.bumpAt;
+        SUSP.bumpAt = st.bumpAt;
+      }
+      const zg = dtS > 0 ? suspStep(st, dtS) : {f: 0, r: 0};
+      // the display's gain: the visitor's ×1/×2/×3, capped so that no pack bumper is shown pushed through the rail (the
+      // model's rails sit closer over the front pack than the truck's: see SP.gap) and fading as the truck comes apart
+      let gCap = SUSP.gain;
+      for (const sp of SP.springs) {
+        const d = SUSP.d[sp.key] ?? 0;
+        if (d > 0.001) gCap = Math.min(gCap, (SUX.su.gaps[sp.side] + 0.003) / d); // the rubber may squash 3 mm
+      }
+      if (gCap < SUSP.gDisp) SUSP.gDisp = gCap; // the cap takes hold at once, and releases smoothly
+      else SUSP.gDisp += (gCap - SUSP.gDisp) * (dtS > 0 ? 1 - Math.exp(-dtS / 0.15) : 0);
+      const g = SUSP.gDisp * (1 - Math.min(1, ex));
+      root.position.y = -g * SUSP.h;
+      root.rotation.x = g * SUSP.th;
+      root.rotation.z = -g * SUSP.ph;
+      root.updateMatrix();
+      DINV.copy(root.matrix).invert();
+      DMF.copy(DINV).multiply(TMP4.makeTranslation(0, g * zg.f, 0));
+      DMR.copy(DINV).multiply(TMP4.makeTranslation(0, g * zg.r, 0));
+      const dd = {};
+      const sq = {};
+      for (const sp of SP.springs) {
+        dd[sp.key] = g * (SUSP.d[sp.key] ?? 0);
+        sq[sp.key] = Math.max(0, dd[sp.key] - SUX.su.gaps[sp.side]);
+      }
+      const contact = [...SUSP.contact];
+      MOT = {dd, sq, D: (grp) => ({f: inFrameOf(DMF, grp), r: inFrameOf(DMR, grp)})};
+      for (const grp of [S.frontAxle]) pinTop(grp, DMF);
+      for (const grp of [S.rearAxle]) pinTop(grp, DMR);
+      for (const w of WH) pinWheel(w.g, w.front ? DMF : DMR);
+      SUSP.out = {
+        fL: Math.round(1000 * (SUSP.d.fL ?? 0)),
+        fR: Math.round(1000 * (SUSP.d.fR ?? 0)),
+        rL: Math.round(1000 * (SUSP.d.rL ?? 0)),
+        rR: Math.round(1000 * (SUSP.d.rR ?? 0)),
+        heave: Math.round(1000 * SUSP.h),
+        pitch: +((SUSP.th * 180) / Math.PI).toFixed(2),
+        roll: +((SUSP.ph * 180) / Math.PI).toFixed(2),
+        ax: +SUSP.ax.toFixed(2),
+        ay: +SUSP.ay.toFixed(2),
+        gain: SUSP.gain,
+        shown: +SUSP.gDisp.toFixed(2), // the gain actually drawn (capped by the model's bumper clearance)
+        contact,
+        bump: SUSP.bumpAt != null,
+        gap: {f: Math.round(1000 * SP.gap.f), r: Math.round(1000 * SP.gap.r)},
+        gapModel: {f: Math.round(1000 * SUX.su.gaps.f), r: Math.round(1000 * SUX.su.gaps.r)},
+      };
+    }
 
     // ---- engine: crank, rods and pistons, cam and valves, pulleys and fan from the crank angle; its own set-apart
     ENX.en.update({angles: A, explode: st.enExplode ?? 0, sub: {alternator: st.alExplode ?? 0, starter: st.srExplode ?? 0}, driver: st.driver, ...FL});
 
     // ---- clutch: flywheel and cover with the crank, the disc with the input shaft; the release train from the pedal
-    CLX.cl.update({angles: A, clutch: st.clutch, explode: st.clExplode ?? 0});
+    CLX.cl.update({angles: A, clutch: st.clutch, explode: st.clExplode ?? 0, ...FL});
 
     // ---- pedals: the brake pedal and booster rod with the brake, the accelerator, link, cable and pump lever with the throttle
     const throttle = Math.min(1, Math.max(0, (rpm - SPEC.engine.idle) / (SPEC.engine.max - SPEC.engine.idle)));
-    PDX.pd.update({brake: st.brake ?? 0, throttle, explode: Math.max(st.pdExplode ?? 0, st.brExplode ?? 0), engineOn: engineOn, ...FL});
+    PDX.pd.update({brake: st.brake ?? 0, throttle, explode: Math.max(st.pdExplode ?? 0, st.brExplode ?? 0), engineOn: engineOn, D: MOT.D(S.pedals), ...FL});
 
     // ---- suspension: static springs, shocks and the bar; its own set-apart
-    SUX.su.update({explode: st.suExplode ?? 0});
+    SUX.su.update({explode: st.suExplode ?? 0, D: MOT.D(S.suspension), d: MOT.dd, bump: MOT.sq});
 
     // ---- steering, parking brake (the lever with st.park), fuel and cooling: static linkages, each with its own set-apart
     // ---- steering: the input turns the wheel, the column and the gear; the linkage solves the pitman arm, the drag
     // link, the left knuckle, the tie rod and the right knuckle, and the wheel ends swivel to what it gives
     {
       const turn = turnOf(st.steer ?? 0);
-      const lk = STX.st.update({explode: st.stExplode ?? 0, steer: turn});
+      const lk = STX.st.update({explode: st.stExplode ?? 0, steer: turn, engineOn, D: MOT.D(S.steering), ...FL});
       Object.assign(LINK, lk, {turn});
     }
-    HBX.hb.update({park: st.park ?? 0, explode: st.hbExplode ?? 0});
+    HBX.hb.update({park: st.park ?? 0, explode: st.hbExplode ?? 0, D: MOT.D(S.handbrake)});
     FLX.fl.update({explode: st.flExplode ?? 0, ...FL});
     EXX.ex.update({explode: st.exExplode ?? 0, ...FL});
     // ---- lights: the stalk, the lamps and the flasher from the driver's switches, the stop lamps from the pedal, the back-up lamps from the gear; the live wires' traces
@@ -580,11 +774,11 @@ export function buildTruck() {
     // ---- fuse blocks: the lid and the kick panel cover lift in the SİGORTA and BLOK views; a dot stands over every fuse that carries voltage from the key and the lamp relays
     FBX.fb.update({explode: Math.max(st.fbExplode ?? 0, st.jbExplode ?? 0), lid: st.lid ?? 0, driver: st.driver, lights: LS, ...FL});
     // ---- dash: the key, lamps and needles from the driver's ignition state (the turn and beam lamps from the lights); the live wires' traces
-    DSX.ds.update({driver: st.driver, gear: st.gear, range: st.range, park: st.park ?? 0, brake: st.brake ?? 0, explode: st.dsExplode ?? 0, lights: LS, ...FL});
+    DSX.ds.update({driver: st.driver, gear: st.gear, range: st.range, park: st.park ?? 0, brake: st.brake ?? 0, explode: st.dsExplode ?? 0, lights: LS, coolant: COOL.c, ...FL});
     // ---- wiper: the stalk, the motor and linkage, the arms, the pump and spray from the driver's lever; the live wires' traces
     WPX.wp.update({driver: st.driver, explode: st.wpExplode ?? 0, ...FL});
     // ---- heater: the control, doors, wheel and air from the driver's fan, temperature, mode and inlet; the illumination from the lights; the live wires' traces
-    HVX.hv.update({driver: st.driver, explode: st.hvExplode ?? 0, lights: LS, ...FL});
+    HVX.hv.update({driver: st.driver, explode: st.hvExplode ?? 0, lights: LS, coolant: COOL.c, ...FL});
 
     // ---- gearbox: shafts and gears from the cascade; sleeves, forks, shafts and the lever from the gear and the shift
     GBX.gb.update({angles: A, gear: st.gear, shift: st.driver ? st.driver.shift : null, explode: st.gbExplode ?? 0});
@@ -593,7 +787,7 @@ export function buildTruck() {
     TCX.tc.update({angles: A, range: st.range, explode: st.tcExplode ?? 0});
 
     // ---- propshafts: the rear sections turn with the rear shaft, the front with the front shaft
-    PSX.ps.update({angles: A, explode: st.psExplode ?? 0});
+    PSX.ps.update({angles: A, explode: st.psExplode ?? 0, D: {f: inFrameOf(DMF, S.frontProp), r: inFrameOf(DMR, S.rearProp)}});
 
     // ---- rear axle: the pinion with the shaft, ring, case and side gears with the wheels
     RAX.ax.update({angles: {pinion: A.rearProp, axle: A.wheel, dL: A.dRL ?? 0, dR: A.dRR ?? 0}, explode: st.raExplode ?? 0, sub: st.rdExplode ?? 0});
@@ -760,5 +954,5 @@ export function buildTruck() {
     o.getWorldPosition(tmp);
     return [tmp.x, tmp.y, tmp.z];
   };
-  return {root, update, link: LINK, at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, DSX, WPX, LTX, FBX, HVX, SUX, PSX, RAX, FAX, E, cylZ, deck, wiperState: wpx.state, heaterState: hvx.state, lightsState: ltx.state, fuseState: fbx.state, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
+  return {root: outer, update, link: LINK, coolant: () => COOL.c, susp: () => SUSP.out, suspSpec: SP, suspForce: (f) => (SUSP.forced = f || null), at, partAt, meshesOf, keysOf, pickables, anchors, S, M, HOUSE, aoSkip, WH, ENX, GBX, TCX, CLX, PDX, STX, HBX, FLX, EXX, DSX, WPX, LTX, FBX, HVX, SUX, PSX, RAX, FAX, E, cylZ, deck, wiperState: wpx.state, heaterState: hvx.state, lightsState: ltx.state, fuseState: fbx.state, hits: WH.map((w) => ({name: w.name, meshes: w.we.hit}))};
 }

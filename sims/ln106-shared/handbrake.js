@@ -12,6 +12,7 @@
 // parts apart with st.explode.
 import * as THREE from 'three';
 import {cylY, cylZ, helixY, ringZ, smoother} from './gearbox.js';
+import {aim, pin} from './motion.js';
 
 const V3 = THREE.Vector3;
 const Y = new V3(0, 1, 0);
@@ -197,6 +198,8 @@ export function buildHandbrake({M, HOUSE, add, L}) {
     for (const dz of [-0.022, -0.034]) hexZ(an, 0.008, 0.01).position.set(B.x, B.y, B.z + dz);
   }
 
+  const HALVES = []; // the cable's two halves, equalizer to drum
+  let glG = null;
   // ============================================================ cable No.2, drum to drum through the equalizer
   {
     const c2 = part('cable2', root, [0, -0.3, 0.3], [0.0, 0.26, L.ZR + 0.2]);
@@ -216,9 +219,17 @@ export function buildHandbrake({M, HOUSE, add, L}) {
       [GR.x - 0.035, GR.y + 0.015, GR.z + 0.045],
       GR.toArray(),
     ];
-    tube(c2, path, 0.0055, M.kHose);
-    for (const G of [GL, GR]) place(add(c2, new THREE.BoxGeometry(0.012, 0.012, 0.03), M.steelDark), G.x, G.y, G.z - 0.01); // the end clevises at the drums
+    // in two halves from the equalizer: each turns and stretches from the equalizer to its drum as the axle moves
+    const iE = path.findIndex((q) => q[0] === E.x && q[1] === E.y && q[2] === E.z);
+    for (const [pts, G] of [[path.slice(0, iE + 1).reverse(), GL], [path.slice(iE), GR]]) {
+      const half = new THREE.Group();
+      c2.add(half);
+      tube(half, pts, 0.0055, M.kHose);
+      place(add(half, new THREE.BoxGeometry(0.012, 0.012, 0.03), M.steelDark), G.x, G.y, G.z - 0.01); // the end clevis at the drum
+      HALVES.push({g: half, a0: E.clone(), b0: G.clone()});
+    }
     const gl = part('guideLevers', root, [0, -0.3, 0.6], [GR.x - 0.02, GR.y + 0.03, GR.z]);
+    glG = gl;
     for (const [G, s] of [[GL, 1], [GR, -1]]) {
       place(add(gl, new THREE.BoxGeometry(0.012, 0.04, 0.06), M.kFrame), G.x + s * 0.048, G.y + 0.007, G.z + 0.045); // on the backing plate's back, under the housing's end flange, where the cable comes through
       bar(gl, [G.x + s * 0.042, G.y + 0.015, G.z + 0.045], [G.x + s * 0.058, G.y + 0.015, G.z + 0.045], 0.004, M.steel, 8); // the pin
@@ -232,12 +243,18 @@ export function buildHandbrake({M, HOUSE, add, L}) {
     });
   }
   const tmp = new V3();
-  /** st: {park 0..1, explode 0..1} */
+  const tmpB = new V3();
+  /** st: {park 0..1, explode 0..1, D: {f, r} (the axles' motion, motion.js)} */
   const update = (st) => {
     const k = smoother(st.explode ?? 0);
     for (const p of parts) {
       tmp.copy(p.ex);
       p.g.position.copy(p.base).addScaledVector(tmp, k);
+    }
+    if (st.D) {
+      // the motion: the guide supports ride the rear axle, the cable halves reach from the equalizer to them
+      pin(glG, st.D.r, root);
+      for (const h of HALVES) aim(h.g, h.a0, h.b0, h.a0, tmpB.copy(h.b0).applyMatrix4(st.D.r), true);
     }
     const park = clamp01(st.park ?? 0);
     levG.position.z = -PULL * park; // the handle comes out toward the driver

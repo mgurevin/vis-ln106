@@ -474,7 +474,7 @@ export function buildDash({M, add, aoSkip, L, deck = 0.9}) {
       speedo: Math.min(1, s.kmh / SPEEDO_MAX),
       tacho: Math.min(1, s.rpm / TACHO_MAX),
       fuel: s.live ? 0.62 : 0,
-      temp: s.live && run ? 0.08 + 0.55 * (1 - Math.exp(-Math.max(0, s.runT) / 45)) : 0,
+      temp: s.live ? Math.min(1, Math.max(0, ((st.coolant ?? 20) - 40) / 90)) : 0, // C at 40 °C, the middle near the thermostat's 86
     };
     for (const n in tgt) ease[n] += (tgt[n] - ease[n]) * kn;
     needles.speedo.rotation.z = (215 - 250 * ease.speedo) * D2R;

@@ -574,7 +574,7 @@ export function buildHeater({M, add, aoSkip, L}) {
   aflow('air', THRU, {n: 6, r: 0.0045, speed: SPD}, (s) => fanK(s) * s.temp);
   aflow('air', OVER, {n: 8, r: 0.0045, speed: SPD}, (s) => fanK(s) * (1 - s.temp));
   for (const sx of [-1, 1]) {
-    for (const [kind, g] of [['air', (s) => 1 - s.temp], ['hot', (s) => s.temp]]) {
+    for (const [kind, g] of [['air', (s) => 1 - s.temp * s.warm], ['hot', (s) => s.temp * s.warm]]) {
       aflow(kind, toFace(sx), {n: 14, r: 0.0045, speed: SPD}, (s) => fanK(s) * g(s) * s.doors[0]);
       aflow(kind, toSide(sx), {n: 20, r: 0.0045, speed: SPD}, (s) => fanK(s) * g(s)); // the side registers are open in every mode
       aflow(kind, toDef(sx), {n: 14, r: 0.0045, speed: SPD}, (s) => fanK(s) * g(s) * s.doors[1]);
@@ -632,9 +632,12 @@ export function buildHeater({M, add, aoSkip, L}) {
     const LS = st.lights || {};
     const lit = !!LS.tail;
     byKey.ctrlBulb.bulb.material = lit ? M.hvBulbOn : M.hvBulbOff;
-    Object.assign(S, {fan, temp, mode, inlet, running, rpm: Math.round(ease.spin / 10) * 10, live: lv, lit});
+    // the air is only as warm as the coolant through the core: cold under 30 °C, fully hot from 80 °C
+    const coolant = st.coolant ?? 86;
+    const warm = Math.min(1, Math.max(0, (coolant - 30) / 50));
+    Object.assign(S, {fan, temp, mode, inlet, running, rpm: Math.round(ease.spin / 10) * 10, live: lv, lit, coolant: Math.round(coolant), warm});
     // the traces, gated by what carries current and air, faded with the set-apart
-    const s = {live: lv, running, fan, inlet, temp: ease.temp, doors: ease.doors};
+    const s = {live: lv, running, fan, inlet, temp: ease.temp, warm, doors: ease.doors};
     const onE = (st.eflow ?? st.flow ?? 0) * (1 - k);
     for (const x of live) x.f.update(t, onE * x.on(s), st.k ?? 1);
     const onA = (st.flow ?? 0) * (1 - k);

@@ -658,6 +658,7 @@ export function makeConsoleFrame(ui, st) {
       lt: st.truck.lightsState ? st.truck.lightsState() : null,
       fb: st.truck.fuseState ? st.truck.fuseState() : null, // the fuse blocks' state (fusebox.js): the fuses carrying voltage // the lights module's state (lights.js): what is lit, the flasher's beat // the wiper module's state (wiper.js): mode, running, rpm, arm angle, sweep
       link: st.truck.link, // the steering linkage's solve (truck.js): knuckle angles, pitman swing, wheel angle
+      susp: st.truck.susp ? st.truck.susp() : null, // the suspension motion (truck.js): each spring's deflection, pitch, roll, bumper contact
       casc,
       auto: live ? live.auto : true,
       tau: live ? live.tau : t,

@@ -203,7 +203,7 @@ export function createMobile(act) {
           .map((k) => chip('ov', k, T(OV_TXT[k]), 'red'))
           .join('')}</div>
         <div class="mdrv" data-tab="drv">
-          <div class="mrow"><div class="mbtn red" data-a="auto" data-n="auto"></div><div class="mbtn" data-a="pause" data-n="pause"></div><div class="mbtn" data-a="restart">⟲ ${tx('BAŞA', 'RESTART')}</div><div class="mphase" data-n="phase"></div><div class="msl" data-n="tl"><i></i><em></em><b></b></div><div class="mtime" data-n="time"></div><div class="msl" data-n="thr"><i></i><em></em><b></b></div><div class="mtime" data-n="thrv"></div><div class="mbtn" data-a="play" data-n="play" title="${tx('Oynatma hızı', 'Playback speed')}"></div></div>
+          <div class="mrow"><div class="mbtn red" data-a="auto" data-n="auto"></div><div class="mbtn" data-a="pause" data-n="pause"></div><div class="mbtn" data-a="restart">⟲ ${tx('BAŞA', 'RESTART')}</div><div class="mbtn" data-a="bump">${tx('TÜMSEK', 'BUMP')}</div><div class="mbtn" data-a="gain" data-n="gain">${tx('YAY', 'SPRING')} ×1</div><div class="mphase" data-n="phase"></div><div class="msl" data-n="tl"><i></i><em></em><b></b></div><div class="mtime" data-n="time"></div><div class="msl" data-n="thr"><i></i><em></em><b></b></div><div class="mtime" data-n="thrv"></div><div class="mbtn" data-a="play" data-n="play" title="${tx('Oynatma hızı', 'Playback speed')}"></div></div>
           <div class="mrow"><span class="lb">${tx('VİTES', 'GEAR')}</span>${GEARS.map((g) => chip('gear', g, g)).join('')}<span class="sep"></span><span class="lb">${tx('ARALIK', 'RANGE')}</span>${RANGES.map((r) => chip('range', r, r)).join('')}<span class="sep"></span><span class="lb">${tx('ÖN POYRA', 'FRONT HUBS')}</span>${['FREE', 'LOCK']
             .map((h) => chip('hub', h, T(HUB_TXT[h])))
             .join('')}<span class="sep"></span><span class="lb">${tx('KONTAK', 'IGNITION')}</span>${['LOCK', 'ON', 'START'].map((k) => chip('ign', k, T(IGN_TXT[k]), k === 'START' ? 'red' : k === 'ON' ? 'green' : '')).join('')}<span class="sep"></span><span class="lb">${tx('DÖNÜŞ', 'STEER')}</span>${[['L', 'SOL', 'LEFT'], ['C', 'DÜZ', 'STRAIGHT'], ['R', 'SAĞ', 'RIGHT']].map(([k, a, b]) => chip('steer', k, tx(a, b))).join('')}<span class="sep"></span><span class="lb">${tx('SİLECEK', 'WIPER')}</span>${WIPER_MODES.map((k) => chip('wiper', k, T(WIPER_TXT[k]))).join('')}${chip('wash', 'W', tx('YIKA', 'WASH'), 'red')}<span class="sep"></span><span class="lb">${tx('FAR', 'LIGHTS')}</span>${LIGHT_MODES.map((k) => chip('light', k, T(LIGHT_TXT[k]))).join('')}${['LO', 'HI'].map((k) => chip('beam', k, T(BEAM_TXT[k]))).join('')}${chip('flash', 'F', T(TURN_TXT.FLASH))}<span class="sep"></span><span class="lb">${tx('SİNYAL', 'SIGNAL')}</span>${['L', 'OFF', 'R'].map((k) => chip('turn', k, T(TURN_TXT[k]))).join('')}${chip('hazard', 'H', T(TURN_TXT.HAZARD), 'red')}<div class="mbtn red" data-m="horn" data-n="horn">${tx('KORNA', 'HORN')}</div><span class="sep"></span><span class="lb">${tx('KALORİFER', 'HEATER')}</span>${FAN_MODES.map((k) => chip('fan', k, T(FAN_TXT[k]))).join('')}${TEMP_MODES.map((k) => chip('temp', k, T(TEMP_TXT[k]))).join('')}${HMODES.map((k) => chip('hmode', k, T(HMODE_TXT[k]))).join('')}${INLETS.map((k) => chip('inlet', k, T(INLET_TXT[k]))).join('')}<span class="sep"></span><span class="lb">${tx('DEBRİYAJ', 'CLUTCH')}</span><span class="mtime" data-n="clutch"></span></div>
@@ -260,6 +260,8 @@ export function createMobile(act) {
     clear: () => act.clear(),
     auto: () => act.autoToggle(),
     pause: () => act.pause(),
+    bump: () => act.bump(),
+    gain: () => act.suspGain(),
     restart: () => act.restart(),
     play: () => act.cyclePlay(),
   };
@@ -353,6 +355,7 @@ export function createMobile(act) {
         set(N.auto, s.auto ? tx('OTOMATİK SÜRÜŞ', 'AUTO DRIVE') : tx('MANUEL SÜRÜŞ', 'MANUAL DRIVING'));
         on(N.auto, s.auto);
         set(N.pause, s.paused ? `▶ ${tx('OYNAT', 'PLAY')}` : `❚❚ ${tx('DURAKLAT', 'PAUSE')}`);
+        if (N.gain) set(N.gain, `${tx('YAY', 'SPRING')} ×${s.suspGain || 1}`);
         set(N.phase, s.auto ? ps(s.phase).p : tx('GAZ: KAYDIRICI', 'THROTTLE: THE SLIDER'));
         const sw = (n, show) => n && (n.style.display = show ? '' : 'none');
         sw(N.tl, s.auto);

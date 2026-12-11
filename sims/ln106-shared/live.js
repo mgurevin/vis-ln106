@@ -473,6 +473,14 @@ export function runLive() {
       takeOver();
       paused = !paused;
     },
+    bump: () => {
+      takeOver();
+      ov.bumpAt = T; // a road bump under the front axle, then the rear
+    },
+    suspGain: () => {
+      takeOver();
+      ov.suspGain = {1: 2, 2: 3, 3: 1}[ov.suspGain || 1];
+    },
     restart: () => goAuto(true),
     autoToggle: () => (auto ? goManual() : goAuto(false)),
     shiftTo: (g) => {
@@ -940,6 +948,12 @@ export function runLive() {
     } else if (key === 'a') {
       takeOver();
       selectGroup();
+    } else if (key === 'ğ' || key === '\\') {
+      takeOver();
+      ov.suspGain = {1: 2, 2: 3, 3: 1}[ov.suspGain || 1]; // the suspension motion's display scale ×1 → ×2 → ×3
+    } else if (key === '-' || key === '_') {
+      takeOver();
+      ov.bumpAt = T; // a road bump under the front axle, then the rear
     } else if (key === 'b') {
       takeOver();
       ov.brake = ov.brake ? 0 : 1;
@@ -1270,6 +1284,8 @@ export function runLive() {
         time: T,
         hubLock: d.hubs === 'LOCK' ? 1 : 0,
         steer: d.steer ?? 0,
+        suspGain: ov.suspGain || 1,
+        bumpAt: ov.bumpAt ?? null,
         driver: d,
         only: look.only > 0.01 ? onlyKeys : null, // the TESİSAT view keeps the electrical parts solid, the SİGORTA/BLOK views the battery-to-fuses chain; the rest fades
         onlyK: look.only,
@@ -1308,6 +1324,7 @@ export function runLive() {
             playText: playText(PLAYS[playI]),
             playK: playI / (PLAYS.length - 1),
             paused,
+            suspGain: ov.suspGain || 1,
             cut,
             lowBlocked: !auto && lowBlocked(),
             scale,

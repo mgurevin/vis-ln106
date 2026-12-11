@@ -7,6 +7,7 @@
 // Each shaft section is built along its own local +z (from the transfer toward the axle) inside a spin group;
 // parts are tagged `p:<key>` with an explode vector in their parent's frame.
 import * as THREE from 'three';
+import {ONE} from './motion.js';
 import {cylY, cylZ, ringZ, smoother} from './gearbox.js';
 
 const V3 = THREE.Vector3;
@@ -339,9 +340,29 @@ export function buildPropshafts({M, gearGeo, add, rear, front}) {
    * st: {angles: {rearProp, frontProp}, explode 0..1}. A member's world turn is −angle; the rear sections' local +z
    * points rearward, so they spin by +angle, the front section (local +z forward) by −angle.
    */
+  const QFLIP = new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), Math.PI);
+  const QID = new THREE.Quaternion();
+  const jNow = new V3();
+  /** an end group's pose with the axle's motion: Dm·T(pt)·R(flip) */
+  const endAt = (e, pt, flip, Dm) => {
+    e.g.matrixAutoUpdate = false;
+    e.g.matrix.compose(pt, flip ? QFLIP : QID, ONE).premultiply(Dm);
+    e.g.matrixWorldNeedsUpdate = true;
+  };
   const update = (st) => {
     const A = st.angles;
     for (const [sp, sgn] of spins) sp.rotation.z = sgn * (sgn > 0 ? A.rearProp : A.frontProp);
+    // the motion: the pinion flanges ride the axles (st.D: D⁻¹ per axle, in this module's frame), so the rear shaft re-aims
+    // from joint No.2 to joint No.3 and the front shaft from its slip joint to the joint at the front pinion (the slip
+    // joints take the length)
+    if (st.D) {
+      jNow.copy(J3).applyMatrix4(st.D.r).sub(p2).normalize();
+      s2.g.quaternion.setFromUnitVectors(ZAXIS, jNow);
+      endAt(e3, b2, true, st.D.r);
+      jNow.copy(Jb).applyMatrix4(st.D.f).sub(Ja).normalize();
+      sf.g.quaternion.setFromUnitVectors(ZAXIS, jNow);
+      endAt(eb, fb2, false, st.D.f);
+    }
     const ex = st.explode ?? 0;
     for (const p of parts) {
       tmp.copy(p.ex);

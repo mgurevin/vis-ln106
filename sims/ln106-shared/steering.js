@@ -17,6 +17,8 @@
 import * as THREE from 'three';
 import {cylY, cylZ, ringZ, smoother} from './gearbox.js';
 import {KNUCKLE} from './wheelend.js';
+import {flowSet} from './flow.js';
+import {pin} from './motion.js';
 
 const V3 = THREE.Vector3;
 const TAU = Math.PI * 2;
@@ -75,7 +77,7 @@ export const STEERING_PARTS = [
  * pulley: the crank pulley's centre and radius (the V-belt runs from it).
  * Returns {root, parts, byKey, update}.
  */
-export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.18}, pulley = {x: 0, y: 0.6, z: 1.7, r: 0.08}}) {
+export function buildSteering({M, HOUSE, add, aoSkip = null, L, speedo = {x: 0, y: 0.72, z: -0.18}, pulley = {x: 0, y: 0.6, z: 1.7, r: 0.08}}) {
   const names = Object.fromEntries(STEERING_PARTS.map(([k, tr, en]) => [k, {tr, en}]));
   M.gbPlastic ||= new THREE.MeshStandardMaterial({color: '#202125', roughness: 0.42, metalness: 0.05});
   M.kHose ||= new THREE.MeshStandardMaterial({color: '#2a2b2e', roughness: 0.9, metalness: 0});
@@ -87,6 +89,8 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
   const parts = [];
   const byKey = {};
   const MOV = {}; // the groups the steering input moves
+  const flows = flowSet(root, M, aoSkip);
+  const PSF = []; // the power steering fluid traces
   const part = (key, parent, ex, at = [0, 0, 0]) => {
     const g = new THREE.Group();
     parent.add(g);
@@ -340,6 +344,7 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     MOV.rodB = new V3(...B);
     MOV.rodE = new V3(...E);
     MOV.rodLen = MOV.rodB.distanceTo(MOV.rodE);
+    MOV.damperBody = dm; // on the axle housing: rides the front axle
     bar(dm, A, [A[0], A[1], L.ZF - 0.035], 0.008, M.kFrame, 10); // the bracket to the axle housing
     place(add(dm, new THREE.BoxGeometry(0.03, 0.03, 0.01), M.kFrame), A[0], A[1], L.ZF - 0.035);
     const dmT = part('damper', trv.inner, [0, -0.3, -0.6], [-0.25, KL.y - 0.05, KL.z - 0.04]); // the rod end's bracket, on the tie rod
@@ -420,6 +425,11 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     place(add(rt, cylZ(0.0075, 0.014, 0.0075, 6), M.brass), ...RV).rotation.y = Math.PI / 2;
     clamp(rt, T2[T2.length - 1], [0, 1, 0], 0.009);
     clamp(rt, [RC.x + 0.02, RC.y - 0.015, RC.z + 0.056], [0, 0, 1], 0.009);
+    // the fluid (AKIŞ), while the engine turns the pump: drawn from the reservoir, pressed to the valve's upper port,
+    // the return from the lower port back to the reservoir
+    PSF.push(flows.add('atf', SP, {n: 10, r: 0.0042, speed: 0.12}));
+    PSF.push(flows.add('atf', [...H1, ...T1.slice(1)], {n: 26, r: 0.0042, speed: 0.12}));
+    PSF.push(flows.add('atf', [...T2, ...H2.slice(1)], {n: 14, r: 0.0042, speed: 0.12}));
   }
 
   // ============================================================ the speedometer cable to the meter (dash.js)
@@ -478,12 +488,14 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
    * the shafts turn by the mirror's negative: the truck is reflected in x, which reverses a turn about an axis in
    * the y-z plane.
    */
+  const dlNowD = new V3();
   const update = (st) => {
     const k = smoother(st.explode ?? 0);
     for (const p of parts) {
       tmp.copy(p.ex);
       p.g.position.copy(p.base).addScaledVector(tmp, k);
     }
+    for (const f of PSF) f.update(st.time ?? 0, (st.flow ?? 0) * (st.engineOn ? 1 : 0) * (1 - k), st.k ?? 1);
     const T = st.steer || null;
     const dL = T ? T.dL : 0;
     const theta = T ? T.wheel : 0;
@@ -498,12 +510,24 @@ export function buildSteering({M, HOUSE, add, L, speedo = {x: 0, y: 0.72, z: -0.
     MOV.pitman.rotation.x = alpha;
     MOV.sector.rotation.x = alpha;
     MOV.nut.position.z = MOV.nutZ + alpha * 0.035; // the rack on the nut rolls the sector
+    // the motion (st.D.f: the front axle's D⁻¹ in this frame): the knuckle balls, the tie rod and the damper ride the axle;
+    // the drag link reaches from the pitman arm (sprung) to the moved ball
+    const Dm = st.D ? st.D.f : null;
+    if (Dm) dlNowD.copy(dlNow).applyMatrix4(Dm);
+    else dlNowD.copy(dlNow);
     MOV.drag.position.copy(pNow);
-    MOV.drag.quaternion.setFromUnitVectors(MOV.dragDir, dirNow.copy(dlNow).sub(pNow).normalize());
+    MOV.drag.quaternion.setFromUnitVectors(MOV.dragDir, dirNow.copy(dlNowD).sub(pNow).normalize());
     MOV.tie.position.copy(tipL);
     MOV.tie.quaternion.setFromUnitVectors(tieDir0, dirNow.copy(tipR).sub(tipL).normalize());
     // the damper's rod strokes to its bracket on the tie rod
     eNow.copy(MOV.rodE).sub(KL).applyQuaternion(MOV.tie.quaternion).add(tipL);
+    if (Dm) {
+      MOV.tie.updateMatrix();
+      MOV.tie.matrixAutoUpdate = false;
+      MOV.tie.matrix.premultiply(Dm);
+      MOV.tie.matrixWorldNeedsUpdate = true;
+      pin(MOV.damperBody, Dm, root); // the rod inside it is set in the rest frame: the body and the tie rod ride the same axle
+    }
     dirNow.copy(eNow).sub(MOV.rodB);
     const len = dirNow.length();
     MOV.rod.position.copy(MOV.rodB).addScaledVector(dirNow, 0.5);

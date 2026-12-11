@@ -625,7 +625,8 @@ export function createConsole(app) {
           const hv = s.hv;
           const fan = `${tx('FAN', 'FAN')} ${tx(...(FAN_TXT[hv.fan] || FAN_TXT.OFF))}`;
           const lv = `${tx(...(TEMP_TXT[hv.temp] || TEMP_TXT.HOT))} · ${tx(...(HMODE_TXT[hv.mode] || HMODE_TXT.FOOTDEF))} · ${tx(...(INLET_TXT[hv.inlet] || INLET_TXT.FRESH))}`;
-          partsSub.textContent = hv.running ? `${fan} · ~${hv.rpm}/${tx('DK', 'MIN')} · ${lv}` : `${fan}${hv.live ? '' : ' · ' + tx('KONTAK KAPALI', 'KEY OFF')} · ${lv}`;
+          const cw = hv.coolant != null ? ` · ${tx('SU', 'COOLANT')} ${hv.coolant} °C${hv.running && hv.temp !== 'COLD' && hv.warm < 0.3 ? ' · ' + tx('MOTOR SOĞUK: HAVA HENÜZ ILIK DEĞİL', 'ENGINE COLD: NO HEAT YET') : ''}` : '';
+          partsSub.textContent = hv.running ? `${fan} · ~${hv.rpm}/${tx('DK', 'MIN')} · ${lv}${cw}` : `${fan}${hv.live ? '' : ' · ' + tx('KONTAK KAPALI', 'KEY OFF')} · ${lv}${cw}`;
         } else if (listId === 'brakes') {
           // the brake's live state: the pedal (the FREN toggle on the page, the cycle's braking in the film), the booster's vacuum with the engine, the parking brake
           const ped = s.brakeOn ? tx('PEDAL BASILI', 'PEDAL DOWN') : tx('PEDAL SERBEST', 'PEDAL UP');
@@ -633,8 +634,21 @@ export function createConsole(app) {
           const park = s.parkOn ? ' · ' + tx('EL FRENİ ÇEKİLİ', 'PARKING BRAKE ON') : '';
           partsSub.textContent = `${ped} · ${vac}${park}`;
         } else if (listId === 'suspension') {
-          // the springs: static in the model (no travel), the leaf counts quoted from the lists
-          partsSub.textContent = `${tx('ÖN', 'FRONT')} ${SUSP_SPEC.front.leaves + 1} ${tx('YAPRAK', 'LEAVES')} · ${tx('ARKA', 'REAR')} ${SUSP_SPEC.rear.leaves + 1} ${tx('YAPRAK', 'LEAVES')} · ${tx('VİRAJ DEMİRİ YOK', 'NO STABILIZER BAR')} · ${tx('YÜKSEKLİK SABİT (MODEL)', 'RIDE HEIGHT FIXED (MODEL)')}`;
+          // the springs' live state (truck.js): each one's deflection from ride height (+ compressed), the body's pitch
+          // (+ nose down) and roll (+ right down), the bumpers in contact, the display's scale; the rates are estimates
+          const u = s.susp;
+          if (u) {
+            const mm = (v) => (v > 0 ? '+' : '') + v;
+            const names = {fL: tx('ÖN SOL', 'FL'), fR: tx('ÖN SAĞ', 'FR'), rL: tx('ARKA SOL', 'RL'), rR: tx('ARKA SAĞ', 'RR')};
+            const pitch = u.pitch > 0.05 ? tx('DALIŞ', 'DIVE') : u.pitch < -0.05 ? tx('ÇÖKME', 'SQUAT') : tx('DÜZ', 'LEVEL');
+            const roll = Math.abs(u.roll) < 0.05 ? '' : ` · ${tx('YATIŞ', 'ROLL')} ${u.roll > 0 ? tx('SAĞA', 'RIGHT') : tx('SOLA', 'LEFT')} ${Math.abs(u.roll).toFixed(1)}°`;
+            const contact = u.contact.length ? ` · ${tx('TAKOZ TEMAS', 'BUMPER CONTACT')}: ${u.contact.map((k) => names[k]).join(', ')}` : '';
+            const bump = u.bump ? ` · ${tx('TÜMSEK', 'BUMP')}` : '';
+            const gain = u.gain > 1 || u.shown < 0.95 ? ` · ${tx('GÖSTERİM', 'DISPLAY')} ×${u.shown < 0.95 ? u.shown.toFixed(1) : u.gain}` : '';
+            partsSub.textContent = `${tx('ÖN', 'F')} ${mm(u.fL)}/${mm(u.fR)} · ${tx('ARKA', 'R')} ${mm(u.rL)}/${mm(u.rR)} mm · ${pitch} ${Math.abs(u.pitch).toFixed(1)}°${roll}${contact}${bump}${gain} · ${tx('YAY SABİTLERİ TAHMİNİ', 'SPRING RATES ESTIMATED')}`;
+          } else {
+            partsSub.textContent = `${tx('ÖN', 'FRONT')} ${SUSP_SPEC.front.leaves + 1} ${tx('YAPRAK', 'LEAVES')} · ${tx('ARKA', 'REAR')} ${SUSP_SPEC.rear.leaves + 1} ${tx('YAPRAK', 'LEAVES')} · ${tx('VİRAJ DEMİRİ YOK', 'NO STABILIZER BAR')}`;
+          }
         } else if (listId === 'lights' && s.lt) {
           // the lights' live state: the switch, the beam, the signal and what is lit
           const lt = s.lt;
