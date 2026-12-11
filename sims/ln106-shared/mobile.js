@@ -12,6 +12,7 @@ import {GEARS, RANGES, RPM_MAX} from './kin.js';
 import {WIPER_MODES, WIPER_TXT} from './wiper.js';
 import {FAN_MODES, FAN_TXT, TEMP_MODES, TEMP_TXT, HMODES, HMODE_TXT, INLETS, INLET_TXT} from './heater.js';
 import {LIGHT_MODES, LIGHT_TXT, BEAM_TXT, TURN_TXT} from './lights.js';
+import {MAINT, MAINT_ROWS} from './maintenance.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const el = (h) => {
@@ -79,6 +80,17 @@ body.phone .ui{display:none!important}
 .mcard .cnt{font-size:7.8px;letter-spacing:1px;color:#8b8f95;text-transform:uppercase;margin-top:7px}
 .mcard .acts{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
 .mcard .acts .mbtn{height:26px;font-size:8.5px;padding:0 8px}
+.mcard.job .tr,.mcard.job .cnt{display:none}
+.mproc{display:none;flex-direction:column;margin-top:7px;border-top:1px solid #eef0f2;padding-top:6px;flex:none}
+.mproc.on{display:flex}
+.mproc .pw{font-size:7.6px;font-weight:600;letter-spacing:1.2px;color:#d6182b;text-transform:uppercase}
+.mproc .ps{margin-top:3px;font-size:11px;line-height:1.4;font-weight:600;max-height:30vh;overflow-y:auto}
+.mproc .pbar{margin-top:5px;height:3px;background:#e6e7e9}
+.mproc .pbar i{display:block;height:3px;background:#d6182b;width:0}
+.mproc .acts{margin-top:6px}
+.mrows .mbtn{text-transform:none;letter-spacing:.2px;font-size:9px;max-width:230px;overflow:hidden;text-overflow:ellipsis;display:block;line-height:30px}
+.mrows .mbtn i{font-style:normal;color:#8b8f95;font-family:'JetBrains Mono',monospace;font-size:8px;margin-right:4px}
+.mrows .mbtn.on i{color:rgba(255,255,255,.7)}
 .mcall{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .mcallg{position:absolute;inset:0}
 .mcallg div{position:absolute;white-space:nowrap;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 4px #fff,0 0 6px rgba(255,255,255,.9)}
@@ -195,10 +207,12 @@ export function createMobile(act) {
       </div>
       <div class="mcard" data-n="card">
         <div class="nm" data-n="nm"></div><div class="pno" data-n="pno"></div><div class="tr" data-n="tr"></div><div class="cnt" data-n="cnt"></div>
+        <div class="mproc" data-n="mproc"><span class="pw" data-n="pw"></span><div class="ps" data-n="ps"></div><div class="pbar"><i data-n="pbar"></i></div><div class="acts"><div class="mbtn" data-a="pprev">◀</div><div class="mbtn" data-a="ppause" data-n="ppause">❚❚</div><div class="mbtn" data-a="pnext">▶</div><div class="mbtn" data-a="preplay">↻ ${tx('BAŞTAN', 'REPLAY')}</div></div></div>
         <div class="acts"><div class="mbtn red on" data-a="detail" data-n="det"></div><div class="mbtn" data-a="group">${tx('GRUBU SEÇ', 'SELECT GROUP')}</div><div class="mbtn" data-a="remove">${tx('ÇIKAR', 'REMOVE')}</div><div class="mbtn" data-a="clear">${tx('TEMİZLE', 'CLEAR')}</div></div>
       </div>
       <div class="mbot">
         <div class="mstrip" data-tab="cam"><span class="lb">${tx('KAMERA', 'CAMERA')}</span>${CAMS.map((k) => chip('cam', k, T(CAM_TXT[k]))).join('')}<span class="sep"></span><span class="lb">${tx('TEKER UCU', 'WHEEL END')}</span>${WHEELS.map((k) => chip('wheel', k, T(WHEEL_TXT[k]), 'red')).join('')}</div>
+        <div class="mstrip mrows" data-tab="cam" data-n="mrows"><span class="lb">${tx('BAKIM · İŞİ İZLE', 'SERVICE · WATCH THE JOB')}</span>${MAINT_ROWS.map((k, i) => chip('maint', k, `<i>${String(i + 1).padStart(2, '0')}</i>${T(MAINT[k].row)}`, 'red')).join('')}</div>
         <div class="mstrip" data-tab="look"><span class="lb">${tx('KESİT', 'CUTAWAY')}</span>${CUTS.map((k) => chip('cut', k, T(CUT_TXT[k]))).join('')}<span class="sep"></span><span class="lb">${tx('KATMANLAR', 'OVERLAYS')}</span>${OVERLAYS.filter((k) => k !== 'charts')
           .map((k) => chip('ov', k, T(OV_TXT[k]), 'red'))
           .join('')}</div>
@@ -250,6 +264,7 @@ export function createMobile(act) {
     flash: () => act.flash(),
     turn: (k) => act.setTurn(k),
     hazard: () => act.setHazard(),
+    maint: (k) => act.maint(k),
   };
   const ACTION = {
     tour: () => act.tour(),
@@ -268,6 +283,10 @@ export function createMobile(act) {
     restart: () => act.restart(),
     play: () => act.cyclePlay(),
     sound: () => act.sound(),
+    pprev: () => act.procPrev(),
+    pnext: () => act.procNext(),
+    ppause: () => act.procPause(),
+    preplay: () => act.procReplay(),
   };
   root.addEventListener('pointerdown', (e) => {
     act.touch();
@@ -332,6 +351,8 @@ export function createMobile(act) {
     set(N.tour, x.tour ? tx('OTOMATİK TUR · DEVRAL', 'AUTO TOUR · TAKE OVER') : tx('TURA DÖN', 'RESUME TOUR'));
     if (visible) {
       for (const k in chips.cam) on(chips.cam[k], s.cam === k);
+      if (N.mrows) N.mrows.style.display = tab === 'cam' && s.cam === 'maintenance' ? '' : 'none';
+      for (const k in chips.maint) on(chips.maint[k], s.proc && s.proc.key === k);
       for (const k in chips.wheel) on(chips.wheel[k], s.cam === 'wheel' && s.wheel === k);
       for (const k in chips.cut) on(chips.cut[k], s.cut === k);
       for (const k in chips.ov) on(chips.ov[k], s.overlays[k]);
@@ -392,6 +413,16 @@ export function createMobile(act) {
         const n = (s.selected || []).length;
         set(N.cnt, s.live ? `${n} ${tx('PARÇA SEÇİLİ', n > 1 ? 'PARTS SELECTED' : 'PART SELECTED')}` : tx('OTOMATİK TURUN GÖSTERDİĞİ PARÇA', 'THE PART THE TOUR IS SHOWING'));
         set(N.det, `${tx('DETAY', 'DETAIL')} (${n})`);
+      }
+      // the maintenance job's strip in the card: the step's caption, the progress, the transport
+      const pr = s.proc || null;
+      on(N.mproc, pr);
+      root.querySelector('.mcard').classList.toggle('job', !!pr); // the job strip stands in for the long text while a job plays
+      if (pr) {
+        set(N.pw, `${tx('İŞLEM', 'JOB')} ${pr.i + 1} / ${pr.n} · ${pr.when}`);
+        set(N.ps, ps({tr: pr.tr, en: pr.en}).p);
+        N.pbar.style.width = `${(((pr.i + pr.u) / pr.n) * 100).toFixed(1)}%`;
+        set(N.ppause, pr.done ? '✓' : pr.playing ? '❚❚' : '▶');
       }
     }
     // callouts: the stage's labels scaled to the screen, kept on it; the left column ends where its leader starts

@@ -21,6 +21,7 @@ import {LIGHT_MODES} from './lights.js';
 import {ELEC_VIEWS, FUSE_KEYS, WIRING_KEYS, isElecKey} from './electrical.js';
 import {createSchematic, SCHEM_CSS} from './schematic.js';
 import {makeEngineSound} from './sound.js';
+import {createProcedures} from './procedure.js';
 
 const W = 1600;
 const H = 900;
@@ -79,6 +80,7 @@ export function runLive() {
   let tier = light ? 2 : 0;
   let scale = 1;
   let detail = null;
+  let proc = null; // the maintenance job player (procedure.js): a BAKIM row clicked plays the job step by step
   let schem = null; // the ŞEMA overlay: the electrical system as a line diagram (schematic.js)
   // ------------------------------------------------------------ a phone: the stage covers the screen, the console gives way to the phone chrome
   const Q = new URLSearchParams(location.search);
@@ -184,6 +186,14 @@ export function runLive() {
     selected = [];
     lit = null;
     if (detail && detail.open) detail.hide();
+    if (proc) proc.stop();
+  };
+  // a maintenance row: the job plays (procedure.js) with its part picked; a row without a procedure just joins the selection
+  const startProc = (k) => {
+    if (!proc || !proc.start(k)) return toggleSel(k);
+    selected = [k];
+    lit = k;
+    if (detail && detail.open) detail.refresh(selected);
   };
   const groupOf = (v) => (v === 'wheel' ? [`w:${wheel}`] : soloFor(v, wheel) || ALL_SUBS);
   const selectGroup = () => {
@@ -219,6 +229,7 @@ export function runLive() {
     selected = [];
     lit = null;
     if (detail) detail.hide();
+    if (proc) proc.stop(true);
     if (mobile) showChrome(false);
   };
   const takeOver = () => {
@@ -420,6 +431,7 @@ export function runLive() {
   };
   const under = (cx, cy) => hitAt(cx, cy)?.object.userData.part ?? null;
   const setView = (v) => {
+    if (proc && v !== 'maintenance') proc.stop();
     view = v;
     viewAt0 = T;
     Object.assign(off, {az: 0, el: 0, k: 1, px: 0, py: 0, pz: 0});
@@ -486,6 +498,30 @@ export function runLive() {
       ov.bumpSide = side;
     },
     bumpL: () => mobAct.bump('L'),
+    maint: (k) => {
+      takeOver();
+      startProc(k);
+    },
+    procPrev: () => {
+      takeOver();
+      if (proc) proc.prev();
+    },
+    procNext: () => {
+      takeOver();
+      if (proc) proc.next();
+    },
+    procPause: () => {
+      takeOver();
+      if (proc) proc.pause();
+    },
+    procReplay: () => {
+      takeOver();
+      if (proc) proc.replay();
+    },
+    procClose: () => {
+      takeOver();
+      clearSel();
+    },
     bumpR: () => mobAct.bump('R'),
     load: (k) => {
       // the load scenarios: empty, a bed load (kg), a trailer's tongue load on the tow ball (kin.js SPEC.load)
@@ -789,9 +825,19 @@ export function runLive() {
       if (!row) return;
       takeOver();
       const pre = listPrefix();
-      if (!pre) return;
-      toggleSel(pre + row.dataset.k);
+      if (pre == null) return;
+      if (view === 'maintenance') startProc(row.dataset.k);
+      else toggleSel(pre + row.dataset.k);
       pulse(...ui.partSpot(row.dataset.k));
+    });
+    // the job strip: previous / pause / next / replay / close
+    ui.procBox.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-proc]');
+      if (!b || !proc) return;
+      takeOver();
+      const a = b.dataset.proc;
+      if (a === 'close') clearSel();
+      else if (proc[a]) proc[a]();
     });
     // the selection strip: chips, the group, detail and clear
     ui.selbar.addEventListener('click', (e) => {
@@ -858,6 +904,40 @@ export function runLive() {
   };
   buildUI();
   detail = createDetail(app, st.truck, st.scene.environment, describe, (k) => toggleSel(k));
+  proc = createProcedures({
+    truck: st.truck,
+    scene: st.scene,
+    hooks: {
+      // the service state: by hand, standing, the engine off (on when the job says so), hubs free, no pedal held
+      start: (def) => {
+        goManual();
+        paused = false;
+        setIgn('LOCK');
+        shiftTo('N');
+        drv.kmh = 0;
+        drv.rpm = 0;
+        drv.rpmTarget = SPEC.engine.idle;
+        drv.hubs = 'FREE';
+        ov.brake = 0;
+        ov.park = 0;
+        ov.flow = 0; // the flow traces would hide the job's own streams
+        if (def.engine === 'on') setIgn('START');
+      },
+      stop: () => {
+        setIgn('LOCK');
+        shiftTo('N');
+      },
+      // a step's drive: the key, the engine, the revs, the gear, the hubs (the pedals, the lever and the wheel animate in the player)
+      drive: (d) => {
+        if (d.ign) setIgn(d.ign);
+        if (d.engine === true) setIgn('START');
+        else if (d.engine === false) setIgn('LOCK');
+        if (d.rpm != null) drv.rpmTarget = d.rpm;
+        if (d.gear != null) shiftTo(d.gear);
+        if (d.hubs) drv.hubs = d.hubs;
+      },
+    },
+  });
   schem = createSchematic(app);
   schem.setOnClose(() => {
     takeOver();
@@ -872,7 +952,12 @@ export function runLive() {
     if (detail.open && e.key !== 'Escape') return;
     const key = e.key.toLowerCase();
     const vi = /^[0-9]$/.test(key) ? (key === '0' ? 9 : Number(key) - 1) : -1;
-    if (vi >= 0 && CAMS[vi]) {
+    if (proc && proc.active && (key === 'arrowright' || key === 'arrowleft')) {
+      // while a job plays the arrows step through it
+      takeOver();
+      if (key === 'arrowright') proc.next();
+      else proc.prev();
+    } else if (vi >= 0 && CAMS[vi]) {
       takeOver();
       setView(CAMS[vi]);
     } else if (key === 'p') {
@@ -1261,9 +1346,9 @@ export function runLive() {
         cursor = {...cursor, x: end.x + (cursor.x - end.x) * k, y: end.y + (cursor.y - end.y) * k};
       }
     } else {
-      if (T - lastInput > IDLE && !detail.open) startTour();
+      if (T - lastInput > IDLE && !detail.open && (!proc || !proc.active || proc.state().done)) startTour();
       since = T - viewAt0;
-      tgt = camTargetAt(view, since, wheel);
+      tgt = proc && proc.active ? {...proc.camOf(), sy: -0.1 * innerHeight} : camTargetAt(view, since, wheel); // the job's part sits above the centre, clear of the strip
       tgt.az += off.az;
       tgt.el = clamp(tgt.el + off.el, -30, 80);
       tgt.d *= off.k;
@@ -1349,10 +1434,21 @@ export function runLive() {
         lid: look.lid, // relay block No.2's lid and the kick panel trim lift in the fuse views
       };
       if (!solo && look.fade < 0.02) pose.solo = null;
+      // the maintenance job being played: its parts, tools and streams move in procedure.js; its hand on the pedals,
+      // the parking brake and the steering comes through here
+      if (proc) {
+        const pr = proc.tick(dt, paused);
+        if (pr) {
+          pose.park = Math.max(pose.park, pr.drive.park);
+          pose.brake = Math.max(pose.brake, pr.drive.brake);
+          if (pr.drive.clutch > 0.001) pose.clutch = Math.min(pose.clutch, 1 - pr.drive.clutch);
+          pose.steer = pr.drive.steer;
+        }
+      }
       const rk = Math.max(0, 1 - (T - ring.t) / 0.55);
       cursor = {x: -99, y: -99, press: false, ring: rk, ringX: ring.x, ringY: ring.y};
     }
-    if (mobile) tgt = {...tgt, sx: 0, sy: 0};
+    if (mobile) tgt = {...tgt, sx: proc && proc.active ? -0.2 * innerWidth : 0, sy: 0}; // on the phone the job's part sits left of the card
     camTgt = {...tgt, k: off.k};
     const kc = 1 - Math.exp(-dt / (AP.on ? 0.18 : 0.45));
     cam.az += wrap(tgt.az - cam.az) * kc;
@@ -1384,6 +1480,7 @@ export function runLive() {
             sound: snd.on(),
             suspGain: ov.suspGain || 1,
             loadK: ov.load || 'empty',
+            proc: proc ? proc.state() : null,
             cut,
             lowBlocked: !auto && lowBlocked(),
             scale,
@@ -1414,6 +1511,8 @@ export function runLive() {
     return mob;
   }, get detail() {
     return detail;
+  }, get proc() {
+    return proc;
   }, get selected() {
     return selected.slice();
   }, get wheel() {

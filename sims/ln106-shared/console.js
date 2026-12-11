@@ -126,6 +126,19 @@ const CSS = `
 .card .tr{margin-top:6px;font-size:10.4px;line-height:1.5;color:${C.ink};max-width:700px}
 .card .en{margin-top:4px;font-size:9.2px;line-height:1.5;color:${C.mute};max-width:700px}
 .card .cl{position:absolute;right:12px;top:10px;font-size:7.6px;font-weight:600;letter-spacing:1.2px;color:${C.mute};text-transform:uppercase}
+.proc{display:none;position:relative;width:740px;box-sizing:border-box;padding:9px 14px 9px 14px;background:${C.panel};border:1px solid ${C.line};border-left:3px solid ${C.ink};box-shadow:0 2px 8px rgba(20,22,26,.08);pointer-events:auto}
+.proc.on{display:block}
+.selwrap.job .card{display:none}
+.proc .ph{display:flex;align-items:center;gap:8px}
+.proc .pw{font-size:7.6px;font-weight:600;letter-spacing:1.2px;color:${C.red};text-transform:uppercase;white-space:nowrap}
+.proc .pt{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.proc .pn{font-family:'JetBrains Mono',monospace;font-size:8.6px;color:${C.mute};white-space:nowrap}
+.proc .pb{display:flex;gap:4px}
+.proc .pb .tb{position:static;height:20px;cursor:pointer;pointer-events:auto}
+.proc .ps{margin-top:6px;font-size:11.5px;line-height:1.45;font-weight:600}
+.proc .po{margin-top:2px;font-size:9px;line-height:1.45;color:${C.mute}}
+.proc .pbar{margin-top:7px;height:3px;background:#e6e7e9}
+.proc .pbar i{display:block;height:3px;background:${C.red};width:0}
 .hov{position:absolute;padding:3px 7px;background:${C.ink};color:#fff;font-size:9px;font-weight:600;letter-spacing:.4px;white-space:nowrap;transform:translate(14px,-26px);display:none;z-index:60}
 .hov em{font-style:normal;color:rgba(255,255,255,.7);font-size:7.6px;letter-spacing:1px;text-transform:uppercase;margin-left:6px}
 .lang{position:absolute;right:35px;top:33px;display:flex;border:1px solid ${C.line};background:#fff;pointer-events:auto;cursor:pointer}
@@ -307,7 +320,7 @@ export function createConsole(app) {
     if (partsFor === kind) return;
     partsFor = kind;
     const list = LISTS[kind] || WHEEL_PARTS[kind];
-    partsHint.textContent = LISTS[kind] ? tx(`${LIST_HINT[kind][0]} · TIKLA: SEÇ · KAYDIR`, `${LIST_HINT[kind][1]} · CLICK TO SELECT · SCROLL`) : tx('İÇTEN DIŞA · TIKLA: SEÇ · KAYDIR', 'INSIDE OUT · CLICK TO SELECT · SCROLL');
+    partsHint.textContent = kind === 'maintenance' ? tx('ARALIĞA GÖRE · TIKLA: İŞİ İZLE · KAYDIR', 'BY INTERVAL · CLICK TO WATCH THE JOB · SCROLL') : LISTS[kind] ? tx(`${LIST_HINT[kind][0]} · TIKLA: SEÇ · KAYDIR`, `${LIST_HINT[kind][1]} · CLICK TO SELECT · SCROLL`) : tx('İÇTEN DIŞA · TIKLA: SEÇ · KAYDIR', 'INSIDE OUT · CLICK TO SELECT · SCROLL');
     for (const k in partRows) delete partRows[k];
     partsBox.innerHTML = list.map(([k, a, b], i) => `<div class="prow" data-k="${k}"><i>${String(i + 1).padStart(2, '0')}</i>${tx(a, b)}</div>`).join('');
     for (const n of partsBox.querySelectorAll('.prow')) partRows[n.dataset.k] = n;
@@ -368,9 +381,18 @@ export function createConsole(app) {
   add(`<div class="cp" style="position:absolute;left:0;right:0;top:874px;text-align:center;font-weight:500;color:${C.faint}">${tx('SÜRÜKLE: DÖNDÜR &nbsp;·&nbsp; SHIFT / SAĞ TUŞ: KAYDIR &nbsp;·&nbsp; TEKERLEK: İMLECE YAKINLAŞ &nbsp;·&nbsp; ÇİFT TIKLA: ODAKLA &nbsp;·&nbsp; TIKLA: SEÇ &nbsp;·&nbsp; , . C: DÖNÜŞ &nbsp;·&nbsp; H: ARAYÜZÜ GİZLE', 'DRAG TO ORBIT &nbsp;·&nbsp; SHIFT / RIGHT BUTTON PANS &nbsp;·&nbsp; SCROLL ZOOMS AT THE CURSOR &nbsp;·&nbsp; DOUBLE-CLICK FOCUSES &nbsp;·&nbsp; CLICK SELECTS &nbsp;·&nbsp; , . C STEER &nbsp;·&nbsp; H HIDES THE OVERLAY')}</div>`);
 
   // ------------------------------------------------------------ the selection strip and the part card, the hover chip
-  const selwrap = add(`<div class="selwrap"><div class="selbar"></div><div class="card"><div class="cl">${tx('TEKRAR TIKLA / ESC: KAPAT', 'CLICK AGAIN / ESC TO CLOSE')}</div><div class="nm"></div><div class="pno"></div><div class="tr"></div><div class="en"></div></div></div>`);
+  const selwrap = add(`<div class="selwrap"><div class="selbar"></div><div class="proc"><div class="ph"><span class="pw"></span><b class="pt"></b><span class="pn"></span><div class="pb"><div class="tb" data-proc="prev" title="${tx('Önceki adım', 'Previous step')}">◀</div><div class="tb" data-proc="pause"></div><div class="tb" data-proc="next" title="${tx('Sonraki adım', 'Next step')}">▶</div><div class="tb" data-proc="replay">↻ ${tx('BAŞTAN', 'REPLAY')}</div><div class="tb" data-proc="close">✕</div></div></div><div class="ps"></div><div class="po"></div><div class="pbar"><i></i></div></div><div class="card"><div class="cl">${tx('TEKRAR TIKLA / ESC: KAPAT', 'CLICK AGAIN / ESC TO CLOSE')}</div><div class="nm"></div><div class="pno"></div><div class="tr"></div><div class="en"></div></div></div>`);
   const selbar = selwrap.querySelector('.selbar');
   const card = selwrap.querySelector('.card');
+  const proc = selwrap.querySelector('.proc');
+  const procW = proc.querySelector('.pw');
+  const procT = proc.querySelector('.pt');
+  const procN = proc.querySelector('.pn');
+  const procP = proc.querySelector('[data-proc="pause"]');
+  const procS = proc.querySelector('.ps');
+  const procO = proc.querySelector('.po');
+  const procBar = proc.querySelector('.pbar i');
+  let procKey = '';
   const cardNm = card.querySelector('.nm');
   const cardPn = card.querySelector('.pno');
   const cardTr = card.querySelector('.tr');
@@ -460,6 +482,7 @@ export function createConsole(app) {
     buildParts,
     partsBox,
     selbar,
+    procBox: proc,
     speedKnob: (v) => [knobX(v), 858],
     playKnob: (v) => [knobX(v), 881],
     timeline: (k) => [TL.x + k * TL.w, 827],
@@ -754,6 +777,24 @@ export function createConsole(app) {
           cardEn.textContent = '';
         }
       }
+      // the maintenance job's strip: the row, the step's caption in both languages, the progress, the transport
+      const pr = s.proc || null;
+      proc.classList.toggle('on', !!pr);
+      selwrap.classList.toggle('job', !!pr); // the job strip stands in for the part card while a job plays
+      if (pr) {
+        const pk = `${pr.key}|${pr.i}|${pr.playing ? 1 : 0}|${pr.done ? 1 : 0}|${pr.tr}`;
+        if (pk !== procKey) {
+          procKey = pk;
+          procW.textContent = `${tx('İŞLEM', 'JOB')} · ${pr.when}`;
+          procT.textContent = pr.title;
+          procN.textContent = `${tx('ADIM', 'STEP')} ${pr.i + 1} / ${pr.n}`;
+          const cap = ps({tr: pr.tr, en: pr.en});
+          procS.textContent = cap.p;
+          procO.textContent = cap.s;
+          procP.textContent = pr.done ? `✓ ${tx('BİTTİ', 'DONE')}` : pr.playing ? '❚❚' : '▶';
+        }
+        procBar.style.width = `${(((pr.i + pr.u) / pr.n) * 100).toFixed(1)}%`;
+      } else procKey = '';
       // the hover chip near the pointer
       if (s.hover) {
         hov.style.display = 'block';

@@ -702,6 +702,7 @@ export function makeConsoleFrame(ui, st) {
       sound: live ? !!live.sound : false, // the engine sound (live page only; the film is silent)
       suspGain: live ? live.suspGain || 1 : 1, // the suspension display scale and the load preset (live page only): the chips' labels
       loadK: live ? live.loadK || 'empty' : 'empty',
+      proc: live ? live.proc || null : null, // the maintenance job being played (procedure.js): the strip under the card
       cam,
       cut: live ? live.cut : isExploded(pose) ? 'explode' : pose.glass > 0.5 ? 'glass' : 'solid',
       overlays: live ? live.overlays : {labels: labelsOn > 0.5 ? 1 : 0, body: pose.body > 0.3 ? 1 : 0, frame: 1, isolate: pose.solo ? 1 : 0, charts: 1, brake: pose.brake > 0.5 ? 1 : 0, park: pose.park > 0.5 ? 1 : 0, flow: pose.flow > 0.5 ? 1 : 0, schematic: 0},
