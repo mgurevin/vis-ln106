@@ -10,6 +10,7 @@ import {L} from './truck.js';
 import {WHEEL_PARTS} from './wheelend.js';
 import {SUSP_PARTS} from './suspension.js';
 import {BRAKE_PARTS, BRAKE_KEYS} from './brakes.js';
+import {MAINT, MAINT_PARTS, MAINT_KEYS} from './maintenance.js';
 import {GEARBOX_PARTS} from './gearbox.js';
 import {TRANSFER_PARTS} from './transfer.js';
 import {CLUTCH_PARTS} from './clutch.js';
@@ -62,6 +63,8 @@ export const MODS = {
   junction: {pre: '', list: FUSE_PARTS, ev: 'jexplode', pose: 'jbExplode', keys: FUSE_PARTS.map(([k]) => k)},
   // the service brake across the modules (pedals.js, engine.js, the wheel ends, dash.js): the pedal box's hydraulics set apart with it
   brakes: {pre: '', list: BRAKE_PARTS, ev: 'nexplode', pose: 'brExplode', keys: BRAKE_KEYS},
+  // the maintenance schedule across the modules: the plugs, filters, belts and reservoirs by interval (no set-apart of its own)
+  maintenance: {pre: '', list: MAINT_PARTS, ev: 'mtexplode', pose: 'mtExplode', keys: MAINT_KEYS, names: false}, // its rows read interval · action, so they never name a label
 };
 export const MOD_BY_PRE = Object.fromEntries(
   Object.entries(MODS)
@@ -180,7 +183,7 @@ const DRIVE_SCRIPT = [
 ];
 export const SCRIPT = [...START_SCRIPT, ...DRIVE_SCRIPT.map((e) => ({...e, t: Math.round((e.t + START.dur) * 100) / 100}))];
 
-export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'brakes', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'wiring', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'suspension', 'wheel'];
+export const VIEW_LIST = ['hero', 'side', 'under', 'engine', 'alternator', 'starter', 'clutch', 'pedals', 'steering', 'handbrake', 'brakes', 'maintenance', 'fluids', 'exhaust', 'dash', 'wiper', 'lights', 'heater', 'wiring', 'fuses', 'junction', 'gearbox', 'transfer', 'props', 'rearAxle', 'rearDiff', 'frontAxle', 'frontDiff', 'suspension', 'wheel'];
 
 // ------------------------------------------------------------ angles, integrated once from the cascade
 const DT = 1 / 240;
@@ -275,6 +278,7 @@ export const VIEW_SOLO = {
   heater: ['heater', 'dash', 'steering', 'pedals', 'wiper'],
   suspension: ['suspension', 'frontAxle', 'rearAxle', 'frame'],
   brakes: ['pedals', 'engine', 'frontAxle', 'rearAxle', 'suspension', 'w:FL', 'w:FR', 'w:RL', 'w:RR', 'frame'],
+  maintenance: null, // the whole truck: the service points are everywhere
   fuses: ['fusebox', 'engine', 'dash', 'lights', 'wiper', 'steering'],
   junction: ['fusebox', 'dash', 'lights', 'wiper', 'steering', 'pedals'],
 };
@@ -335,6 +339,7 @@ const VIEW_FN_MODEL = {
   heater: (u) => ({tx: 0.32, ty: 1.0, tz: 0.72, az: 198 + 2 * u, el: 12, d: 1.65, sx: 0, sy: 0}), // from the passenger seat: the control panel face on, the blower nearest, the heater unit behind the centre stack
   suspension: (u) => ({tx: 0, ty: 0.42, tz: 0.05, az: 62 - 2 * u, el: 7, d: 5.4, sx: 0, sy: 8}), // low from the left front: both leaf packs, the shocks and the bar under the frame
   brakes: (u) => ({tx: -0.05, ty: 0.5, tz: 0.3, az: 80 - 2 * u, el: 5, d: 5.8, sx: 0, sy: 8}), // from the left: the pedal box through the wall, the tubes along the left rail to both axles
+  maintenance: (u) => ({tx: 0, ty: 0.55, tz: 0.25, az: 48 - 3 * u, el: 18, d: 7.0, sx: 0, sy: 10}), // the whole truck from the left front, a little high: the plugs, filters and reservoirs all round it
   lights: (u) => ({tx: 0, ty: 0.85, tz: 0.5, az: 34 + 2 * u, el: 13, d: 7.0, sx: 0, sy: 10}), // the whole truck from the left front, low: the headlamps and turn lamps lit, the rear lamps behind, the ghost body round them
   wiring: (u) => ({tx: 0, ty: 0.8, tz: 0.3, az: 42 + 1.5 * u, el: 26, d: 7.2, sx: 0, sy: 10}), // from higher: every harness, fuse box, relay and lamp with the rest of the truck faded // from the driver's seat: the meter through the wheel, the key on the column's right, the handle at the dash edge
   fuses: (u) => ({tx: 0.6, ty: 1.0, tz: 1.46, az: -40 + 2 * u, el: 48, d: 0.8, sx: 0, sy: 0}), // relay block No.2 from the right front, above: the lid lifted, the links and fuses in their rows, the relays beside them, the battery ahead
@@ -450,6 +455,7 @@ export const LABELS = {
   heater: ['i:ctrlPanel', 'i:fanSwitch', 'i:tempCable', 'i:inletBox', 'i:blowerMotor', 'i:resistor', 'i:heaterCore', 'i:mixDoor', 'i:modeDoors', 'i:defDuct', 'i:centerRegisters', 'i:footDucts'],
   suspension: ['u:fMainLeaf', 'u:fLeaves', 'u:fHanger', 'u:fShackle', 'u:fUBolts', 'u:fPlate', 'u:fShocks', 'u:fBumpStops', 'u:tRod', 'u:rMainLeaf', 'u:rShackle', 'u:rShocks', 'u:rUBolts'],
   brakes: ['k:brakePedal', 'k:booster', 'k:vacuumHose', 'e:vacuumPump', 'k:brakeMaster', 'k:brakeReservoir', 'k:frontTubes', 'k:frontHoses', 'w:FL:caliper', 'w:FL:disc', 'k:lspv', 'k:rearHose', 'k:axleTubes', 'w:RL:drum', 'w:RL:cylinder'],
+  maintenance: ['e:oilDrain', 'e:oilFilter', 'x:airElement', 'y:fuelFilter', 'e:vBelt', 'k:brakeReservoir', 'c:reservoir', 's:psReservoir', 'y:reserveTank', 'g:fillPlug', 't:fillPlug', 'r:fillPlug', 'f:fillPlug', 'w:FL:knucklePlug', 'p:uj1', 'e:timingBelt'],
   lights: ['a:lightStalk', 'b:fuseTail', 'a:flasher', 'a:hazardSwitch', 'b:headRelay', 'a:frontHarness', 'a:headlampL', 'a:frontTurnL', 'a:sideTurnL', 'a:rearHarness', 'a:rearLampL', 'a:licenceLamp'],
   wiring: ['e:battery', 'd:fusibleLink', 'e:fuseBox', 'b:headRelay', 'd:ipHarness', 'd:ignSwitch', 'e:altWire', 'e:stMagnetSwitch', 'e:glowPlugs', 'b:fuseTail', 'a:headlampL', 'a:rearLampL'],
   fuses: ['e:battery', 'd:fusibleLink', 'e:fuseBox', 'b:rbLid', 'b:rbLinkGen', 'b:rbLinkAm1', 'b:fuseHazHorn', 'b:fuseHeadL', 'b:headRelay', 'b:rbRelayC', 'e:glowRelay', 'd:starterRelay'],
@@ -491,6 +497,9 @@ export const describe = (key) => {
   }
   const n = ps(nm);
   const d = ps(info);
+  // a service point's card carries its schedule line
+  const mt = MAINT[key];
+  if (mt) d.p = `${d.p ? d.p + ' ' : ''}${tx('BAKIM', 'SERVICE')}: ${tx(mt.tr, mt.en)}${mt.qty ? ` · ${mt.qty}` : ''}${mt.grade ? ` · ${mt.grade}` : ''}${mt.src ? ` (${tx('kaynak', 'source')}: ${mt.src})` : ''}`;
   // a part number given as {tr, en} carries a word that needs the page's language
   const pn = info.pn && typeof info.pn === 'object' ? tx(info.pn.tr, info.pn.en) : info.pn;
   return {key, name: n.p, sub: n.s, p: d.p, s: d.s, tr: info.tr, en: info.en, pn};
@@ -502,7 +511,11 @@ const WHEEL_LABELS = {
   front: ['tyre', 'hub', 'disc', 'caliper', 'lockBody', 'knuckle', 'birfield', 'bearingIn'],
   rear: ['tyre', 'drum', 'shoes', 'cylinder', 'axleShaft', 'bearing', 'backing', 'flange'],
 };
-const MOD_NAMES = Object.fromEntries(Object.values(MODS).flatMap((m) => m.list.map(([k, tr, en]) => [`${m.pre}${k}`, {tr, en}])));
+const MOD_NAMES = Object.fromEntries(
+  Object.values(MODS)
+    .filter((m) => m.names !== false)
+    .flatMap((m) => m.list.map(([k, tr, en]) => [`${m.pre}${k}`, {tr, en}])),
+);
 /** a callout carries the bare name: what follows the first "(", ":" or ";" (numbers, places, terminals) stays on the
  * list row and the card, and a name longer than a label column is cut at a word with an ellipsis */
 export const shortName = (s) => {

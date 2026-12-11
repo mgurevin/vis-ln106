@@ -860,6 +860,9 @@ export function runLive() {
     } else if (key === 'z') {
       takeOver();
       setView('exhaust');
+    } else if (key === '=' || key === '+') {
+      takeOver();
+      setView('maintenance');
     } else if (key === 'k') {
       takeOver();
       setView('dash');
