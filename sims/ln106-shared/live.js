@@ -20,6 +20,7 @@ import {FAN_MODES, TEMP_MODES, HMODES, INLETS} from './heater.js';
 import {LIGHT_MODES} from './lights.js';
 import {ELEC_VIEWS, FUSE_KEYS, WIRING_KEYS, isElecKey} from './electrical.js';
 import {createSchematic, SCHEM_CSS} from './schematic.js';
+import {makeEngineSound} from './sound.js';
 
 const W = 1600;
 const H = 900;
@@ -161,6 +162,8 @@ export function runLive() {
   // the wheel, centre to lock in STEER_T seconds
   const drv = {gear: 1, range: '2H', hubs: 'FREE', rpm: 900, rpmTarget: 900, kmh: 0, clutch: 1, shiftT: -9, shiftFrom: null, shiftRpm0: 0, ign: 'ON', engineOn: true, onT: -99, startT: -99, fireT: -99, steer: 0, steerK: 0, wiper: 'OFF', washT: -99, light: 'OFF', beam: 'LO', turn: 'OFF', hazard: false, flashT: -99, horn: false, fan: 'OFF', temp: 'HOT', hmode: 'FOOTDEF', inlet: 'FRESH'};
   const STEER_T = 1.4;
+  const snd = makeEngineSound(); // the procedural diesel, off until the visitor turns it on (a gesture must start the audio)
+  const sndPrev = {rpm: null};
   let acc = newAngles();
   const playScale = () => PLAYS[playI] * PLAY;
   const pulse = (x, y) => (ring = {t: T, x, y});
@@ -483,6 +486,7 @@ export function runLive() {
     },
     restart: () => goAuto(true),
     autoToggle: () => (auto ? goManual() : goAuto(false)),
+    sound: () => snd.toggle(),
     shiftTo: (g) => {
       goManual();
       shiftTo(g);
@@ -653,6 +657,10 @@ export function runLive() {
       pulseBtn('auto');
       if (auto) goManual();
       else goAuto(false);
+    });
+    ui.btn.sound.addEventListener('click', () => {
+      pulseBtn('sound');
+      snd.toggle();
     });
     for (const r of RANGES)
       ui.btn[r].addEventListener('click', () => {
@@ -860,6 +868,9 @@ export function runLive() {
     } else if (key === 'z') {
       takeOver();
       setView('exhaust');
+    } else if (key === '*' || key === "'") {
+      // the engine sound on / off (* on a Turkish Q keyboard, ' on a US one)
+      snd.toggle();
     } else if (key === '=' || key === '+') {
       takeOver();
       setView('maintenance');
@@ -1241,6 +1252,16 @@ export function runLive() {
         if (!paused) stepAngles(acc, cascade(d), d, dt, 1 / PLAYS[playI]);
         A = withFree(acc);
       }
+      // the engine sound follows the drive, auto cycle or manual: the speed, whether the engine runs or the starter
+      // cranks, and a load guessed from the speed's rise (pulling) in gear, light in neutral; silent while paused
+      {
+        const running = d.engineOn ?? (auto ? d.rpm > 300 : drv.engineOn);
+        const cranking = d.crank ?? (auto ? d.ign === 'START' : drv.ign === 'START');
+        const dr = sndPrev.rpm == null || dt <= 0 ? 0 : (d.rpm - sndPrev.rpm) / dt; // rpm/s
+        sndPrev.rpm = d.rpm;
+        const load = !running ? 0 : d.gear !== 'N' && Math.abs(d.kmh ?? 0) > 0.5 ? clamp(0.3 + dr / 1500, 0.12, 1) : clamp(0.12 + (d.rpm - SPEC.engine.idle) / RPM_MAX, 0.12, 0.6);
+        snd.set(paused ? {on: false, crank: false} : {rpm: d.rpm, load, on: running, crank: cranking});
+      }
       const k = 1 - Math.exp(-dt / 0.3);
       const wv = view === 'wheel';
       look.glass += ((cut === 'glass' ? 1 : 0) - look.glass) * k;
@@ -1327,6 +1348,7 @@ export function runLive() {
             playText: playText(PLAYS[playI]),
             playK: playI / (PLAYS.length - 1),
             paused,
+            sound: snd.on(),
             suspGain: ov.suspGain || 1,
             cut,
             lowBlocked: !auto && lowBlocked(),
@@ -1350,7 +1372,7 @@ export function runLive() {
     requestAnimationFrame(frame);
   };
   warmComposer(st.renderer, st.composer, st.scene, st.camera).then(() => requestAnimationFrame(frame));
-  window.LIVE = {st, cam, startTour, takeOver, drv, pickAt, under, selectGroup, toggleSel, showChrome, get mobile() {
+  window.LIVE = {st, cam, startTour, takeOver, drv, sound: snd, pickAt, under, selectGroup, toggleSel, showChrome, get mobile() {
     return mobile;
   }, get chrome() {
     return mobUI;

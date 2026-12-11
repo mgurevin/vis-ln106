@@ -230,9 +230,10 @@ export function createConsole(app) {
 
   // ------------------------------------------------------------ transport
   add(`<div class="pn" style="left:35px;top:804px;width:259px;height:88px"></div>`);
-  btn.pause = add(`<div class="tb" style="left:45px;top:812px;width:88px;height:26px;background:${C.red};color:#fff;border-color:${C.red};font-size:9.2px">❚❚ &nbsp;${tx('DURAKLAT', 'PAUSE')}</div>`);
-  btn.restart = add(`<div class="tb" style="left:137px;top:812px;width:58px;height:26px;font-size:9.2px">⟲ ${tx('BAŞA', 'RESTART')}</div>`);
-  btn.auto = add(`<div class="tb2" style="left:199px;top:812px;width:86px;height:26px"><b>${tx('OTOMATİK', 'AUTO DRIVE')}</b><i>${tx('SÜRÜŞ DÖNGÜSÜ', 'DRIVE CYCLE')}</i></div>`);
+  btn.pause = add(`<div class="tb" style="left:45px;top:812px;width:70px;height:26px;background:${C.red};color:#fff;border-color:${C.red};font-size:9.2px">❚❚ &nbsp;${tx('DURAKLAT', 'PAUSE')}</div>`);
+  btn.restart = add(`<div class="tb" style="left:119px;top:812px;width:48px;height:26px;font-size:9.2px">⟲ ${tx('BAŞA', 'RESTART')}</div>`);
+  btn.auto = add(`<div class="tb2" style="left:171px;top:812px;width:74px;height:26px"><b>${tx('OTOMATİK', 'AUTO DRIVE')}</b><i>${tx('SÜRÜŞ DÖNGÜSÜ', 'DRIVE CYCLE')}</i></div>`);
+  btn.sound = add(`<div class="tb" style="left:249px;top:812px;width:40px;height:26px;font-size:8.4px" title="${tx('Motor sesi: yordamsal dizel (tuş *)', 'Engine sound: procedural diesel (key *)')}">♪ ${tx('SES', 'SOUND')}</div>`);
   add(`<div class="cp" style="position:absolute;left:45px;top:844px;font-weight:500">${tx('MOTOR DEVRİ', 'ENGINE SPEED')}</div>`);
   const speedVal = add(`<div class="cp" style="position:absolute;right:${1600 - 284}px;top:844px;font-weight:700"></div>`);
   const SL = {x: 46, w: 238};
@@ -511,6 +512,7 @@ export function createConsole(app) {
       playKnob.style.left = `${knobX(s.playK).toFixed(1)}px`;
       btn.pause.innerHTML = s.paused ? `▶ &nbsp;${tx('OYNAT', 'PLAY')}` : `❚❚ &nbsp;${tx('DURAKLAT', 'PAUSE')}`;
       onBtn('auto', !!s.auto, C.red);
+      onBtn('sound', !!s.sound, C.red);
       btn.auto.innerHTML = s.auto ? `<b>${tx('OTOMATİK', 'AUTO DRIVE')}</b><i>${tx('SÜRÜŞ DÖNGÜSÜ', 'DRIVE CYCLE')}</i>` : `<b>${tx('MANUEL', 'MANUAL')}</b><i>${tx('OTOMATİK İÇİN TIKLA', 'CLICK FOR AUTO')}</i>`;
 
       // driver
