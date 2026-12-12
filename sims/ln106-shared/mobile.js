@@ -85,8 +85,12 @@ body.phone .ui{display:none!important}
 .mproc.on{display:flex}
 .mproc .pw{font-size:7.6px;font-weight:600;letter-spacing:1.2px;color:#d6182b;text-transform:uppercase}
 .mproc .ps{margin-top:3px;font-size:11px;line-height:1.4;font-weight:600;max-height:30vh;overflow-y:auto}
-.mproc .pbar{margin-top:5px;height:3px;background:#e6e7e9}
-.mproc .pbar i{display:block;height:3px;background:#d6182b;width:0}
+.mproc .pbar{margin-top:5px;height:6px;background:#e6e7e9;cursor:pointer}
+.mproc .pbar i{display:block;height:6px;background:#d6182b;width:0;pointer-events:none}
+.mproc .mst{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+.mproc .mst i{font-style:normal;font-family:'JetBrains Mono',monospace;font-size:8.5px;min-width:20px;height:18px;padding:0 3px;display:flex;align-items:center;justify-content:center;border:1px solid #e1e3e6;background:#fff;color:#8b8f95;cursor:pointer;box-sizing:border-box}
+.mproc .mst i.done{border-color:#16181b;color:#16181b}
+.mproc .mst i.on{background:#d6182b;border-color:#d6182b;color:#fff}
 .mproc .acts{margin-top:6px}
 .mrows .mbtn{text-transform:none;letter-spacing:.2px;font-size:9px;max-width:230px;overflow:hidden;text-overflow:ellipsis;display:block;line-height:30px}
 .mrows .mbtn i{font-style:normal;color:#8b8f95;font-family:'JetBrains Mono',monospace;font-size:8px;margin-right:4px}
@@ -123,6 +127,9 @@ export function createMobile(act) {
   let hintT = 0;
   let info = null;
   const N = {}; // the live nodes by data-n
+  let s_ = {}; // the last state (the strip's click handlers read the job)
+  let mJob = '';
+  let mStep = -1;
   const chips = {}; // group → key → node
   const toCss = (x, y) => [view.x + x * view.s, view.y + y * view.s];
   const meas = document.createElement('canvas').getContext('2d');
@@ -207,7 +214,7 @@ export function createMobile(act) {
       </div>
       <div class="mcard" data-n="card">
         <div class="nm" data-n="nm"></div><div class="pno" data-n="pno"></div><div class="tr" data-n="tr"></div><div class="cnt" data-n="cnt"></div>
-        <div class="mproc" data-n="mproc"><span class="pw" data-n="pw"></span><div class="ps" data-n="ps"></div><div class="pbar"><i data-n="pbar"></i></div><div class="acts"><div class="mbtn" data-a="pprev">◀</div><div class="mbtn" data-a="ppause" data-n="ppause">❚❚</div><div class="mbtn" data-a="pnext">▶</div><div class="mbtn" data-a="preplay">↻ ${tx('BAŞTAN', 'REPLAY')}</div></div></div>
+        <div class="mproc" data-n="mproc"><span class="pw" data-n="pw"></span><div class="mst" data-n="mst"></div><div class="ps" data-n="ps"></div><div class="pbar" data-n="pbarBox"><i data-n="pbar"></i></div><div class="acts"><div class="mbtn" data-a="pprev">◀</div><div class="mbtn" data-a="ppause" data-n="ppause">❚❚</div><div class="mbtn" data-a="pnext">▶</div><div class="mbtn" data-a="preplay">↻ ${tx('BAŞTAN', 'REPLAY')}</div></div></div>
         <div class="acts"><div class="mbtn red on" data-a="detail" data-n="det"></div><div class="mbtn" data-a="group">${tx('GRUBU SEÇ', 'SELECT GROUP')}</div><div class="mbtn" data-a="remove">${tx('ÇIKAR', 'REMOVE')}</div><div class="mbtn" data-a="clear">${tx('TEMİZLE', 'CLEAR')}</div></div>
       </div>
       <div class="mbot">
@@ -307,6 +314,19 @@ export function createMobile(act) {
       GROUP[g.dataset.g](g.dataset.k);
       return;
     }
+    const st = e.target.closest('[data-st]');
+    if (st) {
+      act.procGoto(Number(st.dataset.st));
+      return;
+    }
+    const bar = e.target.closest('[data-n="pbarBox"]');
+    if (bar && s_.proc) {
+      const r = bar.getBoundingClientRect();
+      const n = s_.proc.n;
+      const x = Math.max(0, Math.min(n - 1e-4, ((e.clientX - r.left) / Math.max(1, r.width)) * n));
+      act.procSeek(Math.floor(x), x - Math.floor(x));
+      return;
+    }
     const a = e.target.closest('[data-a]');
     if (a) {
       ACTION[a.dataset.a]();
@@ -343,6 +363,7 @@ export function createMobile(act) {
 
   // ------------------------------------------------------------ the frame: the console's state, x: {tour}
   const update = (s, x) => {
+    s_ = s;
     set(N.kmh, String(Math.round(Math.abs(s.kmh))));
     set(N.rpm, fmt(Math.round(s.rpm)));
     set(N.gear, String(s.gear));
@@ -416,9 +437,21 @@ export function createMobile(act) {
       }
       // the maintenance job's strip in the card: the step's caption, the progress, the transport
       const pr = s.proc || null;
+      if (!pr) mJob = '';
       on(N.mproc, pr);
       root.querySelector('.mcard').classList.toggle('job', !!pr); // the job strip stands in for the long text while a job plays
       if (pr) {
+        if (pr.key !== mJob) {
+          mJob = pr.key;
+          N.mst.innerHTML = (pr.labels || []).map((l, k) => `<i data-st="${k}">${k + 1}</i>`).join('');
+        }
+        if (pr.i !== mStep) {
+          mStep = pr.i;
+          [...N.mst.children].forEach((c, k) => {
+            c.classList.toggle('on', k === pr.i);
+            c.classList.toggle('done', k < pr.i);
+          });
+        }
         set(N.pw, `${tx('İŞLEM', 'JOB')} ${pr.i + 1} / ${pr.n} · ${pr.when}`);
         set(N.ps, ps({tr: pr.tr, en: pr.en}).p);
         N.pbar.style.width = `${(((pr.i + pr.u) / pr.n) * 100).toFixed(1)}%`;

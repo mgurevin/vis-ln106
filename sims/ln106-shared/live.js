@@ -518,6 +518,14 @@ export function runLive() {
       takeOver();
       if (proc) proc.replay();
     },
+    procGoto: (i) => {
+      takeOver();
+      if (proc) proc.goto(i);
+    },
+    procSeek: (i, u) => {
+      takeOver();
+      if (proc) proc.seek(i, u);
+    },
     procClose: () => {
       takeOver();
       clearSel();
@@ -832,11 +840,23 @@ export function runLive() {
     });
     // the job strip: previous / pause / next / replay / close
     ui.procBox.addEventListener('click', (e) => {
+      if (!proc || !proc.active) return;
+      const bar = e.target.closest('.pbar');
+      if (bar) {
+        // the bar scrubs the whole job: a click lands in a step at a fraction of it
+        takeOver();
+        const r = bar.getBoundingClientRect();
+        const n = proc.state().n;
+        const x = Math.max(0, Math.min(n - 1e-4, ((e.clientX - r.left) / Math.max(1, r.width)) * n));
+        proc.seek(Math.floor(x), x - Math.floor(x));
+        return;
+      }
       const b = e.target.closest('[data-proc]');
-      if (!b || !proc) return;
+      if (!b) return;
       takeOver();
       const a = b.dataset.proc;
       if (a === 'close') clearSel();
+      else if (a === 'goto') proc.goto(Number(b.dataset.i));
       else if (proc[a]) proc[a]();
     });
     // the selection strip: chips, the group, detail and clear
@@ -952,11 +972,15 @@ export function runLive() {
     if (detail.open && e.key !== 'Escape') return;
     const key = e.key.toLowerCase();
     const vi = /^[0-9]$/.test(key) ? (key === '0' ? 9 : Number(key) - 1) : -1;
-    if (proc && proc.active && (key === 'arrowright' || key === 'arrowleft')) {
-      // while a job plays the arrows step through it
+    if (proc && proc.active && (key === 'arrowright' || key === 'arrowleft' || key === 'home' || key === 'end' || key === ' ')) {
+      // while a job plays the arrows step through it, Home/End jump to the ends, Space pauses
       takeOver();
+      e.preventDefault();
       if (key === 'arrowright') proc.next();
-      else proc.prev();
+      else if (key === 'arrowleft') proc.prev();
+      else if (key === 'home') proc.goto(0);
+      else if (key === 'end') proc.goto(proc.state().n - 1);
+      else proc.pause();
     } else if (vi >= 0 && CAMS[vi]) {
       takeOver();
       setView(CAMS[vi]);
@@ -1437,7 +1461,7 @@ export function runLive() {
       // the maintenance job being played: its parts, tools and streams move in procedure.js; its hand on the pedals,
       // the parking brake and the steering comes through here
       if (proc) {
-        const pr = proc.tick(dt, paused);
+        const pr = proc.tick(dt, paused, st.camera.position);
         if (pr) {
           pose.park = Math.max(pose.park, pr.drive.park);
           pose.brake = Math.max(pose.brake, pr.drive.brake);

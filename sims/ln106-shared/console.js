@@ -137,8 +137,13 @@ const CSS = `
 .proc .pb .tb{position:static;height:20px;cursor:pointer;pointer-events:auto}
 .proc .ps{margin-top:6px;font-size:11.5px;line-height:1.45;font-weight:600}
 .proc .po{margin-top:2px;font-size:9px;line-height:1.45;color:${C.mute}}
-.proc .pbar{margin-top:7px;height:3px;background:#e6e7e9}
-.proc .pbar i{display:block;height:3px;background:${C.red};width:0}
+.proc .pbar{margin-top:7px;height:5px;background:#e6e7e9;cursor:pointer;pointer-events:auto}
+.proc .pbar i{display:block;height:5px;background:${C.red};width:0;pointer-events:none}
+.proc .pst{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
+.proc .pst i{font-style:normal;font-family:'JetBrains Mono',monospace;font-size:8px;min-width:17px;height:15px;padding:0 3px;display:flex;align-items:center;justify-content:center;border:1px solid ${C.line};background:#fff;color:${C.mute};cursor:pointer;pointer-events:auto;box-sizing:border-box}
+.proc .pst i.done{border-color:${C.ink};color:${C.ink}}
+.proc .pst i.on{background:${C.red};border-color:${C.red};color:#fff}
+.proc .pst i:hover{border-color:${C.red}}
 .hov{position:absolute;padding:3px 7px;background:${C.ink};color:#fff;font-size:9px;font-weight:600;letter-spacing:.4px;white-space:nowrap;transform:translate(14px,-26px);display:none;z-index:60}
 .hov em{font-style:normal;color:rgba(255,255,255,.7);font-size:7.6px;letter-spacing:1px;text-transform:uppercase;margin-left:6px}
 .lang{position:absolute;right:35px;top:33px;display:flex;border:1px solid ${C.line};background:#fff;pointer-events:auto;cursor:pointer}
@@ -381,7 +386,7 @@ export function createConsole(app) {
   add(`<div class="cp" style="position:absolute;left:0;right:0;top:874px;text-align:center;font-weight:500;color:${C.faint}">${tx('SÜRÜKLE: DÖNDÜR &nbsp;·&nbsp; SHIFT / SAĞ TUŞ: KAYDIR &nbsp;·&nbsp; TEKERLEK: İMLECE YAKINLAŞ &nbsp;·&nbsp; ÇİFT TIKLA: ODAKLA &nbsp;·&nbsp; TIKLA: SEÇ &nbsp;·&nbsp; , . C: DÖNÜŞ &nbsp;·&nbsp; H: ARAYÜZÜ GİZLE', 'DRAG TO ORBIT &nbsp;·&nbsp; SHIFT / RIGHT BUTTON PANS &nbsp;·&nbsp; SCROLL ZOOMS AT THE CURSOR &nbsp;·&nbsp; DOUBLE-CLICK FOCUSES &nbsp;·&nbsp; CLICK SELECTS &nbsp;·&nbsp; , . C STEER &nbsp;·&nbsp; H HIDES THE OVERLAY')}</div>`);
 
   // ------------------------------------------------------------ the selection strip and the part card, the hover chip
-  const selwrap = add(`<div class="selwrap"><div class="selbar"></div><div class="proc"><div class="ph"><span class="pw"></span><b class="pt"></b><span class="pn"></span><div class="pb"><div class="tb" data-proc="prev" title="${tx('Önceki adım', 'Previous step')}">◀</div><div class="tb" data-proc="pause"></div><div class="tb" data-proc="next" title="${tx('Sonraki adım', 'Next step')}">▶</div><div class="tb" data-proc="replay">↻ ${tx('BAŞTAN', 'REPLAY')}</div><div class="tb" data-proc="close">✕</div></div></div><div class="ps"></div><div class="po"></div><div class="pbar"><i></i></div></div><div class="card"><div class="cl">${tx('TEKRAR TIKLA / ESC: KAPAT', 'CLICK AGAIN / ESC TO CLOSE')}</div><div class="nm"></div><div class="pno"></div><div class="tr"></div><div class="en"></div></div></div>`);
+  const selwrap = add(`<div class="selwrap"><div class="selbar"></div><div class="proc"><div class="ph"><span class="pw"></span><b class="pt"></b><span class="pn"></span><div class="pb"><div class="tb" data-proc="prev" title="${tx('Önceki adım', 'Previous step')}">◀</div><div class="tb" data-proc="pause"></div><div class="tb" data-proc="next" title="${tx('Sonraki adım', 'Next step')}">▶</div><div class="tb" data-proc="replay">↻ ${tx('BAŞTAN', 'REPLAY')}</div><div class="tb" data-proc="close">✕</div></div></div><div class="pst"></div><div class="ps"></div><div class="po"></div><div class="pbar"><i></i></div></div><div class="card"><div class="cl">${tx('TEKRAR TIKLA / ESC: KAPAT', 'CLICK AGAIN / ESC TO CLOSE')}</div><div class="nm"></div><div class="pno"></div><div class="tr"></div><div class="en"></div></div></div>`);
   const selbar = selwrap.querySelector('.selbar');
   const card = selwrap.querySelector('.card');
   const proc = selwrap.querySelector('.proc');
@@ -392,7 +397,9 @@ export function createConsole(app) {
   const procS = proc.querySelector('.ps');
   const procO = proc.querySelector('.po');
   const procBar = proc.querySelector('.pbar i');
+  const procSt = proc.querySelector('.pst');
   let procKey = '';
+  let procJob = '';
   const cardNm = card.querySelector('.nm');
   const cardPn = card.querySelector('.pno');
   const cardTr = card.querySelector('.tr');
@@ -783,8 +790,17 @@ export function createConsole(app) {
       selwrap.classList.toggle('job', !!pr); // the job strip stands in for the part card while a job plays
       if (pr) {
         const pk = `${pr.key}|${pr.i}|${pr.playing ? 1 : 0}|${pr.done ? 1 : 0}|${pr.tr}`;
+        if (pr.key !== procJob) {
+          // one chip per step: click to jump; the bar scrubs
+          procJob = pr.key;
+          procSt.innerHTML = (pr.labels || []).map((l, k) => `<i data-proc="goto" data-i="${k}" title="${String(l).replace(/"/g, '&quot;')}">${k + 1}</i>`).join('');
+        }
         if (pk !== procKey) {
           procKey = pk;
+          [...procSt.children].forEach((c, k) => {
+            c.classList.toggle('on', k === pr.i);
+            c.classList.toggle('done', k < pr.i);
+          });
           procW.textContent = `${tx('İŞLEM', 'JOB')} · ${pr.when}`;
           procT.textContent = pr.title;
           procN.textContent = `${tx('ADIM', 'STEP')} ${pr.i + 1} / ${pr.n}`;
@@ -794,7 +810,7 @@ export function createConsole(app) {
           procP.textContent = pr.done ? `✓ ${tx('BİTTİ', 'DONE')}` : pr.playing ? '❚❚' : '▶';
         }
         procBar.style.width = `${(((pr.i + pr.u) / pr.n) * 100).toFixed(1)}%`;
-      } else procKey = '';
+      } else procKey = procJob = '';
       // the hover chip near the pointer
       if (s.hover) {
         hov.style.display = 'block';
