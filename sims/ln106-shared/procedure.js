@@ -1,7 +1,7 @@
 // The maintenance procedures played on the truck: a row of the BAKIM list starts an animated job on its part
 // (maint-procs.js), step by step, with a caption per step. Every step moves the real parts: a plug unscrews and
 // backs out along its thread, a filter spins off, a cover lifts, a wheel comes off and lies on the ground, a
-// reservoir's level rises; a drain or a pour is a particle stream (flow.js). Two hands in black nitrile gloves do
+// reservoir's level rises; a drain or a pour is a particle stream (flow.js). Two hands in black latex gloves do
 // the work: the right hand grips the tool (a ratchet, a torque wrench, a cross wrench, a filter cup, a grease gun,
 // a spanner, pliers, a screwdriver, a mallet, a feeler, a rag...) where a mechanic holds it and the left hand steadies
 // the head, holds the can under the bowl, pumps the lever, pulls the drum; free hands press, twist, point, wipe.
@@ -32,8 +32,8 @@ FLOW_COLORS.solvent ||= '#cfe3ef';
 const LEVEL_COL = {oil: '#c98b1e', coolant: '#2ec27e', atf: '#e0453a', brake: '#e8d27a', dot3: '#e8d27a', fuel: '#f0b429', water: '#7cc4ff', grease: '#d9c585'};
 const GHOST_A = 0.12; // a part stepped back for the view
 
-// ------------------------------------------------------------ the hands: black nitrile gloves, a cuff and a sleeve stub
-const NITRILE = new THREE.MeshStandardMaterial({color: '#141517', roughness: 0.46, metalness: 0.04});
+// ------------------------------------------------------------ the hands: black latex gloves (a thin, slightly glossy skin), a cuff and a sleeve stub
+const LATEX = new THREE.MeshStandardMaterial({color: '#141517', roughness: 0.34, metalness: 0.04});
 const CUFF = new THREE.MeshStandardMaterial({color: '#1b1c1f', roughness: 0.6, metalness: 0});
 const SLEEVE = new THREE.MeshStandardMaterial({color: '#2b3a50', roughness: 0.92, metalness: 0});
 // four fingers (x across the palm, the index on the thumb side at −x of the right hand), lengths and radii
@@ -71,8 +71,8 @@ function buildHand(side) {
     parent.add(m);
     return m;
   };
-  mesh(g, new THREE.BoxGeometry(0.082, 0.026, 0.09), NITRILE, 0, 0, 0); // the palm, heel at z −0.045, knuckles at +0.045
-  mesh(g, new THREE.SphereGeometry(0.03, 12, 10), NITRILE, 0, -0.002, -0.04).scale.set(1.35, 0.42, 0.6); // the heel
+  mesh(g, new THREE.BoxGeometry(0.082, 0.026, 0.09), LATEX, 0, 0, 0); // the palm, heel at z −0.045, knuckles at +0.045
+  mesh(g, new THREE.SphereGeometry(0.03, 12, 10), LATEX, 0, -0.002, -0.04).scale.set(1.35, 0.42, 0.6); // the heel
   const arm = new THREE.Group(); // the forearm stub, hinged at the wrist: aimed each frame toward the viewer's side and downward, as a reaching arm
   arm.position.set(0, 0, -0.045);
   g.add(arm);
@@ -87,7 +87,7 @@ function buildHand(side) {
       const j = new THREE.Group();
       j.position.set(k ? 0 : f.x, 0, k ? segs[k - 1] : 0.045);
       parent.add(j);
-      const cap = mesh(j, new THREE.CapsuleGeometry(f.r * (1 - 0.1 * k), segs[k], 3, 10), NITRILE, 0, 0, segs[k] / 2);
+      const cap = mesh(j, new THREE.CapsuleGeometry(f.r * (1 - 0.1 * k), segs[k], 3, 10), LATEX, 0, 0, segs[k] / 2);
       cap.rotation.x = Math.PI / 2;
       js.push(j);
       parent = j;
@@ -101,11 +101,11 @@ function buildHand(side) {
   g.add(tb);
   const t1 = new THREE.Group();
   tb.add(t1);
-  mesh(t1, new THREE.CapsuleGeometry(0.0098, 0.044, 3, 10), NITRILE, 0, 0, 0.022).rotation.x = Math.PI / 2;
+  mesh(t1, new THREE.CapsuleGeometry(0.0098, 0.044, 3, 10), LATEX, 0, 0, 0.022).rotation.x = Math.PI / 2;
   const t2 = new THREE.Group();
   t2.position.set(0, 0, 0.044);
   t1.add(t2);
-  mesh(t2, new THREE.CapsuleGeometry(0.0088, 0.034, 3, 10), NITRILE, 0, 0, 0.017).rotation.x = Math.PI / 2;
+  mesh(t2, new THREE.CapsuleGeometry(0.0088, 0.034, 3, 10), LATEX, 0, 0, 0.017).rotation.x = Math.PI / 2;
   if (side === 'L') g.scale.x = -1;
   g.userData.pose = (name) => {
     const P = POSES[name] || POSES.grip;
